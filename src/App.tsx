@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Activity,
@@ -72,6 +72,7 @@ import { UseCaseQuizPage, type QuizNavigationTarget } from "./components/UseCase
 import { MicroToolOpportunityLab } from "./components/MicroToolOpportunityLab";
 import { GlossaryPage } from "./components/GlossaryPage";
 import { DocumentationPage } from "./components/DocumentationPage";
+import { GlobalWpBoxToggles } from "./components/GlobalWpBoxToggles";
 
 type ActiveModule =
   | "dashboard"
@@ -246,6 +247,7 @@ const NAV_ITEMS: Array<{
 export default function App() {
   const [activeModule, setActiveModule] = useState<ActiveModule>("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mainRef = useRef<HTMLElement | null>(null);
 
   const [articles, setArticles] = useState<BlogArticle[]>(() => {
     try {
@@ -957,7 +959,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 flex w-full">
       {/* Desktop Sidebar (Expandable / WordPress-style Icon-only Rail) */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-all duration-150 ${
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen lg:self-start lg:z-40 bg-white border-r border-slate-200 transition-all duration-150 ${
           uiPrefs.sidebarCollapsed
             ? "lg:w-16"
             : uiPrefs.fontScale === "normal"
@@ -966,7 +968,7 @@ export default function App() {
         }`}
       >
         <div
-          className={`h-16 flex items-center border-b border-slate-200 ${
+          className={`h-14 sm:h-16 shrink-0 flex items-center border-b border-slate-200 ${
             uiPrefs.sidebarCollapsed ? "px-2 justify-center" : "px-5 justify-between"
           }`}
         >
@@ -1003,7 +1005,13 @@ export default function App() {
           </button>
         </div>
 
-        <nav className="flex-1 px-2.5 py-4 space-y-1">
+        <nav
+          className={`flex-1 min-h-0 px-2.5 ${
+            uiPrefs.sidebarCollapsed
+              ? "py-2 space-y-0.5 overflow-visible"
+              : "py-4 space-y-1 overflow-y-auto"
+          }`}
+        >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
@@ -1017,7 +1025,7 @@ export default function App() {
                 aria-label={navLabel}
                 className={`relative group w-full flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                   uiPrefs.sidebarCollapsed
-                    ? "justify-center px-0 py-2.5"
+                    ? "justify-center px-0 py-2"
                     : "gap-3 px-3 py-2.5"
                 } ${
                   isActive
@@ -1039,7 +1047,7 @@ export default function App() {
           })}
         </nav>
 
-        <div className="p-3 border-t border-slate-200 text-xs text-slate-500 space-y-2">
+        <div className="shrink-0 p-3 border-t border-slate-200 text-xs text-slate-500 space-y-2">
           {!uiPrefs.sidebarCollapsed && (
             <div className="px-1 space-y-1">
               <p className="font-medium text-slate-700">
@@ -1356,7 +1364,8 @@ export default function App() {
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8">
+        <main ref={mainRef} className="relative flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8">
+          <GlobalWpBoxToggles containerRef={mainRef} activeModule={activeModule} />
           {activeModule === "dashboard" && (
             <SurvivalDashboard
               articles={articles}

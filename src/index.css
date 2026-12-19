@@ -293,3 +293,26 @@ html[data-theme="dark-green"] body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================================
+   Global WordPress-Admin-Style Collapsible Box Controls (All Tabs)
+   ============================================================================ */
+
+[data-wp-box="true"] {
+  transition: max-height 180ms ease;
+}
+
+[data-wp-box="true"] [data-wp-pad-target="true"] {
+  padding-right: 2.25rem;
+}
+
+[data-wp-box="true"][data-wp-box-collapsed="true"] {
+  height: var(--wp-box-header-h, 52px) !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+[data-wp-box="true"][data-wp-box-collapsed="true"] [data-wp-pad-target="true"] {
+  border-bottom-color: transparent !important;
+}
+
