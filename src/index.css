@@ -316,3 +316,27 @@ html[data-theme="dark-green"] body {
   border-bottom-color: transparent !important;
 }
 
+/* Slim unobtrusive scrollbar for the sticky desktop navigation rail */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-slate-300) transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--color-slate-300);
+  border-radius: 9999px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-slate-400);
+}
+
+

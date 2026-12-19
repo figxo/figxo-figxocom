@@ -247,6 +247,11 @@ const NAV_ITEMS: Array<{
 export default function App() {
   const [activeModule, setActiveModule] = useState<ActiveModule>("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [hoveredNavTooltip, setHoveredNavTooltip] = useState<{
+    label: string;
+    top: number;
+    left: number;
+  } | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
   const [articles, setArticles] = useState<BlogArticle[]>(() => {
@@ -1006,10 +1011,9 @@ export default function App() {
         </div>
 
         <nav
-          className={`flex-1 min-h-0 px-2.5 ${
-            uiPrefs.sidebarCollapsed
-              ? "py-2 space-y-0.5 overflow-visible"
-              : "py-4 space-y-1 overflow-y-auto"
+          onScroll={() => setHoveredNavTooltip(null)}
+          className={`sidebar-scroll flex-1 min-h-0 px-2 overflow-y-auto overflow-x-hidden overscroll-contain ${
+            uiPrefs.sidebarCollapsed ? "py-2 space-y-0.5" : "py-4 space-y-1"
           }`}
         >
           {NAV_ITEMS.map((item) => {
@@ -1020,10 +1024,33 @@ export default function App() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setActiveModule(item.id)}
+                onClick={() => {
+                  setHoveredNavTooltip(null);
+                  setActiveModule(item.id);
+                }}
+                onMouseEnter={(e) => {
+                  if (!uiPrefs.sidebarCollapsed) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHoveredNavTooltip({
+                    label: navLabel,
+                    top: rect.top + rect.height / 2,
+                    left: rect.right + 10,
+                  });
+                }}
+                onMouseLeave={() => setHoveredNavTooltip(null)}
+                onFocus={(e) => {
+                  if (!uiPrefs.sidebarCollapsed) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  setHoveredNavTooltip({
+                    label: navLabel,
+                    top: rect.top + rect.height / 2,
+                    left: rect.right + 10,
+                  });
+                }}
+                onBlur={() => setHoveredNavTooltip(null)}
                 title={navLabel}
                 aria-label={navLabel}
-                className={`relative group w-full flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`relative w-full flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   uiPrefs.sidebarCollapsed
                     ? "justify-center px-0 py-2"
                     : "gap-3 px-3 py-2.5"
@@ -1037,17 +1064,25 @@ export default function App() {
                 {!uiPrefs.sidebarCollapsed && (
                   <span className="truncate">{navLabel}</span>
                 )}
-                {uiPrefs.sidebarCollapsed && (
-                  <span className="hidden lg:group-hover:block lg:group-focus-visible:block absolute left-full ml-2 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-900 border border-slate-200 rounded-md shadow-md whitespace-nowrap z-50 pointer-events-none">
-                    {navLabel}
-                  </span>
-                )}
               </button>
             );
           })}
         </nav>
 
-        <div className="shrink-0 p-3 border-t border-slate-200 text-xs text-slate-500 space-y-2">
+        {uiPrefs.sidebarCollapsed && hoveredNavTooltip && (
+          <div
+            role="tooltip"
+            style={{
+              top: `${hoveredNavTooltip.top}px`,
+              left: `${hoveredNavTooltip.left}px`,
+            }}
+            className="hidden lg:block fixed -translate-y-1/2 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-900 border border-slate-200 rounded-md shadow-lg whitespace-nowrap z-[60] pointer-events-none"
+          >
+            {hoveredNavTooltip.label}
+          </div>
+        )}
+
+        <div className="shrink-0 p-3 bg-white border-t border-slate-200 text-xs text-slate-500 space-y-2 relative z-10">
           {!uiPrefs.sidebarCollapsed && (
             <div className="px-1 space-y-1">
               <p className="font-medium text-slate-700">
