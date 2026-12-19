@@ -1,0 +1,233 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidThreadCategory(cat) {
+      return cat in [
+        'niche-validation',
+        'micro-tool',
+        'adsense-legal',
+        'content-silo',
+        'serp-ai-risk',
+        'general'
+      ];
+    }
+
+    function isValidReviewState(state) {
+      return state in ['pending', 'synthesized', 'decided'];
+    }
+
+    function isValidTags(tags) {
+      return tags is list
+        && tags.size() <= 8
+        && (tags.size() == 0 || (tags[0] is string && tags[0].size() <= 40));
+    }
+
+    function isValidDomainAiThread(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'domain',
+        'title',
+        'promptText',
+        'category',
+        'reviewState',
+        'tags',
+        'answerGemini',
+        'answerChatgpt',
+        'answerClaude',
+        'answerGrok',
+        'answerQwen',
+        'answerPerplexity',
+        'answerOther',
+        'geminiSynthesis',
+        'personalNotes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'domain',
+        'title',
+        'promptText',
+        'category',
+        'reviewState',
+        'tags',
+        'answerGemini',
+        'answerChatgpt',
+        'answerClaude',
+        'answerGrok',
+        'answerQwen',
+        'answerPerplexity',
+        'answerOther',
+        'geminiSynthesis',
+        'personalNotes',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string
+      && data.ownerId == request.auth.uid
+      && data.ownerId.size() >= 1
+      && data.ownerId.size() <= 128
+      && data.domain is string
+      && data.domain.size() >= 3
+      && data.domain.size() <= 253
+      && data.title is string
+      && data.title.size() >= 1
+      && data.title.size() <= 200
+      && data.promptText is string
+      && data.promptText.size() <= 20000
+      && isValidThreadCategory(data.category)
+      && isValidReviewState(data.reviewState)
+      && isValidTags(data.tags)
+      && data.answerGemini is string && data.answerGemini.size() <= 50000
+      && data.answerChatgpt is string && data.answerChatgpt.size() <= 50000
+      && data.answerClaude is string && data.answerClaude.size() <= 50000
+      && data.answerGrok is string && data.answerGrok.size() <= 50000
+      && data.answerQwen is string && data.answerQwen.size() <= 50000
+      && data.answerPerplexity is string && data.answerPerplexity.size() <= 50000
+      && data.answerOther is string && data.answerOther.size() <= 50000
+      && data.geminiSynthesis is string && data.geminiSynthesis.size() <= 40000
+      && data.personalNotes is string && data.personalNotes.size() <= 30000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isThreadUpdateAction() {
+      return (
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'domain', 'title', 'promptText', 'category', 'tags', 'updatedAt'
+        ])
+        || incoming().diff(existing()).affectedKeys().hasOnly([
+          'answerGemini',
+          'answerChatgpt',
+          'answerClaude',
+          'answerGrok',
+          'answerQwen',
+          'answerPerplexity',
+          'answerOther',
+          'updatedAt'
+        ])
+        || incoming().diff(existing()).affectedKeys().hasOnly([
+          'geminiSynthesis', 'personalNotes', 'reviewState', 'updatedAt'
+        ])
+        || incoming().diff(existing()).affectedKeys().hasOnly([
+          'domain',
+          'title',
+          'promptText',
+          'category',
+          'reviewState',
+          'tags',
+          'answerGemini',
+          'answerChatgpt',
+          'answerClaude',
+          'answerGrok',
+          'answerQwen',
+          'answerPerplexity',
+          'answerOther',
+          'geminiSynthesis',
+          'personalNotes',
+          'updatedAt'
+        ])
+      );
+    }
+
+    function isThreadOwner(threadId) {
+      return exists(/databases/$(database)/documents/domain_ai_threads/$(threadId))
+        && get(/databases/$(database)/documents/domain_ai_threads/$(threadId)).data.ownerId == request.auth.uid;
+    }
+
+    function isValidConsultationMsg(data) {
+      return data.keys().hasAll(['ownerId', 'role', 'content', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'role', 'content', 'createdAt'])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.role in ['user', 'gemini']
+        && data.content is string
+        && data.content.size() >= 1
+        && data.content.size() <= 30000
+        && data.createdAt is timestamp;
+    }
+
+    match /domain_ai_threads/{threadId} {
+      allow get: if isSignedIn()
+        && isValidId(threadId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn()
+        && isVerifiedUser()
+        && isValidId(threadId)
+        && isValidDomainAiThread(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn()
+        && isVerifiedUser()
+        && isValidId(threadId)
+        && isValidDomainAiThread(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isThreadUpdateAction();
+
+      allow delete: if isSignedIn()
+        && isValidId(threadId)
+        && existing().ownerId == request.auth.uid;
+
+      match /consultations/{msgId} {
+        allow get: if isSignedIn()
+          && isValidId(threadId)
+          && isValidId(msgId)
+          && existing().ownerId == request.auth.uid;
+
+        allow list: if isSignedIn()
+          && existing().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn()
+          && isVerifiedUser()
+          && isValidId(threadId)
+          && isValidId(msgId)
+          && isValidConsultationMsg(incoming())
+          && incoming().createdAt == request.time
+          && isThreadOwner(threadId);
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(threadId)
+          && isValidId(msgId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

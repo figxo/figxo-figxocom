@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "DomainAiThread": {
+      "title": "Domain AI Research Thread",
+      "description": "Stores a domain-specific AI research question, pasted responses from multiple AI models, Gemini synthesis, and user reflection notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the domain owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "domain": {
+          "type": "string",
+          "description": "Target domain name from Domain Stock or custom domain.",
+          "minLength": 3,
+          "maxLength": 253
+        },
+        "title": {
+          "type": "string",
+          "description": "Short topic title for quick lookup.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "promptText": {
+          "type": "string",
+          "description": "Exact prompt sent to external AI tools.",
+          "maxLength": 20000
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "niche-validation",
+            "micro-tool",
+            "adsense-legal",
+            "content-silo",
+            "serp-ai-risk",
+            "general"
+          ],
+          "description": "Research topic category."
+        },
+        "reviewState": {
+          "type": "string",
+          "enum": ["pending", "synthesized", "decided"],
+          "description": "Workflow review state."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Up to 8 short keyword tags for cross-domain search."
+        },
+        "answerGemini": {
+          "type": "string",
+          "description": "Pasted response from Gemini.",
+          "maxLength": 50000
+        },
+        "answerChatgpt": {
+          "type": "string",
+          "description": "Pasted response from ChatGPT.",
+          "maxLength": 50000
+        },
+        "answerClaude": {
+          "type": "string",
+          "description": "Pasted response from Claude.",
+          "maxLength": 50000
+        },
+        "answerGrok": {
+          "type": "string",
+          "description": "Pasted response from Grok.",
+          "maxLength": 50000
+        },
+        "answerQwen": {
+          "type": "string",
+          "description": "Pasted response from Qwen.",
+          "maxLength": 50000
+        },
+        "answerPerplexity": {
+          "type": "string",
+          "description": "Pasted response from Perplexity.",
+          "maxLength": 50000
+        },
+        "answerOther": {
+          "type": "string",
+          "description": "Pasted response from any other AI.",
+          "maxLength": 50000
+        },
+        "geminiSynthesis": {
+          "type": "string",
+          "description": "AI comparison summarizing consensus, differences, and blind spots.",
+          "maxLength": 40000
+        },
+        "personalNotes": {
+          "type": "string",
+          "description": "User's personal reflection and final action plan notes.",
+          "maxLength": 30000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of thread creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "domain",
+        "title",
+        "promptText",
+        "category",
+        "reviewState",
+        "tags",
+        "answerGemini",
+        "answerChatgpt",
+        "answerClaude",
+        "answerGrok",
+        "answerQwen",
+        "answerPerplexity",
+        "answerOther",
+        "geminiSynthesis",
+        "personalNotes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConsultationMessage": {
+      "title": "Gemini Consultation Message",
+      "description": "Follow-up consultation question or Gemini reply attached to a Domain AI Research Thread.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the thread owner.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "gemini"],
+          "description": "Speaker role in consultation thread."
+        },
+        "content": {
+          "type": "string",
+          "description": "Consultation question or Gemini answer text.",
+          "minLength": 1,
+          "maxLength": 30000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of message creation."
+        }
+      },
+      "required": ["ownerId", "role", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/domain_ai_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/DomainAiThread" },
+      "description": "User-owned domain AI research threads containing multi-AI pasted answers, synthesis, and notes."
+    },
+    "/domain_ai_threads/{threadId}/consultations/{msgId}": {
+      "schema": { "$ref": "#/entities/ConsultationMessage" },
+      "description": "Follow-up Gemini consultation messages scoped under a parent research thread."
+    }
+  }
+}

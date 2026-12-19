@@ -1,0 +1,295 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* ============================================================================
+   1. PALET WARNA: Normal Pale White (default), Dark Navy Future, Dark Green Hacker
+   ============================================================================ */
+
+:root,
+html[data-theme="pale-white"] {
+  color-scheme: light;
+}
+
+html[data-theme="dark-navy"] {
+  color-scheme: dark;
+  --color-slate-50: #060d1b;
+  --color-white: #0c172c;
+  --color-slate-100: #13223e;
+  --color-slate-200: #1f355c;
+  --color-slate-300: #2f4d80;
+  --color-slate-400: #7f9cc4;
+  --color-slate-500: #9cb5d9;
+  --color-slate-600: #c5d6ee;
+  --color-slate-700: #dee8f7;
+  --color-slate-800: #eef4fc;
+  --color-slate-900: #f8fbff;
+
+  --color-emerald-50: #0a253d;
+  --color-emerald-100: #103556;
+  --color-emerald-200: #1b507d;
+  --color-emerald-300: #2b71ad;
+  --color-emerald-400: #38bdf8;
+  --color-emerald-500: #22d3ee;
+  --color-emerald-600: #38bdf8;
+  --color-emerald-700: #7dd3fc;
+  --color-emerald-800: #bae6fd;
+  --color-emerald-900: #e0f2fe;
+  --color-emerald-950: #f0f9ff;
+
+  --color-amber-50: #261c07;
+  --color-amber-100: #38290b;
+  --color-amber-200: #5c4313;
+  --color-amber-300: #85611a;
+  --color-amber-400: #fbbf24;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+
+  --color-red-50: #2b0f16;
+  --color-red-100: #3e1620;
+  --color-red-200: #692232;
+  --color-red-300: #942e44;
+  --color-red-400: #f87171;
+  --color-red-500: #ef4444;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-red-950: #fff1f2;
+
+  --color-sky-50: #071e36;
+  --color-sky-100: #0e2d50;
+  --color-sky-200: #174474;
+  --color-sky-300: #235ea1;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #38bdf8;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+  --color-sky-950: #f0f9ff;
+}
+
+html[data-theme="dark-green"] {
+  color-scheme: dark;
+  --color-slate-50: #020804;
+  --color-white: #06140c;
+  --color-slate-100: #0a2013;
+  --color-slate-200: #133b23;
+  --color-slate-300: #1d5734;
+  --color-slate-400: #68b884;
+  --color-slate-500: #86d19f;
+  --color-slate-600: #b2e8c4;
+  --color-slate-700: #cff5dc;
+  --color-slate-800: #e3fceb;
+  --color-slate-900: #f0fff5;
+
+  --color-emerald-50: #092614;
+  --color-emerald-100: #0f381e;
+  --color-emerald-200: #17542e;
+  --color-emerald-300: #227842;
+  --color-emerald-400: #4ade80;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #22c55e;
+  --color-emerald-700: #4ade80;
+  --color-emerald-800: #86efac;
+  --color-emerald-900: #bbf7d0;
+  --color-emerald-950: #dcfce7;
+
+  --color-amber-50: #211b06;
+  --color-amber-100: #33280a;
+  --color-amber-200: #574412;
+  --color-amber-300: #7d6219;
+  --color-amber-400: #facc15;
+  --color-amber-500: #eab308;
+  --color-amber-600: #facc15;
+  --color-amber-700: #fde047;
+  --color-amber-800: #fef08a;
+  --color-amber-900: #fef9c3;
+  --color-amber-950: #fffbeb;
+
+  --color-red-50: #280d12;
+  --color-red-100: #3c141b;
+  --color-red-200: #66202c;
+  --color-red-300: #912c3d;
+  --color-red-400: #fb7185;
+  --color-red-500: #f43f5e;
+  --color-red-600: #fb7185;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-red-950: #fff1f2;
+
+  --color-sky-50: #051c24;
+  --color-sky-100: #0a2d3a;
+  --color-sky-200: #114559;
+  --color-sky-300: #1a6582;
+  --color-sky-400: #38bdf8;
+  --color-sky-500: #0ea5e9;
+  --color-sky-600: #38bdf8;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+  --color-sky-950: #f0f9ff;
+}
+
+/* ============================================================================
+   Tampilan Webpage Callout Boxes Kontras Tinggi (Pale White, Dark Navy, Dark Green)
+   ============================================================================ */
+
+.synthesis-callout-consensus {
+  background-color: var(--color-emerald-50);
+  border-color: var(--color-emerald-300);
+}
+.synthesis-callout-consensus h2 {
+  color: var(--color-emerald-950);
+}
+
+.synthesis-callout-difference {
+  background-color: var(--color-amber-50);
+  border-color: var(--color-amber-300);
+}
+.synthesis-callout-difference h2 {
+  color: var(--color-amber-950);
+}
+
+.synthesis-callout-risk {
+  background-color: var(--color-red-50);
+  border-color: var(--color-red-300);
+}
+.synthesis-callout-risk h2 {
+  color: var(--color-red-950);
+}
+
+.synthesis-callout-recommendation {
+  background-color: var(--color-sky-50);
+  border-color: var(--color-sky-300);
+}
+.synthesis-callout-recommendation h2 {
+  color: var(--color-sky-950);
+}
+
+/* High-contrast typography guarantees for dark themes */
+html[data-theme="dark-navy"] .synthesis-callout-risk h2,
+html[data-theme="dark-green"] .synthesis-callout-risk h2 {
+  color: #fff1f2 !important;
+}
+
+html[data-theme="dark-navy"] .synthesis-callout-difference h2,
+html[data-theme="dark-green"] .synthesis-callout-difference h2 {
+  color: #fffbeb !important;
+}
+
+html[data-theme="dark-navy"] .synthesis-callout-consensus h2,
+html[data-theme="dark-green"] .synthesis-callout-consensus h2 {
+  color: #f0fdf4 !important;
+}
+
+html[data-theme="dark-navy"] .synthesis-callout-recommendation h2,
+html[data-theme="dark-green"] .synthesis-callout-recommendation h2 {
+  color: #f0f9ff !important;
+}
+
+/* Permukaan kode terminal agar selalu gelap & kontras di semua palet */
+.code-terminal-surface {
+  background-color: #0b1322;
+  color: #e2e8f0;
+  border: 1px solid #1e293b;
+}
+
+html[data-theme="dark-navy"] .code-terminal-surface {
+  background-color: #040914;
+  color: #e0f2fe;
+  border-color: #1e3a5f;
+}
+
+html[data-theme="dark-green"] .code-terminal-surface {
+  background-color: #020905;
+  color: #bbf7d0;
+  border-color: #144528;
+}
+
+/* ============================================================================
+   2. SKALA UKURAN HURUF (Standar, Besar 52+, Ekstra Besar 52+)
+   ============================================================================ */
+
+html[data-font-scale="normal"] {
+  font-size: 16px;
+}
+
+html[data-font-scale="senior"] {
+  font-size: 17.5px;
+  --text-xs: 0.84rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.96rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 1.05rem;
+  --text-base--line-height: 1.6;
+}
+
+html[data-font-scale="xlarge"] {
+  font-size: 19px;
+  --text-xs: 0.88rem;
+  --text-xs--line-height: 1.48;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.55;
+  --text-base: 1.1rem;
+  --text-base--line-height: 1.62;
+}
+
+html[data-font-scale="senior"] .text-\[11px\] {
+  font-size: 0.8rem;
+  line-height: 1.42;
+}
+
+html[data-font-scale="xlarge"] .text-\[11px\] {
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+/* Optical compensation for light text on dark backgrounds */
+html[data-theme="dark-navy"] body,
+html[data-theme="dark-green"] body {
+  letter-spacing: 0.008em;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-slate-50);
+    color: var(--color-slate-900);
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input,
+  select,
+  textarea {
+    color: var(--color-slate-900);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

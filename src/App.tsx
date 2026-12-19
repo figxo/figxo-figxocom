@@ -1,0 +1,1528 @@
+import React, { useEffect, useState } from "react";
+import {
+  LayoutDashboard,
+  Activity,
+  Compass,
+  TrendingUp,
+  DollarSign,
+  FileText,
+  ShieldAlert,
+  BookOpen,
+  BookMarked,
+  Network,
+  Globe,
+  ListChecks,
+  FolderSearch,
+  HelpCircle,
+  Calculator,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Sun,
+  Moon,
+  Terminal,
+  Menu,
+  X,
+} from "lucide-react";
+import {
+  UiLanguageContext,
+  type UiLanguage,
+} from "./i18n/UiLanguageContext";
+import type {
+  ArticleAuditResult,
+  BlogArticle,
+  SurvivalConfig,
+} from "./types/blogger";
+import type { DomainStockItem, DomainStockStatus } from "./data/domainStock";
+import type {
+  AuditHistoryEntry,
+  DomainWebmasterState,
+  FootprintAuditSnapshot,
+  GscDomainMetrics,
+  ProgressCheckpointLevel,
+  SerpGroundingResult,
+  SerpHealthInput,
+} from "./types/webmaster";
+import {
+  DEFAULT_SURVIVAL_CONFIG,
+  STARTER_ARTICLES,
+  SYSTEM_INTEGRATOR_CHECKLIST,
+} from "./data/presets";
+import {
+  createInitialTrackerState,
+  deriveDefaultKeywordFromDomain,
+  evaluateDomainProgress,
+  isGroundingCacheFresh,
+  loadStoredDomainStock,
+  loadWebmasterTrackerMap,
+  STORAGE_DOMAIN_STOCK_KEY_V2,
+  STORAGE_WEBMASTER_TRACKER_KEY,
+} from "./utils/webmasterTracker";
+import { SurvivalDashboard } from "./components/SurvivalDashboard";
+import { TrafficRescueLab } from "./components/TrafficRescueLab";
+import { TrendRadarLab } from "./components/TrendRadarLab";
+import { GoogleTrendsValidatorLab } from "./components/GoogleTrendsValidatorLab";
+import { AiReplacementGuardLab } from "./components/AiReplacementGuardLab";
+import { AdSenseMonetizationLab } from "./components/AdSenseMonetizationLab";
+import { ContentBriefStudio } from "./components/ContentBriefStudio";
+import { LinkArchitectLab } from "./components/LinkArchitectLab";
+import { DomainStockPage } from "./components/DomainStockPage";
+import { DailyInstructionsPage } from "./components/DailyInstructionsPage";
+import { DomainAiVaultPage } from "./components/DomainAiVaultPage";
+import { UseCaseQuizPage, type QuizNavigationTarget } from "./components/UseCaseQuizPage";
+import { MicroToolOpportunityLab } from "./components/MicroToolOpportunityLab";
+import { GlossaryPage } from "./components/GlossaryPage";
+import { DocumentationPage } from "./components/DocumentationPage";
+
+type ActiveModule =
+  | "dashboard"
+  | "quiz"
+  | "aiguard"
+  | "rescue"
+  | "gtrends"
+  | "trends"
+  | "adsense"
+  | "toolideas"
+  | "brief"
+  | "links"
+  | "domains"
+  | "daily"
+  | "vault"
+  | "glossary"
+  | "docs";
+
+const STORAGE_ARTICLES_KEY = "penarevenue_articles_v1";
+const STORAGE_CONFIG_KEY = "penarevenue_config_v1";
+const STORAGE_CHECKLIST_KEY = "penarevenue_checklist_v1";
+const STORAGE_BLOGKIT_KEY = "writing_tool_blogkit_v1";
+const STORAGE_UI_PREFS_KEY = "writing_tool_ui_prefs_v1";
+
+type ThemePalette = "pale-white" | "dark-navy" | "dark-green";
+type FontScaleMode = "normal" | "senior" | "xlarge";
+
+interface UiPreferences {
+  themePalette: ThemePalette;
+  fontScale: FontScaleMode;
+  sidebarCollapsed: boolean;
+  language: UiLanguage;
+}
+
+const DEFAULT_UI_PREFS: UiPreferences = {
+  themePalette: "pale-white",
+  fontScale: "normal",
+  sidebarCollapsed: false,
+  language: "id",
+};
+
+const NAV_ITEMS: Array<{
+  id: ActiveModule;
+  label: string;
+  labelEn: string;
+  breadcrumb: string;
+  breadcrumbEn: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  {
+    id: "dashboard",
+    label: "Content Advisors",
+    labelEn: "Content Advisors",
+    breadcrumb: "Content Advisors / Kalkulator & Portofolio",
+    breadcrumbEn: "Content Advisors / Calculator & Portfolio",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "quiz",
+    label: "Quiz Pilih Tool",
+    labelEn: "Tool Picker Quiz",
+    breadcrumb: "Panduan Cepat / Quiz Skenario & Shortcut Tool",
+    breadcrumbEn: "Quick Guide / Scenario Quiz & Shortcuts",
+    icon: HelpCircle,
+  },
+  {
+    id: "aiguard",
+    label: "Detektor Risiko AI",
+    labelEn: "AI Risk Guard",
+    breadcrumb: "Peringatan Dini / Anti-AI Search Resume",
+    breadcrumbEn: "Early Warning / Anti-AI Search Summary",
+    icon: ShieldAlert,
+  },
+  {
+    id: "rescue",
+    label: "Bedah Traffic",
+    labelEn: "Traffic Rescue",
+    breadcrumb: "Traffic Rescue / Audit Artikel Sepi",
+    breadcrumbEn: "Traffic Rescue / Low-View Article Audit",
+    icon: Activity,
+  },
+  {
+    id: "gtrends",
+    label: "Validator Google Trends",
+    labelEn: "Google Trends Validator",
+    breadcrumb: "Google Trends / Rekomendasi & Validasi Ide",
+    breadcrumbEn: "Google Trends / Topic Validation & Balance",
+    icon: TrendingUp,
+  },
+  {
+    id: "trends",
+    label: "Radar Tren & IT",
+    labelEn: "Trend & IT Radar",
+    breadcrumb: "Trend Radar / Pembaca & Teknologi",
+    breadcrumbEn: "Trend Radar / Reader Shifts & Tech",
+    icon: Compass,
+  },
+  {
+    id: "adsense",
+    label: "Lab AdSense & Tool",
+    labelEn: "AdSense & Micro-Tool Lab",
+    breadcrumb: "Monetisasi / Niche Bridging & Micro-Tools",
+    breadcrumbEn: "Monetization / Niche Bridging & Micro-Tools",
+    icon: DollarSign,
+  },
+  {
+    id: "toolideas",
+    label: "Ideator Micro-Tool",
+    labelEn: "Micro-Tool Ideator",
+    breadcrumb: "Ideator Tool / Analisis Domain, Tema & Judul",
+    breadcrumbEn: "Tool Ideator / Domain, Theme & Title Analysis",
+    icon: Calculator,
+  },
+  {
+    id: "brief",
+    label: "Arsitek Brief",
+    labelEn: "Content Brief Studio",
+    breadcrumb: "Studio Brief / Outline & Schema JSON-LD",
+    breadcrumbEn: "Brief Studio / Outline & JSON-LD Schema",
+    icon: FileText,
+  },
+  {
+    id: "links",
+    label: "Arsitek Link & Struktur",
+    labelEn: "Link & Structure Architect",
+    breadcrumb: "Link & Struktur / Silo, Kelengkapan & Jaringan Blog",
+    breadcrumbEn: "Links & Structure / Silos, Blog Kit & Network",
+    icon: Network,
+  },
+  {
+    id: "domains",
+    label: "Stok Domain",
+    labelEn: "Domain Stock",
+    breadcrumb: "Stok Domain / Inventaris & Audit Footprint",
+    breadcrumbEn: "Domain Stock / Inventory & Footprint Audit",
+    icon: Globe,
+  },
+  {
+    id: "daily",
+    label: "Instruksi Harian",
+    labelEn: "Daily Instructions",
+    breadcrumb: "Instruksi Harian / Action Plan & Tracker Domain",
+    breadcrumbEn: "Daily Instructions / Action Plan & SERP Tracker",
+    icon: ListChecks,
+  },
+  {
+    id: "vault",
+    label: "Brankas Riset AI",
+    labelEn: "AI Research Vault",
+    breadcrumb: "Brankas Riset AI / Arsip Diskusi Multi-AI per Domain",
+    breadcrumbEn: "AI Research Vault / Per-Domain Multi-AI Archives",
+    icon: FolderSearch,
+  },
+  {
+    id: "glossary",
+    label: "Kamus & Miskonsepsi",
+    labelEn: "Glossary & Myths",
+    breadcrumb: "Kamus / Istilah AdSense, Konten & Traffic",
+    breadcrumbEn: "Glossary / AdSense, Content & Traffic Terms",
+    icon: BookMarked,
+  },
+  {
+    id: "docs",
+    label: "Dokumentasi",
+    labelEn: "Documentation",
+    breadcrumb: "Panduan / Teknis, Asumsi & Deploy",
+    breadcrumbEn: "Guide / Specs, Limits & Deployment",
+    icon: BookOpen,
+  },
+];
+
+export default function App() {
+  const [activeModule, setActiveModule] = useState<ActiveModule>("dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [articles, setArticles] = useState<BlogArticle[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_ARTICLES_KEY);
+      if (raw) return JSON.parse(raw) as BlogArticle[];
+    } catch {
+      // ignore storage errors
+    }
+    return STARTER_ARTICLES;
+  });
+
+  const [config, setConfig] = useState<SurvivalConfig>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_CONFIG_KEY);
+      if (raw) return JSON.parse(raw) as SurvivalConfig;
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_SURVIVAL_CONFIG;
+  });
+
+  const [checkedChecklistIds, setCheckedChecklistIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_CHECKLIST_KEY);
+      if (raw) return JSON.parse(raw) as string[];
+    } catch {
+      // ignore storage errors
+    }
+    return [SYSTEM_INTEGRATOR_CHECKLIST[0].id];
+  });
+
+  const [checkedBlogKitIds, setCheckedBlogKitIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_BLOGKIT_KEY);
+      if (raw) return JSON.parse(raw) as string[];
+    } catch {
+      // ignore storage errors
+    }
+    return ["kit-writer", "kit-legal"];
+  });
+
+  const [selectedRescueArticle, setSelectedRescueArticle] =
+    useState<BlogArticle | null>(null);
+
+  const [briefDraft, setBriefDraft] = useState<{
+    topic?: string;
+    niche?: string;
+  }>({});
+
+  const [widgetDraft, setWidgetDraft] = useState<{
+    idea?: string;
+    niche?: string;
+    subTab?: "monetization" | "widget" | "checklist";
+  }>({});
+
+  const [aiGuardDraft, setAiGuardDraft] = useState<{
+    title?: string;
+    niche?: string;
+    language?: "id" | "en";
+  }>({});
+
+  const [toolIdeaDraft, setToolIdeaDraft] = useState<{
+    domain?: string;
+    topic?: string;
+    title?: string;
+  }>({});
+
+  const [domains, setDomains] = useState<DomainStockItem[]>(() =>
+    loadStoredDomainStock()
+  );
+  const [trackerByDomain, setTrackerByDomain] = useState<
+    Record<string, DomainWebmasterState>
+  >(() => loadWebmasterTrackerMap());
+  const [auditingFootprintDomain, setAuditingFootprintDomain] = useState<
+    string | null
+  >(null);
+  const [groundingLoadingDomain, setGroundingLoadingDomain] = useState<
+    string | null
+  >(null);
+  const [focusedDailyDomain, setFocusedDailyDomain] = useState<string | null>(
+    null
+  );
+  const [focusedVaultDomain, setFocusedVaultDomain] = useState<string | null>(
+    null
+  );
+
+  const [uiPrefs, setUiPrefs] = useState<UiPreferences>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_UI_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<UiPreferences>;
+        return {
+          themePalette:
+            parsed.themePalette === "dark-navy" ||
+            parsed.themePalette === "dark-green" ||
+            parsed.themePalette === "pale-white"
+              ? parsed.themePalette
+              : "pale-white",
+          fontScale:
+            parsed.fontScale === "senior" ||
+            parsed.fontScale === "xlarge" ||
+            parsed.fontScale === "normal"
+              ? parsed.fontScale
+              : "normal",
+          sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
+          language: parsed.language === "en" ? "en" : "id",
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_UI_PREFS;
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", uiPrefs.themePalette);
+    document.documentElement.setAttribute("data-font-scale", uiPrefs.fontScale);
+    document.documentElement.lang = uiPrefs.language;
+    try {
+      localStorage.setItem(STORAGE_UI_PREFS_KEY, JSON.stringify(uiPrefs));
+    } catch {
+      // ignore
+    }
+  }, [uiPrefs]);
+
+  const isEn = uiPrefs.language === "en";
+  const tr = (idText: string, enText: string) => (isEn ? enText : idText);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ARTICLES_KEY, JSON.stringify(articles));
+    } catch {
+      // ignore
+    }
+  }, [articles]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
+    } catch {
+      // ignore
+    }
+  }, [config]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_CHECKLIST_KEY,
+        JSON.stringify(checkedChecklistIds)
+      );
+    } catch {
+      // ignore
+    }
+  }, [checkedChecklistIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_BLOGKIT_KEY,
+        JSON.stringify(checkedBlogKitIds)
+      );
+    } catch {
+      // ignore
+    }
+  }, [checkedBlogKitIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_DOMAIN_STOCK_KEY_V2, JSON.stringify(domains));
+    } catch {
+      // ignore
+    }
+  }, [domains]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_WEBMASTER_TRACKER_KEY,
+        JSON.stringify(trackerByDomain)
+      );
+    } catch {
+      // ignore
+    }
+  }, [trackerByDomain]);
+
+  const handleAddArticle = (article: BlogArticle) => {
+    setArticles((prev) => [article, ...prev]);
+  };
+
+  const handleDeleteArticle = (id: string) => {
+    setArticles((prev) => prev.filter((a) => a.id !== id));
+    if (selectedRescueArticle?.id === id) {
+      setSelectedRescueArticle(null);
+    }
+  };
+
+  const handleResetSampleData = () => {
+    setArticles(STARTER_ARTICLES);
+    setConfig(DEFAULT_SURVIVAL_CONFIG);
+  };
+
+  const handleOpenRescue = (article: BlogArticle) => {
+    setSelectedRescueArticle(article);
+    setActiveModule("rescue");
+    setMobileMenuOpen(false);
+  };
+
+  const handleCheckAiRisk = (article: BlogArticle) => {
+    setAiGuardDraft({
+      title: article.title,
+      niche: article.niche,
+      language: article.language,
+    });
+    setActiveModule("aiguard");
+    setMobileMenuOpen(false);
+  };
+
+  const handleSaveAudit = (
+    articleId: string,
+    audit: ArticleAuditResult,
+    newTitle?: string
+  ) => {
+    setArticles((prev) =>
+      prev.map((a) =>
+        a.id === articleId
+          ? {
+              ...a,
+              title: newTitle ?? a.title,
+              status: a.monthlyViews < 50 ? "recovering" : a.status,
+              lastAuditedAt: new Date().toISOString(),
+              savedAudit: audit,
+            }
+          : a
+      )
+    );
+  };
+
+  const handleGoToBrief = (topic: string, niche: string) => {
+    setBriefDraft({ topic, niche });
+    setActiveModule("brief");
+    setMobileMenuOpen(false);
+  };
+
+  const handleGoToWidget = (idea: string, niche: string) => {
+    setWidgetDraft({ idea, niche, subTab: "widget" });
+    setActiveModule("adsense");
+    setMobileMenuOpen(false);
+  };
+
+  const handleGoToToolIdeas = (
+    domain?: string,
+    topic?: string,
+    title?: string
+  ) => {
+    setToolIdeaDraft({ domain, topic, title });
+    setActiveModule("toolideas");
+    setMobileMenuOpen(false);
+  };
+
+  const handleToggleChecklist = (id: string) => {
+    setCheckedChecklistIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleToggleBlogKit = (id: string) => {
+    setCheckedBlogKitIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleRunFootprintAudit = async (
+    domain: string
+  ): Promise<FootprintAuditSnapshot | null> => {
+    setAuditingFootprintDomain(domain);
+    const domainItem = domains.find((d) => d.domain === domain);
+    let snapshot: FootprintAuditSnapshot;
+
+    try {
+      const response = await fetch(
+        `/api/domains/footprint-audit?domain=${encodeURIComponent(domain)}`
+      );
+      if (!response.ok) {
+        let errorMsg = `HTTP ${response.status} saat audit footprint.`;
+        try {
+          const errPayload = (await response.json()) as { error?: string };
+          if (errPayload?.error) errorMsg = errPayload.error;
+        } catch {
+          // ignore non-json error response
+        }
+        snapshot = {
+          domain,
+          auditedAt: new Date().toISOString(),
+          dnsResolved: false,
+          ips: [],
+          nameservers: [],
+          httpStatus: response.status,
+          finalUrl: "",
+          responseTimeMs: null,
+          sslValid: false,
+          sslExpiresAt: "",
+          sslIssuer: "",
+          isParked: true,
+          parkedReason: errorMsg,
+          robotsTxt: { found: false, blocksAll: false, sitemaps: [] },
+          sitemapXml: {
+            found: false,
+            url: "",
+            estimatedUrls: 0,
+            isIndex: false,
+          },
+          requiredPages: {
+            about: false,
+            contact: false,
+            privacyPolicy: false,
+            disclaimer: false,
+          },
+          adsTxt: { found: false, hasGoogleLine: false },
+          scripts: { adsbygoogle: false, gtag: false, publisherId: "" },
+          pageTitle: "",
+          errors: [errorMsg],
+        };
+      } else {
+        snapshot = (await response.json()) as FootprintAuditSnapshot;
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Gagal terhubung ke proxy audit server.";
+      snapshot = {
+        domain,
+        auditedAt: new Date().toISOString(),
+        dnsResolved: false,
+        ips: [],
+        nameservers: [],
+        httpStatus: null,
+        finalUrl: "",
+        responseTimeMs: null,
+        sslValid: false,
+        sslExpiresAt: "",
+        sslIssuer: "",
+        isParked: true,
+        parkedReason: `Koneksi audit terputus (${message}).`,
+        robotsTxt: { found: false, blocksAll: false, sitemaps: [] },
+        sitemapXml: {
+          found: false,
+          url: "",
+          estimatedUrls: 0,
+          isIndex: false,
+        },
+        requiredPages: {
+          about: false,
+          contact: false,
+          privacyPolicy: false,
+          disclaimer: false,
+        },
+        adsTxt: { found: false, hasGoogleLine: false },
+        scripts: { adsbygoogle: false, gtag: false, publisherId: "" },
+        pageTitle: "",
+        errors: [message],
+      };
+    }
+
+    setTrackerByDomain((prev) => {
+      const existing = prev[domain] ?? createInitialTrackerState(domain);
+      const draftState: DomainWebmasterState = {
+        ...existing,
+        domain,
+        footprint: snapshot,
+        updatedAt: snapshot.auditedAt,
+      };
+      const evalRes = domainItem
+        ? evaluateDomainProgress(domainItem, draftState)
+        : null;
+      const levelAtTime = evalRes?.effectiveLevel ?? existing.manualLevelOverride ?? 0;
+
+      const summaryParts = [
+        snapshot.dnsResolved ? `DNS OK` : `DNS kosong`,
+        snapshot.httpStatus ? `HTTP ${snapshot.httpStatus}` : `HTTP gagal`,
+        snapshot.sslValid ? `SSL OK` : `SSL off`,
+        snapshot.isParked ? `Parkir/Kosong` : `Konten Aktif`,
+        `Sitemap: ${snapshot.sitemapXml.estimatedUrls} URL`,
+      ];
+      if (snapshot.errors.length > 0) {
+        summaryParts.push(`Catatan: ${snapshot.errors[0]}`);
+      }
+
+      const historyEntry: AuditHistoryEntry = {
+        id: `fp-${Date.now()}`,
+        timestamp: snapshot.auditedAt,
+        type: "footprint",
+        summary: summaryParts.join(" · "),
+        levelAtTime,
+      };
+
+      return {
+        ...prev,
+        [domain]: {
+          ...draftState,
+          history: [historyEntry, ...(existing.history ?? [])].slice(0, 10),
+        },
+      };
+    });
+
+    setAuditingFootprintDomain((cur) => (cur === domain ? null : cur));
+    return snapshot;
+  };
+
+  const handleSaveSerp = (
+    domain: string,
+    serp: SerpHealthInput,
+    manualLevelOverride: ProgressCheckpointLevel | null
+  ) => {
+    const nowIso = new Date().toISOString();
+    const domainItem = domains.find((d) => d.domain === domain);
+
+    setTrackerByDomain((prev) => {
+      const existing = prev[domain] ?? createInitialTrackerState(domain);
+      const draftState: DomainWebmasterState = {
+        ...existing,
+        domain,
+        serp,
+        manualLevelOverride,
+        updatedAt: nowIso,
+      };
+      const evalRes = domainItem
+        ? evaluateDomainProgress(domainItem, draftState)
+        : null;
+      const levelAtTime = evalRes?.effectiveLevel ?? manualLevelOverride ?? 0;
+
+      const summary = [
+        serp.indexedUrlsCount !== null
+          ? `site: ${serp.indexedUrlsCount} URL`
+          : "site: belum diisi",
+        serp.brandedPosition !== null
+          ? `Branded #${serp.brandedPosition}`
+          : "Branded: belum",
+        `AIO: ${
+          serp.hasAiOverview === "yes"
+            ? "Ada"
+            : serp.hasAiOverview === "no"
+            ? "Aman"
+            : "?"
+        }`,
+        evalRes ? `Status: ${evalRes.serpStatus}` : "",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+
+      const historyEntry: AuditHistoryEntry = {
+        id: `serp-${Date.now()}`,
+        timestamp: nowIso,
+        type: manualLevelOverride !== null ? "checkpoint" : "serp",
+        summary,
+        levelAtTime,
+      };
+
+      return {
+        ...prev,
+        [domain]: {
+          ...draftState,
+          history: [historyEntry, ...(existing.history ?? [])].slice(0, 10),
+        },
+      };
+    });
+  };
+
+  const handleUpdateDomainStatus = (
+    domain: string,
+    status: DomainStockStatus
+  ) => {
+    setDomains((prev) =>
+      prev.map((d) => (d.domain === domain ? { ...d, status } : d))
+    );
+  };
+
+  const handleOpenDailyForDomain = (domain: string) => {
+    setFocusedDailyDomain(domain);
+    setActiveModule("daily");
+    setMobileMenuOpen(false);
+  };
+
+  const handleRunSerpGrounding = async (
+    item: DomainStockItem,
+    mainKeyword?: string,
+    forceRefresh = false
+  ): Promise<SerpGroundingResult | null> => {
+    const existingState = trackerByDomain[item.domain];
+    const kw = (
+      mainKeyword ||
+      existingState?.serp?.mainKeyword ||
+      deriveDefaultKeywordFromDomain(item)
+    ).trim();
+
+    if (
+      !forceRefresh &&
+      isGroundingCacheFresh(existingState?.serp) &&
+      existingState?.serp?.groundingAudit &&
+      existingState.serp.groundingAudit.mainKeywordUsed.toLowerCase() ===
+        kw.toLowerCase()
+    ) {
+      return {
+        ...existingState.serp.groundingAudit,
+        fromCache: true,
+      };
+    }
+
+    setGroundingLoadingDomain(item.domain);
+    let result: SerpGroundingResult;
+
+    try {
+      const response = await fetch("/api/domains/serp-grounding", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          domain: item.domain,
+          mainKeyword: kw,
+          niche: item.niche,
+          concept: item.suggestedConcept,
+          forceRefresh,
+        }),
+      });
+
+      if (!response.ok) {
+        let errorMsg = `HTTP ${response.status} saat Cek Cepat SERP Grounding.`;
+        try {
+          const errJson = (await response.json()) as { error?: string };
+          if (errJson?.error) errorMsg = errJson.error;
+        } catch {
+          // ignore invalid json
+        }
+        result = {
+          domain: item.domain,
+          checkedAt: new Date().toISOString(),
+          mainKeywordUsed: kw,
+          domainPresenceIndication: "tidak-pasti",
+          aiOverviewRisk: "unknown",
+          mainQueryNotes: "",
+          summary: "",
+          estimatedIndexedHint: "",
+          sources: [],
+          isEstimate: true,
+          error: errorMsg,
+        };
+      } else {
+        result = (await response.json()) as SerpGroundingResult;
+      }
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "Koneksi server gagal saat Cek Cepat SERP Grounding.";
+      result = {
+        domain: item.domain,
+        checkedAt: new Date().toISOString(),
+        mainKeywordUsed: kw,
+        domainPresenceIndication: "tidak-pasti",
+        aiOverviewRisk: "unknown",
+        mainQueryNotes: "",
+        summary: "",
+        estimatedIndexedHint: "",
+        sources: [],
+        isEstimate: true,
+        error: message,
+      };
+    }
+
+    setTrackerByDomain((prev) => {
+      const existing = prev[item.domain] ?? createInitialTrackerState(item.domain);
+      const prevSerp = existing.serp;
+      const nextHasAi =
+        prevSerp.hasAiOverview !== "unknown"
+          ? prevSerp.hasAiOverview
+          : result.error
+          ? prevSerp.hasAiOverview
+          : result.aiOverviewRisk;
+
+      const nextSource =
+        prevSerp.gscMetrics
+          ? prevSerp.verificationSource || "gsc-import"
+          : prevSerp.lastSerpCheckAt || prevSerp.indexedUrlsCount !== null
+          ? "manual"
+          : "grounding-estimate";
+
+      const draftState: DomainWebmasterState = {
+        ...existing,
+        domain: item.domain,
+        serp: {
+          ...prevSerp,
+          mainKeyword: prevSerp.mainKeyword || kw,
+          hasAiOverview: nextHasAi,
+          verificationSource: nextSource,
+          groundingAudit: result,
+        },
+        updatedAt: result.checkedAt,
+      };
+
+      const evalRes = evaluateDomainProgress(item, draftState);
+      const summary = result.error
+        ? `[Estimasi Gagal Fail-Soft] ${result.error}`
+        : `[Estimasi Grounding${result.fromCache ? " · Cache" : ""}] Kehadiran: ${
+            result.domainPresenceIndication
+          } · AIO: ${result.aiOverviewRisk} · Kueri: ${result.mainKeywordUsed}`;
+
+      const historyEntry: AuditHistoryEntry = {
+        id: `grd-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: result.checkedAt,
+        type: "grounding",
+        summary,
+        levelAtTime: evalRes.effectiveLevel,
+      };
+
+      return {
+        ...prev,
+        [item.domain]: {
+          ...draftState,
+          history: [historyEntry, ...(existing.history ?? [])].slice(0, 10),
+        },
+      };
+    });
+
+    setGroundingLoadingDomain((cur) => (cur === item.domain ? null : cur));
+    return result;
+  };
+
+  const handleApplyGscMetrics = (
+    entries: Array<{ domain: string; metrics: GscDomainMetrics }>
+  ) => {
+    if (entries.length === 0) return;
+
+    setTrackerByDomain((prev) => {
+      const nextMap = { ...prev };
+      for (const { domain, metrics } of entries) {
+        const domainItem = domains.find((d) => d.domain === domain);
+        const existing = nextMap[domain] ?? createInitialTrackerState(domain);
+        const prevSerp = existing.serp;
+        const hasManual =
+          prevSerp.indexedUrlsCount !== null ||
+          prevSerp.brandedPosition !== null ||
+          Boolean(prevSerp.momentumNotes.trim());
+
+        const draftState: DomainWebmasterState = {
+          ...existing,
+          domain,
+          serp: {
+            ...prevSerp,
+            indexedUrlsCount:
+              metrics.gscIndexedCount !== null
+                ? metrics.gscIndexedCount
+                : prevSerp.indexedUrlsCount,
+            mainKeyword: prevSerp.mainKeyword || metrics.topQuery || "",
+            lastSerpCheckAt:
+              prevSerp.lastSerpCheckAt || metrics.importedAt.slice(0, 10),
+            verificationSource: hasManual ? "hybrid" : "gsc-import",
+            gscMetrics: metrics,
+          },
+          updatedAt: metrics.importedAt,
+        };
+
+        const evalRes = domainItem
+          ? evaluateDomainProgress(domainItem, draftState)
+          : null;
+        const ratioText =
+          evalRes?.indexRatio !== null && evalRes?.indexRatio !== undefined
+            ? ` (${Math.round(evalRes.indexRatio * 100)}%)`
+            : "";
+
+        const historyEntry: AuditHistoryEntry = {
+          id: `gsc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          timestamp: metrics.importedAt,
+          type: "gsc",
+          summary: `Impor GSC: ${metrics.gscIndexedCount ?? "-"} / ${
+            metrics.gscSubmittedCount ?? "-"
+          } terindeks${ratioText} · Klik ${metrics.clicks28d ?? "-"} · Pos ${
+            metrics.avgPosition ?? "-"
+          }`,
+          levelAtTime:
+            evalRes?.effectiveLevel ?? existing.manualLevelOverride ?? 0,
+        };
+
+        nextMap[domain] = {
+          ...draftState,
+          history: [historyEntry, ...(existing.history ?? [])].slice(0, 10),
+        };
+      }
+      return nextMap;
+    });
+  };
+
+  const handleQuizNavigate = (target: QuizNavigationTarget) => {
+    if (target.module === "adsense" && target.adsenseSubTab) {
+      setWidgetDraft((prev) => ({ ...prev, subTab: target.adsenseSubTab }));
+    }
+    setActiveModule(target.module);
+    setMobileMenuOpen(false);
+  };
+
+  const currentNav =
+    NAV_ITEMS.find((n) => n.id === activeModule) ?? NAV_ITEMS[0];
+
+  return (
+    <UiLanguageContext.Provider
+      value={{
+        lang: uiPrefs.language,
+        isEn,
+        setLang: (language) => setUiPrefs((prev) => ({ ...prev, language })),
+        tr,
+      }}
+    >
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex w-full">
+      {/* Desktop Sidebar (Expandable / WordPress-style Icon-only Rail) */}
+      <aside
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 bg-white border-r border-slate-200 transition-all duration-150 ${
+          uiPrefs.sidebarCollapsed
+            ? "lg:w-16"
+            : uiPrefs.fontScale === "normal"
+            ? "lg:w-64"
+            : "lg:w-72"
+        }`}
+      >
+        <div
+          className={`h-16 flex items-center border-b border-slate-200 ${
+            uiPrefs.sidebarCollapsed ? "px-2 justify-center" : "px-5 justify-between"
+          }`}
+        >
+          {!uiPrefs.sidebarCollapsed && (
+            <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap truncate">
+              WRITING TOOL
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              setUiPrefs((prev) => ({
+                ...prev,
+                sidebarCollapsed: !prev.sidebarCollapsed,
+              }))
+            }
+            title={
+              uiPrefs.sidebarCollapsed
+                ? tr("Lebarkan Menu Kiri", "Expand Left Menu")
+                : tr("Ciutkan Menu ke Ikon Saja", "Collapse Menu to Icons")
+            }
+            aria-label={
+              uiPrefs.sidebarCollapsed
+                ? tr("Lebarkan Menu Kiri", "Expand Left Menu")
+                : tr("Ciutkan Menu ke Ikon Saja", "Collapse Menu to Icons")
+            }
+            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors shrink-0"
+          >
+            {uiPrefs.sidebarCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+
+        <nav className="flex-1 px-2.5 py-4 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeModule === item.id;
+            const navLabel = isEn ? item.labelEn : item.label;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveModule(item.id)}
+                title={navLabel}
+                aria-label={navLabel}
+                className={`relative group w-full flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                  uiPrefs.sidebarCollapsed
+                    ? "justify-center px-0 py-2.5"
+                    : "gap-3 px-3 py-2.5"
+                } ${
+                  isActive
+                    ? "bg-slate-900 text-white"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {!uiPrefs.sidebarCollapsed && (
+                  <span className="truncate">{navLabel}</span>
+                )}
+                {uiPrefs.sidebarCollapsed && (
+                  <span className="hidden lg:group-hover:block lg:group-focus-visible:block absolute left-full ml-2 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-900 border border-slate-200 rounded-md shadow-md whitespace-nowrap z-50 pointer-events-none">
+                    {navLabel}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-slate-200 text-xs text-slate-500 space-y-2">
+          {!uiPrefs.sidebarCollapsed && (
+            <div className="px-1 space-y-1">
+              <p className="font-medium text-slate-700">
+                {tr("Ringkasan Portofolio", "Portfolio Summary")}
+              </p>
+              <p className="tabular-nums">
+                {articles.length} {tr("artikel tercatat", "tracked articles")}{" "}
+                <span aria-hidden="true">·</span>{" "}
+                {articles.filter((a) => a.monthlyViews < 50).length}{" "}
+                {tr("kritis", "critical")}
+              </p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              setUiPrefs((prev) => ({
+                ...prev,
+                sidebarCollapsed: !prev.sidebarCollapsed,
+              }))
+            }
+            title={
+              uiPrefs.sidebarCollapsed
+                ? tr("Lebarkan Menu Kiri", "Expand Left Menu")
+                : tr("Ciutkan Menu (Ikon Saja)", "Collapse Menu (Icons Only)")
+            }
+            className={`w-full flex items-center text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md py-2 transition-colors ${
+              uiPrefs.sidebarCollapsed ? "justify-center px-0" : "gap-2 px-2.5"
+            }`}
+          >
+            {uiPrefs.sidebarCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4 shrink-0" />
+            ) : (
+              <>
+                <PanelLeftClose className="w-4 h-4 shrink-0" />
+                <span>{tr("Ciutkan Menu", "Collapse Menu")}</span>
+              </>
+            )}
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-black/60"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-72 max-w-full bg-white h-full border-r border-slate-200 flex flex-col z-10 overflow-y-auto">
+            <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 shrink-0">
+              <span className="font-display text-lg font-bold tracking-tight text-slate-900">
+                WRITING TOOL
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 text-slate-500 hover:text-slate-900"
+                aria-label={tr("Tutup menu", "Close menu")}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <nav className="flex-1 p-3 space-y-1">
+              {NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeModule === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveModule(item.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
+                      isActive
+                        ? "bg-slate-900 text-white"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    <span>{isEn ? item.labelEn : item.label}</span>
+                  </button>
+                );
+              })}
+            </nav>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Static Sticky Header Bar: Breadcrumb on left, Icon-Only Preferences + Primary CTA on right */}
+        <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 rounded-md shrink-0"
+              aria-label={tr("Buka navigasi", "Open navigation")}
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="text-sm text-slate-500 truncate">
+              <span className="font-semibold text-slate-900">
+                {isEn ? currentNav.labelEn : currentNav.label}
+              </span>
+              <span className="hidden xl:inline">
+                {" "}
+                <span aria-hidden="true">/</span>{" "}
+                {(isEn ? currentNav.breadcrumbEn : currentNav.breadcrumb)
+                  .split("/")[1]
+                  ?.trim()}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            {/* Tema (Icon-only) */}
+            <div
+              role="group"
+              aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
+              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+            >
+              {(
+                [
+                  {
+                    id: "pale-white",
+                    label: "Normal Pale White",
+                    Icon: Sun,
+                  },
+                  {
+                    id: "dark-navy",
+                    label: "Dark Navy Future",
+                    Icon: Moon,
+                  },
+                  {
+                    id: "dark-green",
+                    label: "Dark Green Hacker",
+                    Icon: Terminal,
+                  },
+                ] as const
+              ).map(({ id, label, Icon }) => {
+                const isSelected = uiPrefs.themePalette === id;
+                const fullTitle = `${tr("Tema", "Theme")}: ${label}`;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() =>
+                      setUiPrefs((prev) => ({
+                        ...prev,
+                        themePalette: id,
+                      }))
+                    }
+                    title={fullTitle}
+                    aria-label={fullTitle}
+                    aria-pressed={isSelected}
+                    className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                      isSelected
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Bahasa (Icon-only Flag Icons) */}
+            <div
+              role="group"
+              aria-label={tr("Pilih Bahasa", "Select Language")}
+              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setUiPrefs((prev) => ({ ...prev, language: "id" }))
+                }
+                title="Bahasa: Indonesia"
+                aria-label="Bahasa: Indonesia"
+                aria-pressed={uiPrefs.language === "id"}
+                className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                  uiPrefs.language === "id"
+                    ? "bg-white shadow-xs"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              >
+                <svg
+                  viewBox="0 0 18 12"
+                  className="w-4 h-3 rounded-[2px] border border-slate-300"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="6" y="0" fill="#DC2626" />
+                  <rect width="18" height="6" y="6" fill="#FFFFFF" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setUiPrefs((prev) => ({ ...prev, language: "en" }))
+                }
+                title="Language: English"
+                aria-label="Language: English"
+                aria-pressed={uiPrefs.language === "en"}
+                className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                  uiPrefs.language === "en"
+                    ? "bg-white shadow-xs"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              >
+                <svg
+                  viewBox="0 0 18 12"
+                  className="w-4 h-3 rounded-[2px] border border-slate-300"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="12" fill="#1D4ED8" />
+                  <path d="M0 0L18 12M18 0L0 12" stroke="#FFFFFF" strokeWidth="2.2" />
+                  <path d="M0 0L18 12M18 0L0 12" stroke="#DC2626" strokeWidth="1" />
+                  <path d="M9 0V12M0 6H18" stroke="#FFFFFF" strokeWidth="3.4" />
+                  <path d="M9 0V12M0 6H18" stroke="#DC2626" strokeWidth="2" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Huruf (Icon-only Escaping A Sizes for Normal / Besar 52+ / Ekstra 52+) */}
+            <div
+              role="group"
+              aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
+              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+            >
+              {(
+                [
+                  {
+                    id: "normal",
+                    label: tr("Huruf: Normal", "Text: Normal"),
+                    iconSize: "w-3 h-3",
+                    strokeWidth: 2,
+                    plus: false,
+                  },
+                  {
+                    id: "senior",
+                    label: tr("Huruf: Besar (52+)", "Text: Large (52+)"),
+                    iconSize: "w-4 h-4",
+                    strokeWidth: 2.25,
+                    plus: false,
+                  },
+                  {
+                    id: "xlarge",
+                    label: tr("Huruf: Ekstra (52+)", "Text: Extra (52+)"),
+                    iconSize: "w-[18px] h-[18px]",
+                    strokeWidth: 2.4,
+                    plus: true,
+                  },
+                ] as const
+              ).map(({ id, label, iconSize, strokeWidth, plus }) => {
+                const isSelected = uiPrefs.fontScale === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() =>
+                      setUiPrefs((prev) => ({
+                        ...prev,
+                        fontScale: id,
+                      }))
+                    }
+                    title={label}
+                    aria-label={label}
+                    aria-pressed={isSelected}
+                    className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                      isSelected
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-500 hover:text-slate-900"
+                    }`}
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={strokeWidth}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={iconSize}
+                      aria-hidden="true"
+                    >
+                      <path d={plus ? "M3.5 19L9 5L14.5 19" : "M5 19L12 5L19 19"} />
+                      <path d={plus ? "M5.5 14.5H12.5" : "M7.5 14.5H16.5"} />
+                      {plus && <path d="M18.5 7V13M15.5 10H21.5" />}
+                    </svg>
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedRescueArticle(null);
+                setActiveModule("rescue");
+              }}
+              title={tr("Audit Artikel Baru", "Audit New Article")}
+              aria-label={tr("Audit Artikel Baru", "Audit New Article")}
+              className="px-2.5 sm:px-4 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+            >
+              <Activity className="w-3.5 h-3.5 sm:hidden" />
+              <span className="hidden sm:inline">
+                {tr("Audit Artikel Baru", "Audit New Article")}
+              </span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8">
+          {activeModule === "dashboard" && (
+            <SurvivalDashboard
+              articles={articles}
+              config={config}
+              onUpdateConfig={setConfig}
+              onAddArticle={handleAddArticle}
+              onDeleteArticle={handleDeleteArticle}
+              onResetSampleData={handleResetSampleData}
+              onOpenRescue={handleOpenRescue}
+              onCheckAiRisk={handleCheckAiRisk}
+              onGoToBrief={handleGoToBrief}
+            />
+          )}
+
+          {activeModule === "quiz" && (
+            <UseCaseQuizPage onNavigateTarget={handleQuizNavigate} />
+          )}
+
+          {activeModule === "aiguard" && (
+            <AiReplacementGuardLab
+              initialTitle={aiGuardDraft.title}
+              initialNiche={aiGuardDraft.niche}
+              initialLanguage={aiGuardDraft.language}
+              onGoToBrief={handleGoToBrief}
+              onGoToWidget={handleGoToWidget}
+            />
+          )}
+
+          {activeModule === "rescue" && (
+            <TrafficRescueLab
+              articles={articles}
+              selectedArticle={selectedRescueArticle}
+              onSelectArticle={setSelectedRescueArticle}
+              onSaveAudit={handleSaveAudit}
+              onGoToBrief={handleGoToBrief}
+            />
+          )}
+
+          {activeModule === "gtrends" && (
+            <GoogleTrendsValidatorLab onGoToBrief={handleGoToBrief} />
+          )}
+
+          {activeModule === "trends" && (
+            <TrendRadarLab
+              onGoToBrief={handleGoToBrief}
+              onGoToWidget={handleGoToWidget}
+            />
+          )}
+
+          {activeModule === "adsense" && (
+            <AdSenseMonetizationLab
+              monthlyTargetIdr={config.targetMonthlyIncomeIdr}
+              initialWidgetIdea={widgetDraft.idea}
+              initialWidgetNiche={widgetDraft.niche}
+              initialSubTab={widgetDraft.subTab}
+              checkedChecklistIds={checkedChecklistIds}
+              onToggleChecklist={handleToggleChecklist}
+              onGoToBrief={handleGoToBrief}
+            />
+          )}
+
+          {activeModule === "toolideas" && (
+            <MicroToolOpportunityLab
+              domains={domains}
+              initialDomain={toolIdeaDraft.domain}
+              initialTopic={toolIdeaDraft.topic}
+              initialTitle={toolIdeaDraft.title}
+              onGoToWidget={handleGoToWidget}
+              onGoToBrief={handleGoToBrief}
+            />
+          )}
+
+          {activeModule === "brief" && (
+            <ContentBriefStudio
+              articles={articles}
+              initialTopic={briefDraft.topic}
+              initialNiche={briefDraft.niche}
+            />
+          )}
+
+          {activeModule === "links" && (
+            <LinkArchitectLab
+              articles={articles}
+              checkedBlogKitIds={checkedBlogKitIds}
+              onToggleBlogKit={handleToggleBlogKit}
+            />
+          )}
+
+          {activeModule === "domains" && (
+            <DomainStockPage
+              domains={domains}
+              onSetDomains={setDomains}
+              trackerByDomain={trackerByDomain}
+              auditingFootprintDomain={auditingFootprintDomain}
+              groundingLoadingDomain={groundingLoadingDomain}
+              onRunFootprintAudit={handleRunFootprintAudit}
+              onRunSerpGrounding={handleRunSerpGrounding}
+              onApplyGscMetrics={handleApplyGscMetrics}
+              onSaveSerp={handleSaveSerp}
+              onOpenDailyForDomain={handleOpenDailyForDomain}
+              onOpenVaultForDomain={(domain) => {
+                setFocusedVaultDomain(domain);
+                setActiveModule("vault");
+                setMobileMenuOpen(false);
+              }}
+              onGoToBrief={handleGoToBrief}
+              onGoToWidget={handleGoToWidget}
+              onGoToToolIdeas={handleGoToToolIdeas}
+              onCheckAiRisk={(title, niche) => {
+                setAiGuardDraft({ title, niche, language: "id" });
+                setActiveModule("aiguard");
+                setMobileMenuOpen(false);
+              }}
+            />
+          )}
+
+          {activeModule === "daily" && (
+            <DailyInstructionsPage
+              domains={domains}
+              trackerByDomain={trackerByDomain}
+              auditingDomain={auditingFootprintDomain}
+              groundingLoadingDomain={groundingLoadingDomain}
+              focusedDomain={focusedDailyDomain}
+              onFocusDomain={setFocusedDailyDomain}
+              onRunFootprintAudit={handleRunFootprintAudit}
+              onRunSerpGrounding={handleRunSerpGrounding}
+              onApplyGscMetrics={handleApplyGscMetrics}
+              onSaveSerp={handleSaveSerp}
+              onUpdateDomainStatus={handleUpdateDomainStatus}
+              onGoToBrief={handleGoToBrief}
+              onGoToWidget={handleGoToWidget}
+              onGoToDomainStock={() => {
+                setActiveModule("domains");
+                setMobileMenuOpen(false);
+              }}
+            />
+          )}
+
+          {activeModule === "vault" && (
+            <DomainAiVaultPage
+              domains={domains}
+              focusedDomain={focusedVaultDomain}
+              onClearFocusedDomain={() => setFocusedVaultDomain(null)}
+            />
+          )}
+
+          {activeModule === "glossary" && (
+            <GlossaryPage
+              onNavigateModule={(mod) => {
+                setActiveModule(mod);
+                setMobileMenuOpen(false);
+              }}
+            />
+          )}
+
+          {activeModule === "docs" && (
+            <DocumentationPage
+              onNavigateModule={(mod) => {
+                setActiveModule(mod);
+                setMobileMenuOpen(false);
+              }}
+            />
+          )}
+        </main>
+      </div>
+    </div>
+    </UiLanguageContext.Provider>
+  );
+}

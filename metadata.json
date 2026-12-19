@@ -1,0 +1,6 @@
+{
+  "name": "WRITING TOOL",
+  "description": "WRITING TOOL — Workbench blogger multi-niche untuk validasi ide Google Trends, deteksi risiko ringkasan AI Search, penyelamatan artikel sepi pembaca, optimasi AdSense, dan generator micro-tool blog.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
