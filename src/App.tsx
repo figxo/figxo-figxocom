@@ -20,6 +20,7 @@ import {
   Sun,
   Moon,
   Terminal,
+  Contrast,
   Menu,
   X,
 } from "lucide-react";
@@ -73,6 +74,10 @@ import { MicroToolOpportunityLab } from "./components/MicroToolOpportunityLab";
 import { GlossaryPage } from "./components/GlossaryPage";
 import { DocumentationPage } from "./components/DocumentationPage";
 import { GlobalWpBoxToggles } from "./components/GlobalWpBoxToggles";
+import {
+  applyFontContrastToDocument,
+  clampContrastValue,
+} from "./utils/contrastTheme";
 
 type ActiveModule =
   | "dashboard"
@@ -103,6 +108,7 @@ type FontScaleMode = "normal" | "senior" | "xlarge";
 interface UiPreferences {
   themePalette: ThemePalette;
   fontScale: FontScaleMode;
+  fontContrast: number;
   sidebarCollapsed: boolean;
   language: UiLanguage;
 }
@@ -110,6 +116,7 @@ interface UiPreferences {
 const DEFAULT_UI_PREFS: UiPreferences = {
   themePalette: "pale-white",
   fontScale: "normal",
+  fontContrast: 50,
   sidebarCollapsed: false,
   language: "id",
 };
@@ -252,6 +259,8 @@ export default function App() {
     top: number;
     left: number;
   } | null>(null);
+  const [contrastPopoverOpen, setContrastPopoverOpen] = useState(false);
+  const contrastPopoverRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
   const [articles, setArticles] = useState<BlogArticle[]>(() => {
@@ -357,6 +366,10 @@ export default function App() {
             parsed.fontScale === "normal"
               ? parsed.fontScale
               : "normal",
+          fontContrast:
+            typeof parsed.fontContrast === "number"
+              ? clampContrastValue(parsed.fontContrast)
+              : 50,
           sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
           language: parsed.language === "en" ? "en" : "id",
         };
@@ -371,12 +384,36 @@ export default function App() {
     document.documentElement.setAttribute("data-theme", uiPrefs.themePalette);
     document.documentElement.setAttribute("data-font-scale", uiPrefs.fontScale);
     document.documentElement.lang = uiPrefs.language;
+    applyFontContrastToDocument(uiPrefs.themePalette, uiPrefs.fontContrast);
     try {
       localStorage.setItem(STORAGE_UI_PREFS_KEY, JSON.stringify(uiPrefs));
     } catch {
       // ignore
     }
   }, [uiPrefs]);
+
+  useEffect(() => {
+    if (!contrastPopoverOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        contrastPopoverRef.current &&
+        !contrastPopoverRef.current.contains(e.target as Node)
+      ) {
+        setContrastPopoverOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setContrastPopoverOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [contrastPopoverOpen]);
 
   const isEn = uiPrefs.language === "en";
   const tr = (idText: string, enText: string) => (isEn ? enText : idText);
@@ -1379,6 +1416,123 @@ export default function App() {
                   </button>
                 );
               })}
+            </div>
+
+            {/* Kontras Font vs Latar (0-100) */}
+            <div ref={contrastPopoverRef} className="relative shrink-0">
+              <div
+                role="group"
+                aria-label={tr(
+                  "Atur Kontras Huruf & Latar",
+                  "Adjust Font & Background Contrast"
+                )}
+                className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+              >
+                <button
+                  type="button"
+                  onClick={() => setContrastPopoverOpen((prev) => !prev)}
+                  title={`${tr("Kontras Huruf/Latar", "Font/BG Contrast")}: ${uiPrefs.fontContrast}/100`}
+                  aria-label={`${tr("Kontras Huruf/Latar", "Font/BG Contrast")}: ${uiPrefs.fontContrast}/100`}
+                  aria-expanded={contrastPopoverOpen}
+                  aria-haspopup="dialog"
+                  className={`relative w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                    contrastPopoverOpen || uiPrefs.fontContrast !== 50
+                      ? "bg-white text-slate-900 shadow-xs"
+                      : "text-slate-500 hover:text-slate-900"
+                  }`}
+                >
+                  <Contrast className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  {uiPrefs.fontContrast !== 50 && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-600"
+                    />
+                  )}
+                </button>
+              </div>
+
+              {contrastPopoverOpen && (
+                <div
+                  role="dialog"
+                  aria-label={tr(
+                    "Pengaturan Kontras Huruf vs Latar",
+                    "Font vs Background Contrast Settings"
+                  )}
+                  className="absolute right-0 top-full mt-2 w-64 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded-lg shadow-xl p-3.5 z-50 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-slate-900">
+                      {tr("Kontras Huruf / Latar", "Font / BG Contrast")}
+                    </span>
+                    <span className="font-mono text-xs font-bold text-emerald-700 tabular-nums">
+                      {uiPrefs.fontContrast} / 100
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={uiPrefs.fontContrast}
+                      onChange={(e) =>
+                        setUiPrefs((prev) => ({
+                          ...prev,
+                          fontContrast: clampContrastValue(e.target.value),
+                        }))
+                      }
+                      aria-label={tr(
+                        "Skala kontras huruf dan latar 0 sampai 100",
+                        "Font and background contrast scale 0 to 100"
+                      )}
+                      className="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600"
+                    />
+                    <div className="flex items-center justify-between text-[10px] text-slate-500 font-medium">
+                      <span>0 · {tr("Lembut", "Soft")}</span>
+                      <span>50 · {tr("Standar", "Default")}</span>
+                      <span>100 · {tr("Tajam", "Sharp")}</span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-1">
+                    {([20, 50, 80, 100] as const).map((preset) => {
+                      const active = uiPrefs.fontContrast === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() =>
+                            setUiPrefs((prev) => ({
+                              ...prev,
+                              fontContrast: preset,
+                            }))
+                          }
+                          className={`py-1 px-1.5 text-[11px] font-mono font-medium rounded border transition-colors ${
+                            active
+                              ? "bg-slate-900 text-white border-slate-900"
+                              : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="rounded border border-slate-200 bg-slate-50 px-2.5 py-2 space-y-0.5">
+                    <p className="text-xs font-semibold text-slate-900 leading-snug">
+                      {tr("Contoh Teks Utama", "Primary Sample Text")}
+                    </p>
+                    <p className="text-[11px] text-slate-500 leading-snug">
+                      {tr(
+                        "Keterangan sekunder vs latar belakang saat ini.",
+                        "Secondary caption against current background."
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <button

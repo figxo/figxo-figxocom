@@ -1907,23 +1907,12 @@ TUGAS ANDA:
                   <th className="py-3 px-5">
                     {tr("Domain & Data WHOIS", "Domain & WHOIS Data")}
                   </th>
-                  <th className="py-3 px-4">
-                    {tr("Niche & Ide Konsep", "Niche & Concept")}
+                  <th className="py-3 px-4 w-[165px]">
+                    {tr("Status", "Status")}
                   </th>
-                  <th className="py-3 px-4">
-                    {tr("4 Nilai Kelayakan (1–10)", "4 Viability Scores (1–10)")}
+                  <th className="py-3 px-5 text-right w-[230px]">
+                    {tr("Aksi", "Actions")}
                   </th>
-                  <th className="py-3 px-4">
-                    {tr("Peringatan 3 Risiko", "3 Risk Warnings")}
-                  </th>
-                  <th className="py-3 px-4">
-                    {tr("Alert Era AI & Chat", "AI & Chat Resilience")}
-                  </th>
-                  <th className="py-3 px-4">
-                    {tr("Tracker & Urgency", "Tracker & Urgency")}
-                  </th>
-                  <th className="py-3 px-4">{tr("Status", "Status")}</th>
-                  <th className="py-3 px-5 text-right">{tr("Aksi", "Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-sm">
@@ -1948,335 +1937,305 @@ TUGAS ANDA:
                   return (
                     <React.Fragment key={item.id}>
                       <tr className="hover:bg-slate-50/80 transition-colors align-top">
-                        {/* Col 1: Domain & WHOIS */}
-                        <td className="py-3.5 px-5 min-w-[235px]">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-semibold text-slate-900">
-                              {item.domain}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleCopyDomain(item.domain)}
-                              title={tr("Salin nama domain", "Copy domain name")}
-                              className="p-1 text-slate-400 hover:text-slate-800 rounded transition-colors"
-                            >
-                              {copiedDomain === item.domain ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="w-3.5 h-3.5" />
-                              )}
-                            </button>
-                          </div>
-
-                          <div className="mt-1 space-y-0.5 text-xs tabular-nums">
-                            <p
-                              className={
-                                isExpiringUrgent
-                                  ? "font-semibold text-red-700"
-                                  : isExpiringWatch
-                                  ? "font-medium text-amber-700"
-                                  : "text-slate-600"
-                              }
-                            >
-                              {isExpiringUrgent ? "ALERT EXPIRED: " : "Exp: "}
-                              <span className="font-mono">
-                                {item.expires || "-"}
-                              </span>{" "}
-                              ({item.daysToExpiry} {tr("hari", "days")})
-                            </p>
-                            <p className="text-slate-500">
-                              Reg: <span className="font-mono">{item.registered || "-"}</span>{" "}
-                              <span aria-hidden="true">·</span>{" "}
-                              {tr("Umur", "Age")}{" "}
-                              <span className="font-mono">
-                                {item.ageDays}
-                                {tr("h", "d")}
+                        {/* Col 1: Consolidated Domain & WHOIS + Read-only Niche, Scores, Risks, AI Alert & Tracker Status */}
+                        <td className="py-3.5 px-5 min-w-0">
+                          {/* Row 1: Domain + Copy + Niche + Expand Toggle */}
+                          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-mono font-semibold text-slate-900 text-sm sm:text-[15px]">
+                                {item.domain}
                               </span>
-                              {item.ageYears > 0
-                                ? ` (${item.ageYears} ${tr("thn", "yr")})`
-                                : ""}
-                            </p>
-                            <p className="text-slate-400 truncate max-w-[220px]">
-                              {item.registrar || "-"}
-                            </p>
-                            {item.archivedBeforeRegistration === "yes" && (
-                              <p className="text-amber-700 font-medium">
-                                {tr("Arsip Pra-Reg:", "Pre-Reg Archive:")}{" "}
-                                {item.firstArchived || tr("Ya", "Yes")} (Drop)
-                              </p>
-                            )}
-                            <div className="pt-1 flex flex-wrap items-center gap-3">
                               <button
                                 type="button"
-                                onClick={() => runLiveDomainAgeCheck(item.domain)}
-                                disabled={checkingDomain !== null}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-emerald-700 disabled:opacity-50"
+                                onClick={() => handleCopyDomain(item.domain)}
+                                title={tr("Salin nama domain", "Copy domain name")}
+                                className="p-1 text-slate-400 hover:text-slate-800 rounded transition-colors"
                               >
-                                <RefreshCw
-                                  className={`w-3 h-3 ${
-                                    checkingDomain === item.domain
-                                      ? "animate-spin"
-                                      : ""
-                                  }`}
-                                />
-                                {checkingDomain === item.domain
-                                  ? tr("Mengecek...", "Checking...")
-                                  : tr("Update Umur", "Update Age")}
+                                {copiedDomain === item.domain ? (
+                                  <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                ) : (
+                                  <Copy className="w-3.5 h-3.5" />
+                                )}
                               </button>
-                              <a
-                                href={buildDnsRobotUrl(item.domain)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline"
-                              >
-                                DNSRobot
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                              {syncedDomains[item.domain] && (
-                                <span className="text-[11px] text-emerald-700">
-                                  {tr("Tersinkron", "Synced")}
-                                </span>
-                              )}
                             </div>
-                          </div>
-                        </td>
 
-                        {/* Col 2: Niche & Concept */}
-                        <td className="py-3.5 px-4 max-w-xs">
-                          <div className="text-xs font-medium text-slate-900">
-                            {isEn ? NICHE_EN_MAP[item.niche] || item.niche : item.niche}
-                          </div>
-                          <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
-                            {item.suggestedConcept}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedDomainId(isExpanded ? null : item.id)
-                            }
-                            className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline"
-                          >
-                            {isExpanded ? (
-                              <>
-                                {tr(
-                                  "Tutup Rincian Risiko & Skor",
-                                  "Hide Risk & Score Details"
-                                )}
-                                <ChevronUp className="w-3.5 h-3.5" />
-                              </>
-                            ) : (
-                              <>
-                                {tr(
-                                  "Rincian Risiko & Skor",
-                                  "Risk & Score Details"
-                                )}
-                                <ChevronDown className="w-3.5 h-3.5" />
-                              </>
-                            )}
-                          </button>
-                        </td>
-
-                        {/* Col 3: 4 Scores (tabular-nums) */}
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs font-mono tabular-nums">
-                          <div className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1">
-                            <span className="font-sans text-slate-500">
-                              {tr("Cepat Buat:", "Build Speed:")}
-                            </span>
-                            <span className={getScoreColorClass(item.scores.buildSpeed)}>
-                              {item.scores.buildSpeed}/10
+                            <span className="text-xs font-medium text-slate-700 bg-slate-100 px-2 py-0.5 rounded">
+                              {isEn ? NICHE_EN_MAP[item.niche] || item.niche : item.niche}
                             </span>
 
-                            <span className="font-sans text-slate-500">
-                              {tr("Mudah Buat:", "Build Ease:")}
-                            </span>
-                            <span className={getScoreColorClass(item.scores.buildEase)}>
-                              {item.scores.buildEase}/10
-                            </span>
-
-                            <span className="font-sans text-slate-500">
-                              {tr("Lolos AdSense:", "AdSense Approval:")}
-                            </span>
-                            <span
-                              className={getScoreColorClass(item.scores.adsenseApproval)}
-                            >
-                              {item.scores.adsenseApproval}/10
-                            </span>
-
-                            <span className="font-sans text-slate-500">
-                              {tr("Tumbuh AdSense:", "Revenue Growth:")}
-                            </span>
-                            <span
-                              className={getScoreColorClass(
-                                item.scores.adsenseRevenueGrowth
-                              )}
-                            >
-                              {item.scores.adsenseRevenueGrowth}/10
-                            </span>
-                          </div>
-                        </td>
-
-                        {/* Col 4: 3 Risk Warnings */}
-                        <td className="py-3.5 px-4 whitespace-nowrap text-xs">
-                          <div className="space-y-1">
-                            <div>
-                              <span className="text-slate-500">
-                                {tr("Demonetisasi:", "Demonetization:")}{" "}
-                              </span>
-                              <span
-                                className={getRiskColorClass(
-                                  item.risks.demonetization.level
-                                )}
-                              >
-                                {isEn
-                                  ? RISK_EN_MAP[item.risks.demonetization.level]
-                                  : item.risks.demonetization.level}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-slate-500">Deindex: </span>
-                              <span
-                                className={getRiskColorClass(item.risks.deindex.level)}
-                              >
-                                {isEn
-                                  ? RISK_EN_MAP[item.risks.deindex.level]
-                                  : item.risks.deindex.level}
-                              </span>
-                            </div>
-                            <div>
-                              <span className="text-slate-500">Legal: </span>
-                              <span
-                                className={getRiskColorClass(item.risks.legal.level)}
-                              >
-                                {isEn
-                                  ? RISK_EN_MAP[item.risks.legal.level]
-                                  : item.risks.legal.level}
-                              </span>
-                            </div>
-                          </div>
-                        </td>
-
-                        {/* Col 5: AI Answer & AI Chat Resilience Alert */}
-                        <td className="py-3.5 px-4 max-w-[230px] text-xs">
-                          <div className="flex items-center justify-between gap-2 tabular-nums">
-                            <span
-                              className={getAiResilienceColorClass(
-                                item.aiResilience.level
-                              )}
-                            >
-                              {getAiResilienceShortTag(item.aiResilience.level, isEn)}
-                            </span>
-                            <span className="font-mono font-semibold text-slate-900">
-                              {item.aiResilience.score}/10
-                            </span>
-                          </div>
-                          <p className="text-slate-600 mt-1 leading-snug">
-                            {item.aiResilience.headlineAlert}
-                          </p>
-                        </td>
-
-                        {/* Col 6: Webmaster Checkpoint, SERP & Urgency */}
-                        <td className="py-3.5 px-4 min-w-[215px] text-xs tabular-nums">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-semibold text-slate-900">
-                              {isEn
-                                ? LEVEL_EN_MAP[evalRes.levelLabel] || evalRes.levelLabel
-                                : evalRes.levelLabel}
-                            </span>
-                            <span
-                              className={`font-mono font-semibold ${
-                                evalRes.urgencyScore >= 75
-                                  ? "text-red-700"
-                                  : evalRes.urgencyScore >= 55
-                                  ? "text-amber-700"
-                                  : "text-emerald-700"
-                              }`}
-                            >
-                              U:{evalRes.urgencyScore}/100
-                            </span>
-                          </div>
-
-                          <p className="text-slate-600 mt-0.5 truncate max-w-[215px]">
-                            SERP:{" "}
-                            <span className="font-medium text-slate-800">
-                              {isEn
-                                ? SERP_STATUS_EN_MAP[evalRes.serpStatus] ||
-                                  evalRes.serpStatus
-                                : evalRes.serpStatus}
-                            </span>
-                          </p>
-                          <p className="text-[11px] text-slate-500 truncate max-w-[215px]">
-                            {isEn
-                              ? CONFIDENCE_EN_MAP[evalRes.serpConfidenceLabel] ||
-                                evalRes.serpConfidenceLabel
-                              : evalRes.serpConfidenceLabel}
-                            {evalRes.indexRatio !== null
-                              ? ` · ${Math.round(evalRes.indexRatio * 100)}%`
-                              : ""}
-                          </p>
-
-                          <p
-                            className={`mt-0.5 font-medium ${
-                              evalRes.renewalVerdict === "Jangan Perpanjang"
-                                ? "text-red-700"
-                                : evalRes.renewalVerdict ===
-                                  "Prioritas Garap / Perpanjang"
-                                ? "text-emerald-700"
-                                : "text-slate-500"
-                            }`}
-                          >
-                            {isEn
-                              ? VERDICT_EN_MAP[evalRes.renewalVerdict] ||
-                                evalRes.renewalVerdict
-                              : evalRes.renewalVerdict}
-                            {evalRes.isStale ? " · Stale" : ""}
-                          </p>
-
-                          <div className="pt-1.5 flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => onRunFootprintAudit(item.domain)}
-                              disabled={auditingFootprintDomain !== null}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-emerald-700 disabled:opacity-50"
-                            >
-                              <RefreshCw
-                                className={`w-3 h-3 ${
-                                  isAuditingThis ? "animate-spin" : ""
-                                }`}
-                              />
-                              {isAuditingThis
-                                ? tr("Audit...", "Auditing...")
-                                : "Footprint"}
-                            </button>
                             <button
                               type="button"
                               onClick={() =>
-                                onRunSerpGrounding(
-                                  item,
-                                  serp?.mainKeyword ||
-                                    deriveDefaultKeywordFromDomain(item),
-                                  false
-                                )
+                                setExpandedDomainId(isExpanded ? null : item.id)
                               }
-                              disabled={groundingLoadingDomain !== null}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 hover:underline disabled:opacity-50"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline ml-auto"
                             >
-                              <Sparkles className="w-3 h-3" />
-                              {groundingLoadingDomain === item.domain
-                                ? "Grounding..."
-                                : "Grounding"}
+                              {isExpanded ? (
+                                <>
+                                  {tr(
+                                    "Tutup Rincian",
+                                    "Hide Details"
+                                  )}
+                                  <ChevronUp className="w-3.5 h-3.5" />
+                                </>
+                              ) : (
+                                <>
+                                  {tr(
+                                    "Rincian Risiko & Skor",
+                                    "Risk & Score Details"
+                                  )}
+                                  <ChevronDown className="w-3.5 h-3.5" />
+                                </>
+                              )}
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setSerpModalItem(item)}
-                              className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline"
+                          </div>
+
+                          {/* Row 2: WHOIS (left) + Concept & Tracker Summary (right) */}
+                          <div className="mt-2 grid grid-cols-1 xl:grid-cols-12 gap-x-5 gap-y-2 text-xs">
+                            <div className="xl:col-span-5 space-y-0.5 tabular-nums">
+                              <p
+                                className={
+                                  isExpiringUrgent
+                                    ? "font-semibold text-red-700"
+                                    : isExpiringWatch
+                                    ? "font-medium text-amber-700"
+                                    : "text-slate-600"
+                                }
+                              >
+                                {isExpiringUrgent ? "ALERT EXPIRED: " : "Exp: "}
+                                <span className="font-mono">
+                                  {item.expires || "-"}
+                                </span>{" "}
+                                ({item.daysToExpiry} {tr("hari", "days")})
+                              </p>
+                              <p className="text-slate-500">
+                                Reg: <span className="font-mono">{item.registered || "-"}</span>{" "}
+                                <span aria-hidden="true">·</span>{" "}
+                                {tr("Umur", "Age")}{" "}
+                                <span className="font-mono">
+                                  {item.ageDays}
+                                  {tr("h", "d")}
+                                </span>
+                                {item.ageYears > 0
+                                  ? ` (${item.ageYears} ${tr("thn", "yr")})`
+                                  : ""}
+                              </p>
+                              <p className="text-slate-400 truncate">
+                                {item.registrar || "-"}
+                              </p>
+                              {item.archivedBeforeRegistration === "yes" && (
+                                <p className="text-amber-700 font-medium">
+                                  {tr("Arsip Pra-Reg:", "Pre-Reg Archive:")}{" "}
+                                  {item.firstArchived || tr("Ya", "Yes")} (Drop)
+                                </p>
+                              )}
+                              <div className="pt-0.5 flex flex-wrap items-center gap-3">
+                                <button
+                                  type="button"
+                                  onClick={() => runLiveDomainAgeCheck(item.domain)}
+                                  disabled={checkingDomain !== null}
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-emerald-700 disabled:opacity-50"
+                                >
+                                  <RefreshCw
+                                    className={`w-3 h-3 ${
+                                      checkingDomain === item.domain
+                                        ? "animate-spin"
+                                        : ""
+                                    }`}
+                                  />
+                                  {checkingDomain === item.domain
+                                    ? tr("Mengecek...", "Checking...")
+                                    : tr("Update Umur", "Update Age")}
+                                </button>
+                                <a
+                                  href={buildDnsRobotUrl(item.domain)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline"
+                                >
+                                  DNSRobot
+                                  <ExternalLink className="w-3 h-3" />
+                                </a>
+                                {syncedDomains[item.domain] && (
+                                  <span className="text-[11px] text-emerald-700">
+                                    {tr("Tersinkron", "Synced")}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="xl:col-span-7 space-y-1.5 min-w-0">
+                              <p className="text-slate-600 leading-relaxed">
+                                {item.suggestedConcept}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
+                                <span className="font-mono font-semibold text-slate-900">
+                                  {isEn
+                                    ? LEVEL_EN_MAP[evalRes.levelLabel] || evalRes.levelLabel
+                                    : evalRes.levelLabel}
+                                </span>
+                                <span aria-hidden="true" className="text-slate-300">·</span>
+                                <span
+                                  className={`font-mono font-semibold ${
+                                    evalRes.urgencyScore >= 75
+                                      ? "text-red-700"
+                                      : evalRes.urgencyScore >= 55
+                                      ? "text-amber-700"
+                                      : "text-emerald-700"
+                                  }`}
+                                >
+                                  U:{evalRes.urgencyScore}/100
+                                </span>
+                                <span aria-hidden="true" className="text-slate-300">·</span>
+                                <span className="text-slate-600">
+                                  SERP:{" "}
+                                  <span className="font-medium text-slate-800">
+                                    {isEn
+                                      ? SERP_STATUS_EN_MAP[evalRes.serpStatus] ||
+                                        evalRes.serpStatus
+                                      : evalRes.serpStatus}
+                                  </span>
+                                  {" "}({isEn
+                                    ? CONFIDENCE_EN_MAP[evalRes.serpConfidenceLabel] ||
+                                      evalRes.serpConfidenceLabel
+                                    : evalRes.serpConfidenceLabel}
+                                  {evalRes.indexRatio !== null
+                                    ? ` · ${Math.round(evalRes.indexRatio * 100)}%`
+                                    : ""})
+                                </span>
+                                <span aria-hidden="true" className="text-slate-300">·</span>
+                                <span
+                                  className={`font-medium ${
+                                    evalRes.renewalVerdict === "Jangan Perpanjang"
+                                      ? "text-red-700"
+                                      : evalRes.renewalVerdict ===
+                                        "Prioritas Garap / Perpanjang"
+                                      ? "text-emerald-700"
+                                      : "text-slate-500"
+                                  }`}
+                                >
+                                  {isEn
+                                    ? VERDICT_EN_MAP[evalRes.renewalVerdict] ||
+                                      evalRes.renewalVerdict
+                                    : evalRes.renewalVerdict}
+                                  {evalRes.isStale ? " · Stale" : ""}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Row 3: Scannable High-Contrast Side-by-Side Metric Columns (4 Scores, 3 Risks, AI Resilience Alert) */}
+                          <div className="mt-2.5 pt-2.5 border-t border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-2 text-[11px] tabular-nums">
+                            {/* Column A: 4 Viability Scores */}
+                            <div className="md:col-span-4 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 min-w-0">
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                {tr("Skor Kelayakan", "Viability Scores")}
+                              </div>
+                              <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    {tr("Cepat", "Speed")}
+                                  </span>
+                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.buildSpeed)}`}>
+                                    {item.scores.buildSpeed}/10
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    {tr("Mudah", "Ease")}
+                                  </span>
+                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.buildEase)}`}>
+                                    {item.scores.buildEase}/10
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    {tr("Lolos", "AdS")}
+                                  </span>
+                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.adsenseApproval)}`}>
+                                    {item.scores.adsenseApproval}/10
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-1.5 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    {tr("Tumbuh", "Rev")}
+                                  </span>
+                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.adsenseRevenueGrowth)}`}>
+                                    {item.scores.adsenseRevenueGrowth}/10
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Column B: 3 Risks */}
+                            <div className="md:col-span-3 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 min-w-0">
+                              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                                {tr("Risiko", "Risks")}
+                              </div>
+                              <div className="space-y-1">
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    {tr("Demo", "Demonet")}
+                                  </span>
+                                  <span className={`font-semibold ${getRiskColorClass(item.risks.demonetization.level)}`}>
+                                    {isEn
+                                      ? RISK_EN_MAP[item.risks.demonetization.level]
+                                      : item.risks.demonetization.level}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    Deindex
+                                  </span>
+                                  <span className={`font-semibold ${getRiskColorClass(item.risks.deindex.level)}`}>
+                                    {isEn
+                                      ? RISK_EN_MAP[item.risks.deindex.level]
+                                      : item.risks.deindex.level}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between gap-2 min-w-0">
+                                  <span className="text-slate-700 font-medium">
+                                    Legal
+                                  </span>
+                                  <span className={`font-semibold ${getRiskColorClass(item.risks.legal.level)}`}>
+                                    {isEn
+                                      ? RISK_EN_MAP[item.risks.legal.level]
+                                      : item.risks.legal.level}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Column C: AI Answer & Chat Resilience Alert (full wrap, no truncation) */}
+                            <div
+                              className={`md:col-span-5 rounded-md border px-2.5 py-2 min-w-0 ${
+                                item.aiResilience.level === "Kebal / Tinggi"
+                                  ? "bg-emerald-50 border-emerald-200"
+                                  : item.aiResilience.level === "Sedang (Perlu Pivot)"
+                                  ? "bg-amber-50 border-amber-200"
+                                  : "bg-red-50 border-red-200"
+                              }`}
                             >
-                              <Activity className="w-3 h-3" />
-                              SERP/GSC
-                            </button>
+                              <div className="flex items-center justify-between gap-2 mb-1">
+                                <span
+                                  className={`text-[10px] font-bold uppercase tracking-wider ${getAiResilienceColorClass(
+                                    item.aiResilience.level
+                                  )}`}
+                                >
+                                  {getAiResilienceShortTag(item.aiResilience.level, isEn)}
+                                </span>
+                                <span className="font-mono font-bold text-slate-900 shrink-0">
+                                  {item.aiResilience.score}/10
+                                </span>
+                              </div>
+                              <p className="text-slate-800 whitespace-normal break-words leading-snug">
+                                {item.aiResilience.headlineAlert}
+                              </p>
+                            </div>
                           </div>
                         </td>
 
-                        {/* Col 7: Status */}
+                        {/* Col 2: Status (Selectable dropdown) */}
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <select
                             value={item.status}
@@ -2287,7 +2246,7 @@ TUGAS ANDA:
                               )
                             }
                             aria-label={`Status ${item.domain}`}
-                            className={`px-2 py-1 text-xs bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-emerald-600 ${statusMeta.className}`}
+                            className={`w-full min-w-[140px] px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-emerald-600 ${statusMeta.className}`}
                           >
                             <option value="priority">
                               {isEn ? STATUS_EN_MAP.priority : "Prioritas Garap"}
@@ -2304,78 +2263,124 @@ TUGAS ANDA:
                           </select>
                         </td>
 
-                        {/* Col 8: Actions */}
+                        {/* Col 3: All Actions (Primary + Tracker Checks) */}
                         <td className="py-3.5 px-5 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            {item.strategyType === "Micro-Tool Magnet" && (
+                          <div className="inline-flex flex-col items-end gap-2">
+                            <div className="inline-flex items-center gap-1.5">
+                              {item.strategyType === "Micro-Tool Magnet" && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onGoToWidget(
+                                      `${item.domain} — ${item.suggestedConcept}`,
+                                      item.niche
+                                    )
+                                  }
+                                  title={tr(
+                                    "Buat micro-tool untuk domain ini",
+                                    "Build micro-tool for this domain"
+                                  )}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
+                                >
+                                  <Wrench className="w-3.5 h-3.5" />
+                                  Tool
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 onClick={() =>
-                                  onGoToWidget(
-                                    `${item.domain} — ${item.suggestedConcept}`,
+                                  onGoToBrief(
+                                    tr(
+                                      `Artikel Pilar Utama untuk ${item.domain}: ${item.suggestedConcept}`,
+                                      `Core Pillar Article for ${item.domain}: ${item.suggestedConcept}`
+                                    ),
                                     item.niche
                                   )
                                 }
                                 title={tr(
-                                  "Buat micro-tool untuk domain ini",
-                                  "Build micro-tool for this domain"
+                                  "Susun brief artikel pilar",
+                                  "Build pillar article brief"
                                 )}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-800 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition-colors"
                               >
-                                <Wrench className="w-3.5 h-3.5" />
-                                Tool
+                                <FileText className="w-3.5 h-3.5" />
+                                Brief
                               </button>
-                            )}
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onGoToBrief(
-                                  tr(
-                                    `Artikel Pilar Utama untuk ${item.domain}: ${item.suggestedConcept}`,
-                                    `Core Pillar Article for ${item.domain}: ${item.suggestedConcept}`
-                                  ),
-                                  item.niche
-                                )
-                              }
-                              title={tr(
-                                "Susun brief artikel pilar",
-                                "Build pillar article brief"
-                              )}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded transition-colors"
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                              Brief
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onCheckAiRisk(
+                                    `${item.suggestedConcept} (${item.domain})`,
+                                    item.niche
+                                  )
+                                }
+                                title={tr(
+                                  "Cek risiko terhadap AI Search",
+                                  "Check AI Search replacement risk"
+                                )}
+                                className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
+                              >
+                                <ShieldAlert className="w-3.5 h-3.5" />
+                              </button>
 
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onCheckAiRisk(
-                                  `${item.suggestedConcept} (${item.domain})`,
-                                  item.niche
-                                )
-                              }
-                              title={tr(
-                                "Cek risiko terhadap AI Search",
-                                "Check AI Search replacement risk"
-                              )}
-                              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
-                            >
-                              <ShieldAlert className="w-3.5 h-3.5" />
-                            </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteDomain(item.id)}
+                                aria-label={tr(
+                                  `Hapus ${item.domain}`,
+                                  `Delete ${item.domain}`
+                                )}
+                                className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
 
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteDomain(item.id)}
-                              aria-label={tr(
-                                `Hapus ${item.domain}`,
-                                `Delete ${item.domain}`
-                              )}
-                              className="p-1.5 text-slate-400 hover:text-red-600 rounded transition-colors"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
+                            <div className="inline-flex flex-wrap justify-end items-center gap-2.5">
+                              <button
+                                type="button"
+                                onClick={() => onRunFootprintAudit(item.domain)}
+                                disabled={auditingFootprintDomain !== null}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-emerald-700 disabled:opacity-50"
+                              >
+                                <RefreshCw
+                                  className={`w-3 h-3 ${
+                                    isAuditingThis ? "animate-spin" : ""
+                                  }`}
+                                />
+                                {isAuditingThis
+                                  ? tr("Audit...", "Auditing...")
+                                  : "Footprint"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onRunSerpGrounding(
+                                    item,
+                                    serp?.mainKeyword ||
+                                      deriveDefaultKeywordFromDomain(item),
+                                    false
+                                  )
+                                }
+                                disabled={groundingLoadingDomain !== null}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-800 hover:underline disabled:opacity-50"
+                              >
+                                <Sparkles className="w-3 h-3" />
+                                {groundingLoadingDomain === item.domain
+                                  ? "Grounding..."
+                                  : "Grounding"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSerpModalItem(item)}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline"
+                              >
+                                <Activity className="w-3 h-3" />
+                                SERP/GSC
+                              </button>
+                            </div>
                           </div>
                         </td>
                       </tr>
@@ -2383,7 +2388,7 @@ TUGAS ANDA:
                       {/* Expanded Full Detail Row: 4 Scores Breakdown + 3 Explicit Risk Reasons + AI Era Resilience + Webmaster Footprint & SERP */}
                       {isExpanded && (
                         <tr className="bg-slate-50/90">
-                          <td colSpan={8} className="px-5 py-4 border-t border-slate-200 space-y-4">
+                          <td colSpan={3} className="px-5 py-4 border-t border-slate-200 space-y-4">
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                               {/* Left: 4 Scores Meter */}
                               <div className="lg:col-span-5 bg-white border border-slate-200 rounded-md p-4 space-y-3">

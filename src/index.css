@@ -339,4 +339,73 @@ html[data-theme="dark-green"] body {
   background-color: var(--color-slate-400);
 }
 
+/* ============================================================================
+   Dynamic Font vs Background Contrast (0–100, default 50 = theme native)
+   ============================================================================ */
 
+html[data-font-contrast-active="true"] body {
+  background-color: var(--wt-bg-canvas);
+  color: var(--wt-fg-900);
+}
+
+html[data-font-contrast-active="true"] .bg-slate-50 {
+  background-color: var(--wt-bg-canvas);
+}
+
+html[data-font-contrast-active="true"] .bg-white {
+  background-color: var(--wt-bg-surface);
+}
+
+html[data-font-contrast-active="true"] .bg-slate-100 {
+  background-color: var(--wt-bg-subtle);
+}
+
+html[data-font-contrast-active="true"] .border-slate-200 {
+  border-color: var(--wt-bg-border);
+}
+
+html[data-font-contrast-active="true"] .text-slate-900 {
+  color: var(--wt-fg-900);
+}
+
+html[data-font-contrast-active="true"] .text-slate-800 {
+  color: var(--wt-fg-800);
+}
+
+html[data-font-contrast-active="true"] .text-slate-700 {
+  color: var(--wt-fg-700);
+}
+
+html[data-font-contrast-active="true"] .text-slate-600 {
+  color: var(--wt-fg-600);
+}
+
+html[data-font-contrast-active="true"] .text-slate-500 {
+  color: var(--wt-fg-500);
+}
+
+html[data-font-contrast-active="true"] .text-slate-400 {
+  color: var(--wt-fg-400);
+}
+
+html[data-font-contrast-active="true"] .text-emerald-700 {
+  color: var(--wt-fg-emerald-700);
+}
+
+html[data-font-contrast-active="true"] .text-amber-700 {
+  color: var(--wt-fg-amber-700);
+}
+
+html[data-font-contrast-active="true"] .text-red-700 {
+  color: var(--wt-fg-red-700);
+}
+
+html[data-font-contrast-active="true"] .text-sky-700 {
+  color: var(--wt-fg-sky-700);
+}
+
+html[data-font-contrast-active="true"] input,
+html[data-font-contrast-active="true"] select,
+html[data-font-contrast-active="true"] textarea {
+  color: var(--wt-fg-900);
+}
