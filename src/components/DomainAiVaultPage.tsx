@@ -741,6 +741,76 @@ function parseMarkdownToBlocks(markdown: string): WebpageBlock[] {
   return blocks;
 }
 
+const STORAGE_VAULT_COLLAPSED_KEY = "writing_tool_vault_collapsed_v1";
+
+type VaultBoxKey =
+  | "header"
+  | "archive"
+  | "meta"
+  | "prompt"
+  | "answers"
+  | "synthesis"
+  | "synthesisReport"
+  | "consult";
+
+interface WpBoxToggleButtonProps {
+  collapsed: boolean;
+  onToggle: () => void;
+  isEn: boolean;
+  labelId?: string;
+  labelEn?: string;
+  className?: string;
+}
+
+const WpBoxToggleButton: React.FC<WpBoxToggleButtonProps> = ({
+  collapsed,
+  onToggle,
+  isEn,
+  labelId,
+  labelEn,
+  className = "",
+}) => {
+  const tooltip = collapsed
+    ? isEn
+      ? labelEn
+        ? `Expand ${labelEn}`
+        : "Expand box"
+      : labelId
+      ? `Buka kotak ${labelId}`
+      : "Buka isi kotak"
+    : isEn
+    ? labelEn
+      ? `Collapse ${labelEn}`
+      : "Collapse box"
+    : labelId
+    ? `Lipat kotak ${labelId}`
+    : "Lipat isi kotak";
+
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onToggle();
+      }}
+      aria-expanded={!collapsed}
+      aria-label={tooltip}
+      title={tooltip}
+      className={`w-7 h-7 inline-flex items-center justify-center rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors shrink-0 ${className}`}
+    >
+      <svg
+        viewBox="0 0 12 12"
+        className={`w-3 h-3 transition-transform duration-200 ${
+          collapsed ? "rotate-180" : "rotate-0"
+        }`}
+        aria-hidden="true"
+      >
+        <path d="M2 8.25L6 3.5L10 8.25H2Z" fill="currentColor" />
+      </svg>
+    </button>
+  );
+};
+
 interface WebpageSynthesisViewerProps {
   content: string;
   domain: string;
@@ -753,6 +823,9 @@ interface WebpageSynthesisViewerProps {
   hasPastedAnswers: boolean;
   isSynthesizing: boolean;
   tr: (id: string, en: string) => string;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+  isEn?: boolean;
 }
 
 const WebpageSynthesisViewer: React.FC<WebpageSynthesisViewerProps> = ({
@@ -767,6 +840,9 @@ const WebpageSynthesisViewer: React.FC<WebpageSynthesisViewerProps> = ({
   hasPastedAnswers,
   isSynthesizing,
   tr,
+  collapsed = false,
+  onToggleCollapse,
+  isEn = false,
 }) => {
   const isLarge = readerFontSize === "large";
   const trimmed = content.trim();
@@ -833,20 +909,27 @@ const WebpageSynthesisViewer: React.FC<WebpageSynthesisViewerProps> = ({
   return (
     <article className="border border-slate-200 bg-white rounded-xl shadow-xs overflow-hidden">
       {/* Editorial Webpage Hero Header */}
-      <div className="px-5 py-4 bg-gradient-to-r from-slate-50 via-emerald-50/30 to-slate-50 border-b border-slate-200">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2 text-xs">
-              <span className="font-mono font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-200">
-                🌐 {domain || "Domain"}
-              </span>
-              {title && (
-                <span className="text-slate-600 font-medium truncate max-w-xs sm:max-w-md">
-                  📌 {title}
+      <div
+        onClick={onToggleCollapse}
+        className={`px-5 ${collapsed ? "py-3" : "py-4 border-b border-slate-200"} bg-gradient-to-r from-slate-50 via-emerald-50/30 to-slate-50 ${
+          onToggleCollapse ? "cursor-pointer select-none" : ""
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0 flex-1">
+            {!collapsed && (
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono font-semibold px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-200">
+                  🌐 {domain || "Domain"}
                 </span>
-              )}
-            </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
+                {title && (
+                  <span className="text-slate-600 font-medium truncate max-w-xs sm:max-w-md">
+                    📌 {title}
+                  </span>
+                )}
+              </div>
+            )}
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
               {tr(
                 "Laporan Sintesis & Komparasi Multi-AI",
                 "Multi-AI Strategic Synthesis & Comparison Report"
@@ -854,45 +937,63 @@ const WebpageSynthesisViewer: React.FC<WebpageSynthesisViewerProps> = ({
             </h3>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onSwitchToEdit}
-              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors"
-              title={tr("Beralih ke mode edit teks", "Switch to text edit mode")}
-            >
-              <Edit3 className="w-3.5 h-3.5" />
-              <span>{tr("Edit Teks Ini", "Edit This Text")}</span>
-            </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {!collapsed && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSwitchToEdit();
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 rounded-md transition-colors"
+                title={tr("Beralih ke mode edit teks", "Switch to text edit mode")}
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>{tr("Edit Teks Ini", "Edit This Text")}</span>
+              </button>
+            )}
+            {onToggleCollapse && (
+              <WpBoxToggleButton
+                collapsed={collapsed}
+                onToggle={onToggleCollapse}
+                isEn={isEn}
+                labelId="Laporan Sintesis"
+                labelEn="Synthesis Report"
+              />
+            )}
           </div>
         </div>
 
         {/* Metadata Badges Bar */}
-        <div className="mt-3 pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5 text-xs text-slate-600">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200">
-            ⏱️ {readTimeMinutes} {tr("menit baca", "min read")}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200">
-            📝 {wordCount} {tr("kata", "words")}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200">
-            🤖 {modelUsed ? `Model: ${modelUsed}` : tr("Mesin: Gemini Multi-Model", "Engine: Gemini Multi-Model")}
-          </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium ml-auto">
-            <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-            <span>{tr("Siap Direnungkan", "Ready for Reflection")}</span>
-          </span>
-        </div>
+        {!collapsed && (
+          <div className="mt-3 pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center gap-2.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200">
+              ⏱️ {readTimeMinutes} {tr("menit baca", "min read")}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200">
+              📝 {wordCount} {tr("kata", "words")}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200">
+              🤖 {modelUsed ? `Model: ${modelUsed}` : tr("Mesin: Gemini Multi-Model", "Engine: Gemini Multi-Model")}
+            </span>
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium ml-auto">
+              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+              <span>{tr("Siap Direnungkan", "Ready for Reflection")}</span>
+            </span>
+          </div>
+        )}
       </div>
 
-      {/* Formatted Article Body */}
-      <div
-        className={`px-5 sm:px-7 py-6 text-slate-800 ${
-          isLarge
-            ? "text-base sm:text-lg leading-loose"
-            : "text-sm sm:text-base leading-relaxed"
-        }`}
-      >
+      {!collapsed && (
+        <>
+          {/* Formatted Article Body */}
+          <div
+            className={`px-5 sm:px-7 py-6 text-slate-800 ${
+              isLarge
+                ? "text-base sm:text-lg leading-loose"
+                : "text-sm sm:text-base leading-relaxed"
+            }`}
+          >
         {blocks.map((block, index) => {
           if (block.type === "h1") {
             return (
@@ -1156,6 +1257,8 @@ const WebpageSynthesisViewer: React.FC<WebpageSynthesisViewerProps> = ({
           <span>{tr("Buka Mode Edit Teks", "Open Text Edit Mode")}</span>
         </button>
       </div>
+        </>
+      )}
     </article>
   );
 };
@@ -1216,6 +1319,75 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
   const [consultInput, setConsultInput] = useState("");
   const [isConsulting, setIsConsulting] = useState(false);
   const [consultError, setConsultError] = useState<string | null>(null);
+
+  const [collapsedBoxes, setCollapsedBoxes] = useState<Partial<Record<VaultBoxKey, boolean>>>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_VAULT_COLLAPSED_KEY);
+      if (raw) return JSON.parse(raw) as Partial<Record<VaultBoxKey, boolean>>;
+    } catch {
+      // ignore storage errors
+    }
+    return {};
+  });
+  const [isScrolledDown, setIsScrolledDown] = useState(false);
+  const [archivePinnedOpenOnScroll, setArchivePinnedOpenOnScroll] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_VAULT_COLLAPSED_KEY, JSON.stringify(collapsedBoxes));
+    } catch {
+      // ignore storage errors
+    }
+  }, [collapsedBoxes]);
+
+  useEffect(() => {
+    const handleScrollOrResize = () => {
+      const isDesktop = window.innerWidth >= 1024;
+      if (!isDesktop) {
+        setIsScrolledDown(false);
+        return;
+      }
+      const y = window.scrollY || document.documentElement.scrollTop || 0;
+      setIsScrolledDown((prev) => {
+        if (!prev && y > 160) return true;
+        if (prev && y < 80) {
+          setArchivePinnedOpenOnScroll(false);
+          return false;
+        }
+        return prev;
+      });
+    };
+    handleScrollOrResize();
+    window.addEventListener("scroll", handleScrollOrResize, { passive: true });
+    window.addEventListener("resize", handleScrollOrResize, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScrollOrResize);
+      window.removeEventListener("resize", handleScrollOrResize);
+    };
+  }, []);
+
+  const toggleBox = (key: VaultBoxKey) => {
+    setCollapsedBoxes((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const manualArchiveCollapsed = Boolean(collapsedBoxes.archive);
+  const isArchiveFloatingCollapsed =
+    !manualArchiveCollapsed && isScrolledDown && !archivePinnedOpenOnScroll;
+  const isArchiveBodyVisible =
+    !manualArchiveCollapsed && (!isScrolledDown || archivePinnedOpenOnScroll);
+
+  const handleToggleArchiveBox = () => {
+    if (manualArchiveCollapsed) {
+      setCollapsedBoxes((prev) => ({ ...prev, archive: false }));
+      if (isScrolledDown) setArchivePinnedOpenOnScroll(true);
+      return;
+    }
+    if (isScrolledDown) {
+      setArchivePinnedOpenOnScroll((prev) => !prev);
+      return;
+    }
+    setCollapsedBoxes((prev) => ({ ...prev, archive: true }));
+  };
 
   const sortedStockDomains = useMemo(
     () => [...domains].sort((a, b) => a.domain.localeCompare(b.domain)),
@@ -1888,279 +2060,374 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
   const filledCountCurrent = countFilledAnswers(draft);
   const queryLower = searchQuery.trim().toLowerCase();
 
+  const activeThreadSummary = useMemo(
+    () => threads.find((t) => t.id === selectedThreadId) ?? null,
+    [threads, selectedThreadId]
+  );
+
   return (
     <div className="w-full space-y-5">
       {/* Header & Global Search Bar */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1 min-w-0">
+      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div
+          onClick={() => toggleBox("header")}
+          className={`px-5 ${
+            collapsedBoxes.header ? "py-3.5" : "pt-5 pb-4 border-b border-slate-100"
+          } flex flex-wrap items-start justify-between gap-3 cursor-pointer select-none`}
+        >
+          <div className="space-y-1 min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <FolderSearch className="w-5 h-5 text-emerald-700 shrink-0" />
-              <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900">
+              <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 truncate">
                 {tr("Brankas Riset & Diskusi Multi-AI", "Domain AI Research Vault")}
               </h1>
             </div>
-            <p className="text-xs text-slate-500">
-              {tr("Akun Cloud:", "Cloud Account:")}{" "}
-              <span className="font-medium text-slate-700">{user.email}</span>
-              {" · "}
-              <span className="tabular-nums">
-                {threads.length} {tr("thread tersimpan", "saved threads")}
-              </span>
-              {" · "}
-              <span className="tabular-nums">
-                {domainCounts.size} {tr("domain memiliki catatan", "domains documented")}
-              </span>
-            </p>
+            {!collapsedBoxes.header && (
+              <p className="text-xs text-slate-500">
+                {tr("Akun Cloud:", "Cloud Account:")}{" "}
+                <span className="font-medium text-slate-700">{user.email}</span>
+                {" · "}
+                <span className="tabular-nums">
+                  {threads.length} {tr("thread tersimpan", "saved threads")}
+                </span>
+                {" · "}
+                <span className="tabular-nums">
+                  {domainCounts.size} {tr("domain memiliki catatan", "domains documented")}
+                </span>
+              </p>
+            )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleStartNewThread()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>{tr("Catatan Riset Baru", "New Research Thread")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={refreshThreadsFromCloud}
-              disabled={loadingThreads}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loadingThreads ? "animate-spin" : ""}`} />
-              <span>{tr("Muat Ulang", "Refresh")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleExportJson}
-              disabled={threads.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{tr("Backup JSON", "Backup JSON")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-700 bg-slate-100 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{tr("Keluar", "Sign Out")}</span>
-            </button>
+          <div
+            className="flex flex-wrap items-center gap-2 shrink-0"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {!collapsedBoxes.header && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleStartNewThread()}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors whitespace-nowrap shrink-0"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>{tr("Catatan Riset Baru", "New Research Thread")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={refreshThreadsFromCloud}
+                  disabled={loadingThreads}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingThreads ? "animate-spin" : ""}`} />
+                  <span>{tr("Muat Ulang", "Refresh")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportJson}
+                  disabled={threads.length === 0}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>{tr("Backup JSON", "Backup JSON")}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-700 bg-slate-100 hover:bg-red-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>{tr("Keluar", "Sign Out")}</span>
+                </button>
+              </>
+            )}
+            <WpBoxToggleButton
+              collapsed={Boolean(collapsedBoxes.header)}
+              onToggle={() => toggleBox("header")}
+              isEn={isEn}
+              labelId="Header & Filter"
+              labelEn="Header & Filters"
+            />
           </div>
         </div>
 
         {/* Search + Filter Strip */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-1">
-          <div className="md:col-span-5 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={tr(
-                "Cari lintas semua domain, prompt, jawaban AI, atau catatan...",
-                "Search across all domains, prompts, AI answers, or notes..."
-              )}
-              className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
-            />
-          </div>
+        {!collapsedBoxes.header && (
+          <div className="p-5 pt-4 space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={tr(
+                    "Cari lintas semua domain, prompt, jawaban AI, atau catatan...",
+                    "Search across all domains, prompts, AI answers, or notes..."
+                  )}
+                  className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                />
+              </div>
 
-          <div className="md:col-span-3">
-            <select
-              value={filterDomain}
-              onChange={(e) => setFilterDomain(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
-            >
-              <option value="all">
-                {tr(
-                  `Semua Domain (${allKnownDomains.length})`,
-                  `All Domains (${allKnownDomains.length})`
-                )}
-              </option>
-              {allKnownDomains.map((dom) => {
-                const cnt = domainCounts.get(dom) ?? 0;
-                return (
-                  <option key={dom} value={dom}>
-                    {cnt > 0 ? `${dom} (${cnt})` : dom}
+              <div className="md:col-span-3">
+                <select
+                  value={filterDomain}
+                  onChange={(e) => setFilterDomain(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                >
+                  <option value="all">
+                    {tr(
+                      `Semua Domain (${allKnownDomains.length})`,
+                      `All Domains (${allKnownDomains.length})`
+                    )}
                   </option>
-                );
-              })}
-            </select>
-          </div>
+                  {allKnownDomains.map((dom) => {
+                    const cnt = domainCounts.get(dom) ?? 0;
+                    return (
+                      <option key={dom} value={dom}>
+                        {cnt > 0 ? `${dom} (${cnt})` : dom}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
 
-          <div className="md:col-span-2">
-            <select
-              value={filterCategory}
-              onChange={(e) => setFilterCategory(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
-            >
-              <option value="all">{tr("Semua Topik", "All Topics")}</option>
-              {CATEGORY_OPTIONS.map((c) => (
-                <option key={c.value} value={c.value}>
-                  {isEn ? c.labelEn : c.labelId}
-                </option>
-              ))}
-            </select>
-          </div>
+              <div className="md:col-span-2">
+                <select
+                  value={filterCategory}
+                  onChange={(e) => setFilterCategory(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                >
+                  <option value="all">{tr("Semua Topik", "All Topics")}</option>
+                  {CATEGORY_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {isEn ? c.labelEn : c.labelId}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-          <div className="md:col-span-2">
-            <select
-              value={filterState}
-              onChange={(e) => setFilterState(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
-            >
-              <option value="all">{tr("Semua Status", "All Stages")}</option>
-              {REVIEW_STATE_OPTIONS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {isEn ? s.labelEn : s.labelId}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+              <div className="md:col-span-2">
+                <select
+                  value={filterState}
+                  onChange={(e) => setFilterState(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                >
+                  <option value="all">{tr("Semua Status", "All Stages")}</option>
+                  {REVIEW_STATE_OPTIONS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {isEn ? s.labelEn : s.labelId}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-        {loadError && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{loadError}</span>
+            {loadError && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{loadError}</span>
+              </div>
+            )}
           </div>
         )}
       </section>
 
       {/* Main 2-Column Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left List Panel */}
-        <aside className="lg:col-span-4 bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
-            <span className="text-xs font-semibold text-slate-800 tabular-nums">
-              {tr("Daftar Arsip", "Archive List")} ({filteredThreads.length})
-            </span>
-            {filterDomain !== "all" && (
-              <button
-                type="button"
-                onClick={() => handleStartNewThread(filterDomain)}
-                className="text-xs font-medium text-emerald-700 hover:underline whitespace-nowrap"
-              >
-                + {filterDomain}
-              </button>
-            )}
+        {/* Left List Panel (Auto-folds & floats sticky on scroll down, or full-width collapsed bar when manually folded) */}
+        <aside
+          className={`bg-white border border-slate-200 rounded-lg overflow-hidden transition-all duration-200 lg:sticky lg:top-[4.75rem] lg:z-20 ${
+            manualArchiveCollapsed
+              ? "lg:col-span-12"
+              : "lg:col-span-4"
+          } ${
+            isArchiveFloatingCollapsed
+              ? "shadow-lg border-slate-300"
+              : isScrolledDown && isArchiveBodyVisible
+              ? "shadow-xl border-slate-300"
+              : ""
+          }`}
+        >
+          <div
+            onClick={handleToggleArchiveBox}
+            className={`px-4 py-2.5 flex items-center justify-between gap-2 bg-slate-50 cursor-pointer select-none ${
+              isArchiveBodyVisible ? "border-b border-slate-200" : ""
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="text-xs font-semibold text-slate-800 tabular-nums shrink-0">
+                {tr("Daftar Arsip", "Archive List")} ({filteredThreads.length})
+              </span>
+              {!isArchiveBodyVisible && (activeThreadSummary || draft.domain) && (
+                <span className="text-[11px] text-emerald-700 font-medium truncate">
+                  · {activeThreadSummary?.domain || draft.domain}
+                </span>
+              )}
+              {isArchiveFloatingCollapsed && (
+                <span className="hidden sm:inline text-[11px] text-slate-400 shrink-0">
+                  {tr("(melayang)", "(floating)")}
+                </span>
+              )}
+            </div>
+
+            <div
+              className="flex items-center gap-1 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {filterDomain !== "all" && isArchiveBodyVisible && (
+                <button
+                  type="button"
+                  onClick={() => handleStartNewThread(filterDomain)}
+                  className="text-xs font-medium text-emerald-700 hover:underline whitespace-nowrap mr-1"
+                >
+                  + {filterDomain}
+                </button>
+              )}
+              <WpBoxToggleButton
+                collapsed={!isArchiveBodyVisible}
+                onToggle={handleToggleArchiveBox}
+                isEn={isEn}
+                labelId="Daftar Arsip"
+                labelEn="Archive List"
+              />
+            </div>
           </div>
 
-          {loadingThreads ? (
-            <div className="p-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
-              <span>{tr("Memuat dari Firestore...", "Loading from Firestore...")}</span>
-            </div>
-          ) : filteredThreads.length === 0 ? (
-            <div className="p-6 space-y-3 text-center">
-              <p className="text-xs text-slate-600 leading-relaxed">
-                {threads.length === 0
-                  ? tr(
-                      "Belum ada diskusi AI yang diarsipkan. Pilih domain di panel kanan, tempel prompt & jawaban AI lalu simpan ke cloud.",
-                      "No archived AI discussions yet. Pick a domain on the right, paste your prompt & AI replies, and save to cloud."
-                    )
-                  : tr(
-                      "Tidak ada arsip yang cocok dengan filter atau kata kunci pencarian.",
-                      "No archived threads match your current filter or search query."
-                    )}
-              </p>
-              <button
-                type="button"
-                onClick={() =>
-                  handleStartNewThread(filterDomain !== "all" ? filterDomain : undefined)
-                }
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>
-                  {filterDomain !== "all"
-                    ? tr(`Mulai Arsip ${filterDomain}`, `Start ${filterDomain} Archive`)
-                    : tr("Buat Arsip Pertama", "Create First Archive")}
-                </span>
-              </button>
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-200 max-h-[72vh] overflow-y-auto">
-              {filteredThreads.map((item) => {
-                const isSelected = selectedThreadId === item.id;
-                const filledCount = countFilledAnswers(item);
-                const stateLabel =
-                  REVIEW_STATE_OPTIONS.find((s) => s.value === item.reviewState);
-                const snippet = queryLower ? findMatchSnippet(item, queryLower) : null;
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectThread(item)}
-                    className={`w-full text-left px-4 py-3.5 transition-colors block ${
-                      isSelected
-                        ? "bg-emerald-50/70"
-                        : "bg-white hover:bg-slate-50"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-semibold text-emerald-700 truncate">
-                        {item.domain}
-                      </span>
-                      <span className="text-xs text-slate-500 tabular-nums shrink-0">
-                        {filledCount}/7 AI
-                      </span>
-                    </div>
-                    <p className="text-sm font-semibold text-slate-900 line-clamp-2 mb-1">
-                      {item.title}
-                    </p>
-                    <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
-                      <span>
-                        {stateLabel
-                          ? isEn
-                            ? stateLabel.labelEn
-                            : stateLabel.labelId
-                          : item.reviewState}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums">
-                        {new Date(item.updatedAtIso).toLocaleDateString(
-                          isEn ? "en-US" : "id-ID",
-                          { day: "2-digit", month: "short", year: "2-digit" }
+          {isArchiveBodyVisible && (
+            <>
+              {loadingThreads ? (
+                <div className="p-6 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                  <Loader2 className="w-4 h-4 animate-spin text-emerald-600" />
+                  <span>{tr("Memuat dari Firestore...", "Loading from Firestore...")}</span>
+                </div>
+              ) : filteredThreads.length === 0 ? (
+                <div className="p-6 space-y-3 text-center">
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    {threads.length === 0
+                      ? tr(
+                          "Belum ada diskusi AI yang diarsipkan. Pilih domain di panel kanan, tempel prompt & jawaban AI lalu simpan ke cloud.",
+                          "No archived AI discussions yet. Pick a domain on the right, paste your prompt & AI replies, and save to cloud."
+                        )
+                      : tr(
+                          "Tidak ada arsip yang cocok dengan filter atau kata kunci pencarian.",
+                          "No archived threads match your current filter or search query."
                         )}
-                      </span>
-                    </div>
-                    {snippet && (
-                      <p className="mt-1.5 text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded truncate">
-                        {snippet}
-                      </p>
-                    )}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleStartNewThread(filterDomain !== "all" ? filterDomain : undefined)
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-md"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>
+                      {filterDomain !== "all"
+                        ? tr(`Mulai Arsip ${filterDomain}`, `Start ${filterDomain} Archive`)
+                        : tr("Buat Arsip Pertama", "Create First Archive")}
+                    </span>
                   </button>
-                );
-              })}
-            </div>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200 max-h-[68vh] overflow-y-auto">
+                  {filteredThreads.map((item) => {
+                    const isSelected = selectedThreadId === item.id;
+                    const filledCount = countFilledAnswers(item);
+                    const stateLabel =
+                      REVIEW_STATE_OPTIONS.find((s) => s.value === item.reviewState);
+                    const snippet = queryLower ? findMatchSnippet(item, queryLower) : null;
+
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSelectThread(item)}
+                        className={`w-full text-left px-4 py-3.5 transition-colors block ${
+                          isSelected
+                            ? "bg-emerald-50/70"
+                            : "bg-white hover:bg-slate-50"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-xs font-semibold text-emerald-700 truncate">
+                            {item.domain}
+                          </span>
+                          <span className="text-xs text-slate-500 tabular-nums shrink-0">
+                            {filledCount}/7 AI
+                          </span>
+                        </div>
+                        <p className="text-sm font-semibold text-slate-900 line-clamp-2 mb-1">
+                          {item.title}
+                        </p>
+                        <div className="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+                          <span>
+                            {stateLabel
+                              ? isEn
+                                ? stateLabel.labelEn
+                                : stateLabel.labelId
+                              : item.reviewState}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span className="tabular-nums">
+                            {new Date(item.updatedAtIso).toLocaleDateString(
+                              isEn ? "en-US" : "id-ID",
+                              { day: "2-digit", month: "short", year: "2-digit" }
+                            )}
+                          </span>
+                        </div>
+                        {snippet && (
+                          <p className="mt-1.5 text-xs text-slate-600 bg-slate-100 px-2 py-1 rounded truncate">
+                            {snippet}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           )}
         </aside>
 
         {/* Right Detail Workspace */}
-        <div className="lg:col-span-8 space-y-5 min-w-0">
+        <div
+          className={`space-y-5 min-w-0 transition-all duration-200 ${
+            manualArchiveCollapsed ? "lg:col-span-12" : "lg:col-span-8"
+          }`}
+        >
           {/* Metadata & Actions Card */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900">
+          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div
+              onClick={() => toggleBox("meta")}
+              className={`px-5 ${
+                collapsedBoxes.meta ? "py-3.5" : "py-4 border-b border-slate-200"
+              } flex flex-wrap items-center justify-between gap-3 cursor-pointer select-none`}
+            >
+              <div className="min-w-0 flex-1">
+                <h2 className="text-sm font-semibold text-slate-900 truncate">
                   {selectedThreadId
                     ? tr("Detail Arsip Diskusi Domain", "Domain Discussion Archive Detail")
                     : tr("Draft Arsip Diskusi Baru", "New Discussion Archive Draft")}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  {tr(
-                    "Simpan dulu semua jawaban AI di sini, lalu renungkan atau sintesis kapan sempat.",
-                    "Save all AI answers here first, then reflect or synthesize whenever ready."
+                  {collapsedBoxes.meta && draft.domain && (
+                    <span className="ml-2 text-xs font-normal text-emerald-700">
+                      · {draft.domain}
+                    </span>
                   )}
-                </p>
+                </h2>
+                {!collapsedBoxes.meta && (
+                  <p className="text-xs text-slate-500">
+                    {tr(
+                      "Simpan dulu semua jawaban AI di sini, lalu renungkan atau sintesis kapan sempat.",
+                      "Save all AI answers here first, then reflect or synthesize whenever ready."
+                    )}
+                  </p>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex flex-wrap items-center gap-2 shrink-0"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <button
                   type="button"
                   onClick={handleCopyThreadMarkdown}
@@ -2229,8 +2496,18 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                       : tr("Simpan ke Cloud", "Save to Cloud")}
                   </span>
                 </button>
+                <WpBoxToggleButton
+                  collapsed={Boolean(collapsedBoxes.meta)}
+                  onToggle={() => toggleBox("meta")}
+                  isEn={isEn}
+                  labelId="Detail Arsip"
+                  labelEn="Archive Detail"
+                />
               </div>
             </div>
+
+            {!collapsedBoxes.meta && (
+              <div className="p-5 pt-4 space-y-4">
 
             {saveError && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-md text-xs text-red-700 flex items-center gap-2">
@@ -2369,32 +2646,54 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                 />
               </div>
             </div>
+              </div>
+            )}
           </section>
 
           {/* Prompt & Quick AI Launcher */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <label className="text-xs font-semibold text-slate-800">
+          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div
+              onClick={() => toggleBox("prompt")}
+              className={`px-5 ${
+                collapsedBoxes.prompt ? "py-3.5" : "py-4 border-b border-slate-100"
+              } flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none`}
+            >
+              <label className="text-xs font-semibold text-slate-800 cursor-pointer truncate">
                 {tr("1. Prompt / Pertanyaan yang Anda Kirim ke AI", "1. Prompt / Question Sent to AIs")}
               </label>
-              <button
-                type="button"
-                onClick={handleCopyPrompt}
-                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
+              <div
+                className="flex items-center gap-1.5 shrink-0"
+                onClick={(e) => e.stopPropagation()}
               >
-                {copiedPrompt ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>{tr("Prompt Tersalin", "Copied")}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>{tr("Salin Prompt", "Copy Prompt")}</span>
-                  </>
-                )}
-              </button>
+                <button
+                  type="button"
+                  onClick={handleCopyPrompt}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors"
+                >
+                  {copiedPrompt ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>{tr("Prompt Tersalin", "Copied")}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{tr("Salin Prompt", "Copy Prompt")}</span>
+                    </>
+                  )}
+                </button>
+                <WpBoxToggleButton
+                  collapsed={Boolean(collapsedBoxes.prompt)}
+                  onToggle={() => toggleBox("prompt")}
+                  isEn={isEn}
+                  labelId="Prompt"
+                  labelEn="Prompt"
+                />
+              </div>
             </div>
+
+            {!collapsedBoxes.prompt && (
+              <div className="p-5 pt-4 space-y-3">
 
             <textarea
               rows={4}
@@ -2443,34 +2742,60 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                 </span>
               )}
             </div>
+              </div>
+            )}
           </section>
 
           {/* Multi-AI Response Slots */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 className="text-xs font-semibold text-slate-800">
+          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div
+              onClick={() => toggleBox("answers")}
+              className={`px-5 ${
+                collapsedBoxes.answers ? "py-3.5" : "py-4 border-b border-slate-100"
+              } flex flex-wrap items-center justify-between gap-2 cursor-pointer select-none`}
+            >
+              <div className="min-w-0 flex-1">
+                <h3 className="text-xs font-semibold text-slate-800 truncate">
                   {tr(
                     `2. Kumpulan Jawaban AI (${filledCountCurrent}/7 terisi)`,
                     `2. Collected AI Responses (${filledCountCurrent}/7 filled)`
                   )}
                 </h3>
-                <p className="text-xs text-slate-500">
-                  {tr(
-                    "Pilih tab AI lalu tempel seluruh jawabannya. Jawaban tidak langsung hilang meski belum Anda proses.",
-                    "Pick an AI tab and paste its full answer. Stored safely until you are ready to synthesize."
-                  )}
-                </p>
+                {!collapsedBoxes.answers && (
+                  <p className="text-xs text-slate-500">
+                    {tr(
+                      "Pilih tab AI lalu tempel seluruh jawabannya. Jawaban tidak langsung hilang meski belum Anda proses.",
+                      "Pick an AI tab and paste its full answer. Stored safely until you are ready to synthesize."
+                    )}
+                  </p>
+                )}
               </div>
-              <button
-                type="button"
-                onClick={handlePasteFromClipboard}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
+              <div
+                className="flex items-center gap-1.5 shrink-0"
+                onClick={(e) => e.stopPropagation()}
               >
-                <ClipboardPaste className="w-3.5 h-3.5" />
-                <span>{tr("Tempel dari Clipboard", "Paste from Clipboard")}</span>
-              </button>
+                {!collapsedBoxes.answers && (
+                  <button
+                    type="button"
+                    onClick={handlePasteFromClipboard}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <span>{tr("Tempel dari Clipboard", "Paste from Clipboard")}</span>
+                  </button>
+                )}
+                <WpBoxToggleButton
+                  collapsed={Boolean(collapsedBoxes.answers)}
+                  onToggle={() => toggleBox("answers")}
+                  isEn={isEn}
+                  labelId="Kumpulan Jawaban AI"
+                  labelEn="Collected AI Responses"
+                />
+              </div>
             </div>
+
+            {!collapsedBoxes.answers && (
+              <div className="p-5 pt-4 space-y-4">
 
             <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 rounded-md">
               {AI_PROVIDER_TABS.map((tab) => {
@@ -2523,13 +2848,20 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                 className="w-full p-3 text-sm bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white leading-relaxed"
               />
             </div>
+              </div>
+            )}
           </section>
 
           {/* Gemini Synthesis & Personal Reflection */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xs font-semibold text-slate-800 flex items-center gap-2">
+          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div
+              onClick={() => toggleBox("synthesis")}
+              className={`px-5 ${
+                collapsedBoxes.synthesis ? "py-3.5" : "py-4 border-b border-slate-100"
+              } flex items-start justify-between gap-3 cursor-pointer select-none`}
+            >
+              <div className="min-w-0 flex-1">
+                <h3 className="text-xs font-semibold text-slate-800 flex flex-wrap items-center gap-2">
                   <span>
                     {tr(
                       "3. Sintesis Perbandingan Multi-AI & Catatan Perenungan",
@@ -2542,14 +2874,29 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                     </span>
                   )}
                 </h3>
-                <p className="text-xs text-slate-500">
-                  {tr(
-                    "Bandingkan persamaan, kontradiksi, dan blind spot dari semua jawaban AI yang sudah Anda tempel.",
-                    "Compare consensus, sharp contradictions, and blind spots across all pasted AI replies."
-                  )}
-                </p>
+                {!collapsedBoxes.synthesis && (
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {tr(
+                      "Bandingkan persamaan, kontradiksi, dan blind spot dari semua jawaban AI yang sudah Anda tempel.",
+                      "Compare consensus, sharp contradictions, and blind spots across all pasted AI replies."
+                    )}
+                  </p>
+                )}
               </div>
 
+              <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                <WpBoxToggleButton
+                  collapsed={Boolean(collapsedBoxes.synthesis)}
+                  onToggle={() => toggleBox("synthesis")}
+                  isEn={isEn}
+                  labelId="Sintesis Multi-AI"
+                  labelEn="Multi-AI Synthesis"
+                />
+              </div>
+            </div>
+
+            {!collapsedBoxes.synthesis && (
+              <div className="p-5 pt-4 space-y-4">
               {/* Action Toolbar with Fallbacks */}
               <div className="flex flex-wrap items-center gap-2">
                 {/* Model Selector */}
@@ -2667,7 +3014,6 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                   </span>
                 </button>
               </div>
-            </div>
 
             {/* Quick External AI Shortcut Strip for Comparative Synthesis */}
             {filledCountCurrent > 0 && (
@@ -2901,6 +3247,9 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                   hasPastedAnswers={filledCountCurrent > 0}
                   isSynthesizing={isSynthesizing}
                   tr={tr}
+                  collapsed={Boolean(collapsedBoxes.synthesisReport)}
+                  onToggleCollapse={() => toggleBox("synthesisReport")}
+                  isEn={isEn}
                 />
               ) : (
                 <div className="space-y-2">
@@ -2983,28 +3332,55 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                 />
               </div>
             </div>
+              </div>
+            )}
           </section>
 
           {/* Follow-up Consultation Thread with Gemini */}
-          <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-emerald-700 shrink-0" />
-              <div>
-                <h3 className="text-xs font-semibold text-slate-800">
-                  {tr(
-                    "4. Konsultasi Lanjutan dengan Gemini (Konteks Arsip Domain Ini)",
-                    "4. Follow-Up Consultation with Gemini (Full Thread Context)"
+          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div
+              onClick={() => toggleBox("consult")}
+              className={`px-5 ${
+                collapsedBoxes.consult ? "py-3.5" : "py-4 border-b border-slate-100"
+              } flex items-start justify-between gap-2 cursor-pointer select-none`}
+            >
+              <div className="flex items-start gap-2 min-w-0 flex-1">
+                <MessageSquare className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <h3 className="text-xs font-semibold text-slate-800 truncate">
+                    {tr(
+                      "4. Konsultasi Lanjutan dengan Gemini (Konteks Arsip Domain Ini)",
+                      "4. Follow-Up Consultation with Gemini (Full Thread Context)"
+                    )}
+                    {consultations.length > 0 && collapsedBoxes.consult && (
+                      <span className="ml-2 text-emerald-700 tabular-nums">
+                        ({consultations.length})
+                      </span>
+                    )}
+                  </h3>
+                  {!collapsedBoxes.consult && (
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      {tr(
+                        "Tanyakan hal lanjutan tanpa menjelaskan ulang konteks—Gemini otomatis membaca prompt, semua jawaban AI, sintesis, dan catatan Anda di atas.",
+                        "Ask follow-ups without repeating context—Gemini reads your prompt, pasted AI answers, synthesis, and notes above."
+                      )}
+                    </p>
                   )}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {tr(
-                    "Tanyakan hal lanjutan tanpa menjelaskan ulang konteks—Gemini otomatis membaca prompt, semua jawaban AI, sintesis, dan catatan Anda di atas.",
-                    "Ask follow-ups without repeating context—Gemini reads your prompt, pasted AI answers, synthesis, and notes above."
-                  )}
-                </p>
+                </div>
+              </div>
+              <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
+                <WpBoxToggleButton
+                  collapsed={Boolean(collapsedBoxes.consult)}
+                  onToggle={() => toggleBox("consult")}
+                  isEn={isEn}
+                  labelId="Konsultasi Lanjutan"
+                  labelEn="Follow-Up Consultation"
+                />
               </div>
             </div>
 
+            {!collapsedBoxes.consult && (
+              <div className="p-5 pt-4 space-y-4">
             {loadingConsultations ? (
               <div className="py-4 text-xs text-slate-500 flex items-center gap-2">
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
@@ -3082,6 +3458,8 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                 </span>
               </button>
             </form>
+              </div>
+            )}
           </section>
         </div>
       </div>
