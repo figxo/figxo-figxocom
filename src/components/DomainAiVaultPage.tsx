@@ -1526,6 +1526,11 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
     });
   }, [threads, searchQuery, filterDomain, filterCategory, filterState]);
 
+  const activeThreadSummary = useMemo(
+    () => threads.find((t) => t.id === selectedThreadId) ?? null,
+    [threads, selectedThreadId]
+  );
+
   const handleLogin = async () => {
     setIsSigningIn(true);
     setAuthNotice(null);
@@ -2059,11 +2064,6 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
     AI_PROVIDER_TABS.find((t) => t.key === activeAiTab) ?? AI_PROVIDER_TABS[0];
   const filledCountCurrent = countFilledAnswers(draft);
   const queryLower = searchQuery.trim().toLowerCase();
-
-  const activeThreadSummary = useMemo(
-    () => threads.find((t) => t.id === selectedThreadId) ?? null,
-    [threads, selectedThreadId]
-  );
 
   return (
     <div className="w-full space-y-5">
