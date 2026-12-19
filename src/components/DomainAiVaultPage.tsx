@@ -24,6 +24,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   ShieldAlert,
+  ShieldCheck,
   ArrowRight,
   Printer,
   Type,
@@ -39,11 +40,13 @@ import {
   addConsultationMessage,
   createDomainThread,
   deleteDomainThread,
+  isCoreAdminEmail,
   loadThreadConsultations,
   loadUserThreads,
   updateDomainThread,
   type ThreadInputPayload,
 } from "../utils/aiVaultFirestore";
+import { AllowedEmailsModal } from "./AllowedEmailsModal";
 import type { DomainStockItem } from "../data/domainStock";
 import type {
   AiProviderKey,
@@ -1278,6 +1281,7 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
   const [threads, setThreads] = useState<DomainAiThread[]>([]);
   const [loadingThreads, setLoadingThreads] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [filterDomain, setFilterDomain] = useState<string>("all");
@@ -1431,8 +1435,17 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
         setTagsInput(loaded[0].tags.join(", "));
       }
     } catch (err) {
+      const rawMsg = err instanceof Error ? err.message : String(err ?? "");
+      const isDenied =
+        rawMsg.toLowerCase().includes("permission-denied") ||
+        rawMsg.toLowerCase().includes("missing or insufficient permissions");
       setLoadError(
-        err instanceof Error
+        isDenied
+          ? tr(
+              "Akun Google ini belum terdaftar dalam daftar akses Firestore Brankas Riset AI. Hubungi admin untuk menambahkan email Anda.",
+              "This Google account is not yet on the AI Research Vault Firestore allowlist. Contact an admin to add your email."
+            )
+          : err instanceof Error
           ? err.message
           : tr(
               "Gagal memuat arsip dari Firebase Firestore.",
@@ -2130,6 +2143,16 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                   <Download className="w-3.5 h-3.5" />
                   <span>{tr("Backup JSON", "Backup JSON")}</span>
                 </button>
+                {isCoreAdminEmail(user.email) && (
+                  <button
+                    type="button"
+                    onClick={() => setAccessModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>{tr("Kelola Akses", "Manage Access")}</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={handleLogout}
@@ -3463,6 +3486,15 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
           </section>
         </div>
       </div>
+
+      {isCoreAdminEmail(user.email) && (
+        <AllowedEmailsModal
+          open={accessModalOpen}
+          onClose={() => setAccessModalOpen(false)}
+          currentEmail={user.email ?? ""}
+          isEn={isEn}
+        />
+      )}
     </div>
   );
 };

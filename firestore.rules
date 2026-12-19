@@ -23,8 +23,59 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+    function isValidEmailDocId(id) {
+      return id is string
+        && id.size() >= 5
+        && id.size() <= 254
+        && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() in [
+          'roy.wikan@gmail.com',
+          'gdrives.dua@gmail.com',
+          'mbaktutuk@gmail.com',
+          'contoh.alamat.email.kita@gmail.com',
+          'webdevelop.web.id@gmail.com',
+          'fastervideogenerator@gmail.com',
+          'tewaspak@gmail.com',
+          'minixsrv@gmail.com',
+          'medicine.dukun@gmail.com',
+          'enggakaman@gmail.com',
+          'x8server@gmail.com'
+        ];
+    }
+
+    function isAllowedUser() {
+      return isAdmin()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && request.auth.token.email is string
+          && exists(/databases/$(database)/documents/allowed_emails/$(request.auth.token.email.lower()))
+        );
+    }
+
+    function isValidAllowedEmailEntry(data, emailKey) {
+      return data.keys().hasAll(['email', 'note', 'addedBy', 'addedByUid', 'createdAt'])
+        && data.keys().hasOnly(['email', 'note', 'addedBy', 'addedByUid', 'createdAt'])
+        && data.email is string
+        && data.email == emailKey
+        && isValidEmailDocId(data.email)
+        && data.note is string
+        && data.note.size() <= 120
+        && data.addedBy is string
+        && data.addedBy == request.auth.token.email.lower()
+        && data.addedBy.size() >= 5
+        && data.addedBy.size() <= 254
+        && data.addedByUid is string
+        && data.addedByUid == request.auth.uid
+        && data.addedByUid.size() >= 1
+        && data.addedByUid.size() <= 128
+        && data.createdAt is timestamp;
     }
 
     function isValidThreadCategory(cat) {
@@ -176,22 +227,20 @@ service cloud.firestore {
     }
 
     match /domain_ai_threads/{threadId} {
-      allow get: if isSignedIn()
+      allow get: if isAllowedUser()
         && isValidId(threadId)
         && existing().ownerId == request.auth.uid;
 
-      allow list: if isSignedIn()
+      allow list: if isAllowedUser()
         && existing().ownerId == request.auth.uid;
 
-      allow create: if isSignedIn()
-        && isVerifiedUser()
+      allow create: if isAllowedUser()
         && isValidId(threadId)
         && isValidDomainAiThread(incoming())
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
 
-      allow update: if isSignedIn()
-        && isVerifiedUser()
+      allow update: if isAllowedUser()
         && isValidId(threadId)
         && isValidDomainAiThread(incoming())
         && existing().ownerId == request.auth.uid
@@ -200,21 +249,20 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && isThreadUpdateAction();
 
-      allow delete: if isSignedIn()
+      allow delete: if isAllowedUser()
         && isValidId(threadId)
         && existing().ownerId == request.auth.uid;
 
       match /consultations/{msgId} {
-        allow get: if isSignedIn()
+        allow get: if isAllowedUser()
           && isValidId(threadId)
           && isValidId(msgId)
           && existing().ownerId == request.auth.uid;
 
-        allow list: if isSignedIn()
+        allow list: if isAllowedUser()
           && existing().ownerId == request.auth.uid;
 
-        allow create: if isSignedIn()
-          && isVerifiedUser()
+        allow create: if isAllowedUser()
           && isValidId(threadId)
           && isValidId(msgId)
           && isValidConsultationMsg(incoming())
@@ -223,11 +271,29 @@ service cloud.firestore {
 
         allow update: if false;
 
-        allow delete: if isSignedIn()
+        allow delete: if isAllowedUser()
           && isValidId(threadId)
           && isValidId(msgId)
           && existing().ownerId == request.auth.uid;
       }
+    }
+
+    // Dynamic email allowlist managed via in-app GUI strictly by the 11 core admins
+    match /allowed_emails/{emailKey} {
+      allow get: if isAdmin()
+        && isValidEmailDocId(emailKey);
+
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidEmailDocId(emailKey)
+        && isValidAllowedEmailEntry(incoming(), emailKey)
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isAdmin()
+        && isValidEmailDocId(emailKey);
     }
   }
 }

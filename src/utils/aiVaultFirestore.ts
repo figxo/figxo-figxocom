@@ -324,3 +324,126 @@ export async function addConsultationMessage(
     handleFirestoreError(error, OperationType.CREATE, path);
   }
 }
+
+export const ALLOWED_EMAILS_COLLECTION = "allowed_emails";
+
+export const EMAIL_REGEX = /^[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}$/;
+
+export const CORE_ADMIN_EMAILS: readonly string[] = [
+  "roy.wikan@gmail.com",
+  "gdrives.dua@gmail.com",
+  "mbaktutuk@gmail.com",
+  "contoh.alamat.email.kita@gmail.com",
+  "webdevelop.web.id@gmail.com",
+  "fastervideogenerator@gmail.com",
+  "tewaspak@gmail.com",
+  "minixsrv@gmail.com",
+  "medicine.dukun@gmail.com",
+  "enggakaman@gmail.com",
+  "x8server@gmail.com",
+];
+
+const CORE_ADMIN_SET = new Set<string>(CORE_ADMIN_EMAILS);
+
+export function isCoreAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  return CORE_ADMIN_SET.has(email.trim().toLowerCase());
+}
+
+export interface AllowedEmailEntry {
+  email: string;
+  note: string;
+  addedBy: string;
+  addedByUid: string;
+  createdAtIso: string;
+}
+
+export async function loadAllowedEmails(): Promise<AllowedEmailEntry[]> {
+  const user = auth.currentUser;
+  if (!user) return [];
+
+  try {
+    const q = query(collection(db, ALLOWED_EMAILS_COLLECTION), limit(200));
+    const snap = await getDocs(q);
+    const items: AllowedEmailEntry[] = snap.docs.map((d) => {
+      const data = d.data();
+      return {
+        email: String(data.email ?? d.id).toLowerCase(),
+        note: String(data.note ?? ""),
+        addedBy: String(data.addedBy ?? ""),
+        addedByUid: String(data.addedByUid ?? ""),
+        createdAtIso: timestampToIso(data.createdAt),
+      };
+    });
+    return items.sort(
+      (a, b) =>
+        new Date(b.createdAtIso).getTime() - new Date(a.createdAtIso).getTime()
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, ALLOWED_EMAILS_COLLECTION);
+  }
+}
+
+export async function addAllowedEmail(
+  rawEmail: string,
+  rawNote = ""
+): Promise<AllowedEmailEntry> {
+  const user = auth.currentUser;
+  if (!user || !user.email) {
+    throw new Error("Silakan masuk dengan akun admin terlebih dahulu.");
+  }
+
+  const email = clampString(rawEmail.trim().toLowerCase(), 254);
+  if (!EMAIL_REGEX.test(email) || email.length < 5) {
+    throw new Error("Format alamat email tidak valid.");
+  }
+  if (CORE_ADMIN_SET.has(email)) {
+    throw new Error("Email ini sudah terdaftar sebagai Admin Inti.");
+  }
+
+  const note = clampString(rawNote.trim(), 120);
+  const addedBy = clampString(user.email.trim().toLowerCase(), 254);
+  const path = `${ALLOWED_EMAILS_COLLECTION}/${email}`;
+
+  try {
+    await setDoc(doc(db, ALLOWED_EMAILS_COLLECTION, email), {
+      email,
+      note,
+      addedBy,
+      addedByUid: user.uid,
+      createdAt: serverTimestamp(),
+    });
+    return {
+      email,
+      note,
+      addedBy,
+      addedByUid: user.uid,
+      createdAtIso: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, path);
+  }
+}
+
+export async function removeAllowedEmail(rawEmail: string): Promise<void> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error("Silakan masuk dengan akun admin terlebih dahulu.");
+  }
+
+  const email = rawEmail.trim().toLowerCase();
+  if (!EMAIL_REGEX.test(email)) {
+    throw new Error("Format alamat email tidak valid.");
+  }
+  if (CORE_ADMIN_SET.has(email)) {
+    throw new Error("Admin Inti tidak dapat dihapus dari GUI.");
+  }
+
+  const path = `${ALLOWED_EMAILS_COLLECTION}/${email}`;
+  try {
+    await deleteDoc(doc(db, ALLOWED_EMAILS_COLLECTION, email));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

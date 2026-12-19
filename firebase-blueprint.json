@@ -155,6 +155,45 @@
         }
       },
       "required": ["ownerId", "role", "content", "createdAt"]
+    },
+    "AllowedEmail": {
+      "title": "Allowed Vault Email",
+      "description": "Additional verified Google email address granted private access to the AI Research Vault Firestore database by a core admin.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase Google account email address matching the document ID.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional short label explaining who this email belongs to.",
+          "maxLength": 120
+        },
+        "addedBy": {
+          "type": "string",
+          "format": "email",
+          "description": "Lowercase email of the core admin who added this entry.",
+          "minLength": 5,
+          "maxLength": 254
+        },
+        "addedByUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the core admin who added this entry.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when access was granted."
+        }
+      },
+      "required": ["email", "note", "addedBy", "addedByUid", "createdAt"]
     }
   },
   "firestore": {
@@ -165,6 +204,10 @@
     "/domain_ai_threads/{threadId}/consultations/{msgId}": {
       "schema": { "$ref": "#/entities/ConsultationMessage" },
       "description": "Follow-up Gemini consultation messages scoped under a parent research thread."
+    },
+    "/allowed_emails/{emailKey}": {
+      "schema": { "$ref": "#/entities/AllowedEmail" },
+      "description": "Dynamic allowlist of additional verified Google emails managed by the 11 core admins via in-app GUI."
     }
   }
 }
