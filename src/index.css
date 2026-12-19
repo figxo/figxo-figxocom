@@ -13,33 +13,50 @@
 :root,
 html[data-theme="pale-white"] {
   color-scheme: light;
+  --color-slate-50: #f8fafc;
+  --color-white: #ffffff;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #64748b;
+  --color-slate-500: #475569;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --wt-accent: #ea580c;
+  --wt-accent-hover: #c2410c;
+  --wt-accent-ink: #f8fafc;
 }
 
 html[data-theme="dark-navy"] {
   color-scheme: dark;
-  --color-slate-50: #060d1b;
-  --color-white: #0c172c;
-  --color-slate-100: #13223e;
-  --color-slate-200: #1f355c;
-  --color-slate-300: #2f4d80;
-  --color-slate-400: #7f9cc4;
-  --color-slate-500: #9cb5d9;
-  --color-slate-600: #c5d6ee;
-  --color-slate-700: #dee8f7;
-  --color-slate-800: #eef4fc;
-  --color-slate-900: #f8fbff;
+  --color-slate-50: #0f172a;
+  --color-white: #1e293b;
+  --color-slate-100: #273449;
+  --color-slate-200: #334155;
+  --color-slate-300: #475569;
+  --color-slate-400: #64748b;
+  --color-slate-500: #94a3b8;
+  --color-slate-600: #cbd5e1;
+  --color-slate-700: #e2e8f0;
+  --color-slate-800: #f1f5f9;
+  --color-slate-900: #f1f5f9;
+  --wt-accent: #f97316;
+  --wt-accent-hover: #ea580c;
+  --wt-accent-ink: #f8fafc;
 
-  --color-emerald-50: #0a253d;
-  --color-emerald-100: #103556;
-  --color-emerald-200: #1b507d;
-  --color-emerald-300: #2b71ad;
-  --color-emerald-400: #38bdf8;
-  --color-emerald-500: #22d3ee;
-  --color-emerald-600: #38bdf8;
-  --color-emerald-700: #7dd3fc;
-  --color-emerald-800: #bae6fd;
-  --color-emerald-900: #e0f2fe;
-  --color-emerald-950: #f0f9ff;
+  --color-emerald-50: #0c2620;
+  --color-emerald-100: #11382e;
+  --color-emerald-200: #195344;
+  --color-emerald-300: #1f6f5b;
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #10b981;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-emerald-950: #ecfdf5;
 
   --color-amber-50: #261c07;
   --color-amber-100: #38290b;
@@ -80,6 +97,9 @@ html[data-theme="dark-navy"] {
 
 html[data-theme="dark-green"] {
   color-scheme: dark;
+  --wt-accent: #f97316;
+  --wt-accent-hover: #ea580c;
+  --wt-accent-ink: #f8fafc;
   --color-slate-50: #020804;
   --color-white: #06140c;
   --color-slate-100: #0a2013;
@@ -409,3 +429,137 @@ html[data-font-contrast-active="true"] select,
 html[data-font-contrast-active="true"] textarea {
   color: var(--wt-fg-900);
 }
+
+/* ============================================================================
+   Warm Orange Primary Accent, Soft Amber Expiry Alerts & Neutral AI Status Dots
+   ============================================================================ */
+
+.btn-cta-accent {
+  background-color: var(--wt-accent, #ea580c);
+  color: var(--wt-accent-ink, #f8fafc);
+}
+
+.btn-cta-accent:hover {
+  background-color: var(--wt-accent-hover, #c2410c);
+}
+
+.btn-cta-accent:focus-visible {
+  outline: 2px solid var(--wt-accent, #ea580c);
+  outline-offset: 2px;
+}
+
+.expiry-alert-banner {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.expiry-alert-item {
+  background-color: #ffffff;
+  border-color: #fde68a;
+}
+
+.expiry-alert-text {
+  color: #92400e;
+}
+
+.expiry-alert-btn {
+  background-color: #ffffff;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.expiry-alert-btn:hover {
+  background-color: #fef3c7;
+}
+
+html[data-theme="dark-navy"] .expiry-alert-banner,
+html[data-theme="dark-green"] .expiry-alert-banner {
+  background-color: rgba(69, 26, 3, 0.4);
+  border-color: #78350f;
+  color: #fcd34d;
+}
+
+html[data-theme="dark-navy"] .expiry-alert-item,
+html[data-theme="dark-green"] .expiry-alert-item {
+  background-color: rgba(30, 41, 59, 0.72);
+  border-color: #78350f;
+}
+
+html[data-theme="dark-navy"] .expiry-alert-text,
+html[data-theme="dark-green"] .expiry-alert-text {
+  color: #fcd34d;
+}
+
+html[data-theme="dark-navy"] .expiry-alert-btn,
+html[data-theme="dark-green"] .expiry-alert-btn {
+  background-color: rgba(69, 26, 3, 0.65);
+  border-color: #78350f;
+  color: #fcd34d;
+}
+
+html[data-theme="dark-navy"] .expiry-alert-btn:hover,
+html[data-theme="dark-green"] .expiry-alert-btn:hover {
+  background-color: rgba(120, 53, 15, 0.55);
+}
+
+.ai-dot-high {
+  background-color: #10b981;
+}
+
+.ai-dot-medium {
+  background-color: #f59e0b;
+}
+
+.ai-dot-low {
+  background-color: #f43f5e;
+}
+
+.ai-badge-high {
+  background-color: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+
+.ai-badge-medium {
+  background-color: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+}
+
+.ai-badge-low {
+  background-color: rgba(244, 63, 94, 0.12);
+  color: #be123c;
+}
+
+html[data-theme="dark-navy"] .ai-badge-high,
+html[data-theme="dark-green"] .ai-badge-high {
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+}
+
+html[data-theme="dark-navy"] .ai-badge-medium,
+html[data-theme="dark-green"] .ai-badge-medium {
+  background-color: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+html[data-theme="dark-navy"] .ai-badge-low,
+html[data-theme="dark-green"] .ai-badge-low {
+  background-color: rgba(244, 63, 94, 0.18);
+  color: #fda4af;
+}
+
+.ai-card-active-high {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 1px #10b981;
+}
+
+.ai-card-active-medium {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 1px #f59e0b;
+}
+
+.ai-card-active-low {
+  border-color: #f43f5e !important;
+  box-shadow: 0 0 0 1px #f43f5e;
+}
+

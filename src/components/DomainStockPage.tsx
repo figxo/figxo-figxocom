@@ -956,23 +956,23 @@ TUGAS ANDA:
   ]);
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-7">
       {/* Urgent Expiry Alert Banner (<= 60 days / ~2 months) */}
       {expiringSoonDomains.length > 0 && (
-        <section className="bg-red-50/70 border border-red-200 rounded-lg p-5 space-y-3">
+        <section className="expiry-alert-banner border rounded-lg p-5 sm:p-6 space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 expiry-alert-text shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-sm font-semibold text-red-900">
+                <h2 className="text-sm font-semibold expiry-alert-text">
                   {tr(
                     "Peringatan Domain Segera Expired (≤ 60 Hari / 2 Bulan Lagi)",
                     "Urgent Expiring Domains Alert (≤ 60 Days / 2 Months Left)"
                   )}
                 </h2>
-                <p className="text-xs text-red-800 mt-0.5">
+                <p className="text-xs expiry-alert-text mt-1 leading-relaxed opacity-90">
                   {tr("Terdapat", "Found")}{" "}
-                  <strong className="font-mono tabular-nums">
+                  <strong className="font-semibold tabular-nums">
                     {expiringSoonDomains.length} {tr("domain", "domain(s)")}
                   </strong>{" "}
                   {tr(
@@ -990,7 +990,7 @@ TUGAS ANDA:
                   prev === "expiring-60" ? "all" : "expiring-60"
                 )
               }
-              className="px-3 py-1.5 text-xs font-medium text-red-800 bg-white border border-red-200 hover:bg-red-100 rounded-md transition-colors whitespace-nowrap shrink-0"
+              className="expiry-alert-btn px-3 py-1.5 text-xs font-medium border rounded-md transition-colors whitespace-nowrap shrink-0"
             >
               {expiryHistoryFilter === "expiring-60"
                 ? tr("Tampilkan Semua Domain", "Show All Domains")
@@ -1002,32 +1002,33 @@ TUGAS ANDA:
             {expiringSoonDomains.map((dom) => (
               <div
                 key={dom.id}
-                className="bg-white border border-red-200 rounded-md p-3.5 space-y-1"
+                className="expiry-alert-item border rounded-md p-4 space-y-1.5"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-sm font-semibold text-slate-900 truncate">
                     {dom.domain}
                   </span>
-                  <span className="text-xs font-mono font-semibold tabular-nums text-red-700 shrink-0">
+                  <span className="text-xs font-semibold tabular-nums expiry-alert-text shrink-0">
                     {dom.daysToExpiry <= 0
                       ? "Expired"
                       : tr(`${dom.daysToExpiry} hari`, `${dom.daysToExpiry} days`)}
                   </span>
                 </div>
-                <p className="text-xs text-slate-600 font-mono tabular-nums">
-                  Exp: {dom.expires} <span aria-hidden="true">·</span>{" "}
+                <p className="text-xs text-slate-600 tabular-nums">
+                  Exp: <span className="font-mono">{dom.expires}</span>{" "}
+                  <span aria-hidden="true">·</span>{" "}
                   {tr("Umur", "Age")} {dom.ageDays}
                   {tr("h", "d")}
                 </p>
                 <p className="text-xs text-slate-500 truncate">
                   {dom.registrar}
                 </p>
-                <div className="pt-1.5 flex items-center justify-between gap-2 border-t border-slate-100">
+                <div className="pt-2 flex items-center justify-between gap-2 border-t border-slate-200">
                   <button
                     type="button"
                     onClick={() => runLiveDomainAgeCheck(dom.domain)}
                     disabled={checkingDomain !== null}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-emerald-700 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-700 hover:text-slate-900 disabled:opacity-50"
                   >
                     <RefreshCw
                       className={`w-3 h-3 ${
@@ -1040,7 +1041,7 @@ TUGAS ANDA:
                     href={buildDnsRobotUrl(dom.domain)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium expiry-alert-text hover:underline"
                   >
                     DNSRobot
                     <ExternalLink className="w-3 h-3" />
@@ -1054,14 +1055,14 @@ TUGAS ANDA:
 
       {/* 4 KPI Summary Cards */}
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div className="bg-white border border-slate-200 rounded-lg p-5">
+        <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6">
           <p className="text-xs font-medium text-slate-500">
             {tr("Total Stok Domain WHOIS", "Total WHOIS Domain Stock")}
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 font-mono tabular-nums">
+          <p className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatNumber(stats.total)} {tr("domain", "domains")}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
             {tr(
               "Lengkap dengan tanggal registrasi, expired & riwayat arsip",
               "Includes registration date, expiry window & archive history"
@@ -1076,18 +1077,18 @@ TUGAS ANDA:
               prev === "expiring-60" ? "all" : "expiring-60"
             )
           }
-          className="text-left bg-white border border-slate-200 hover:border-red-300 rounded-lg p-5 transition-colors"
+          className="text-left bg-white border border-slate-200 hover:border-amber-300 rounded-lg p-5 sm:p-6 transition-colors"
         >
-          <p className="text-xs font-medium text-slate-500 flex items-center justify-between">
+          <p className="text-xs font-medium text-slate-500 flex items-center justify-between gap-2">
             <span>
               {tr("Segera Expired (≤ 60 Hari)", "Expiring Soon (≤ 60 Days)")}
             </span>
-            <Clock className="w-3.5 h-3.5 text-red-600" />
+            <Clock className="w-3.5 h-3.5 expiry-alert-text shrink-0" />
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-red-700 font-mono tabular-nums">
+          <p className="mt-2.5 text-2xl font-semibold tracking-tight expiry-alert-text tabular-nums">
             {formatNumber(stats.expiring60Count)} {tr("domain", "domains")}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
             {tr(
               "Klik kartu ini untuk memfilter domain mendekati kedaluwarsa",
               "Click to filter domains nearing expiration"
@@ -1095,17 +1096,20 @@ TUGAS ANDA:
           </p>
         </button>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-5">
-          <p className="text-xs font-medium text-slate-500">
-            {tr(
-              "Potensi Pertumbuhan AdSense ≥ 8/10",
-              "AdSense Revenue Growth ≥ 8/10"
-            )}
+        <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6">
+          <p className="text-xs font-medium text-slate-500 flex items-center justify-between gap-2">
+            <span>
+              {tr(
+                "Potensi Pertumbuhan AdSense ≥ 8/10",
+                "AdSense Revenue Growth ≥ 8/10"
+              )}
+            </span>
+            <span className="w-2 h-2 rounded-full ai-dot-high shrink-0" aria-hidden="true" />
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-emerald-700 font-mono tabular-nums">
+          <p className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatNumber(stats.highGrowthCount)} {tr("domain", "domains")}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
             {tr(
               "Micro-Tool & High-CPC Komersial bebas hambatan besar",
               "Micro-Tools & Commercial High-CPC with low friction"
@@ -1113,17 +1117,20 @@ TUGAS ANDA:
           </p>
         </div>
 
-        <div className="bg-white border border-slate-200 rounded-lg p-5">
-          <p className="text-xs font-medium text-slate-500">
-            {tr(
-              "Ada Peringatan Risiko Tinggi",
-              "High Risk Warnings Flagged"
-            )}
+        <div className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6">
+          <p className="text-xs font-medium text-slate-500 flex items-center justify-between gap-2">
+            <span>
+              {tr(
+                "Ada Peringatan Risiko Tinggi",
+                "High Risk Warnings Flagged"
+              )}
+            </span>
+            <span className="w-2 h-2 rounded-full ai-dot-medium shrink-0" aria-hidden="true" />
           </p>
-          <p className="mt-2 text-2xl font-semibold tracking-tight text-amber-700 font-mono tabular-nums">
+          <p className="mt-2.5 text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">
             {formatNumber(stats.highRiskCount)} {tr("domain", "domains")}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">
+          <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">
             {tr(
               "Berpotensi Demonetisasi, Deindex YMYL/Drop, atau Legal",
               "Potential Demonetization, YMYL/Drop Deindex, or Legal exposure"
@@ -1133,10 +1140,10 @@ TUGAS ANDA:
       </section>
 
       {/* AI Answer & AI Chat Shift Resilience Alert Strip across ALL Domains */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+      <section className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-start gap-2.5">
-            <Bot className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
+            <Bot className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
             <div>
               <h2 className="text-sm font-semibold text-slate-900">
                 {tr(
@@ -1144,7 +1151,7 @@ TUGAS ANDA:
                   "AI-Answer & AI-Chat Migration Resilience Alerts (All Domains)"
                 )}
               </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 {tr(
                   "Setiap domain dinilai ketahanannya terhadap ringkasan Zero-Click AI Overviews dan kebiasaan pengguna bertanya langsung ke ChatGPT/Gemini/Perplexity. Klik kartu status di bawah untuk memfilter:",
                   "Every domain is scored for resilience against zero-click AI Overviews and users shifting to ChatGPT/Gemini/Perplexity. Click a card below to filter:"
@@ -1156,37 +1163,41 @@ TUGAS ANDA:
             <button
               type="button"
               onClick={() => setAiResilienceFilter("all")}
-              className="text-xs font-medium text-emerald-700 hover:underline shrink-0"
+              className="text-xs font-medium expiry-alert-text hover:underline shrink-0"
             >
               {tr("Tampilkan Semua Ketahanan AI", "Show All AI Resilience")}
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <button
             type="button"
             onClick={() =>
               setAiResilienceFilter((prev) => (prev === "high" ? "all" : "high"))
             }
-            className={`text-left p-4 rounded-md border transition-colors ${
-              aiResilienceFilter === "high"
-                ? "bg-emerald-50 border-emerald-400"
-                : "bg-slate-50/70 border-slate-200 hover:border-emerald-300"
+            className={`text-left p-4 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100/70 transition-all ${
+              aiResilienceFilter === "high" ? "ai-card-active-high" : ""
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-emerald-800">
-                {tr(
-                  "Kebal / Tahan Era AI (Skor 8–10)",
-                  "AI Resilient / Strong (Score 8–10)"
-                )}
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 min-w-0">
+                <span
+                  className="w-2.5 h-2.5 rounded-full ai-dot-high shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {tr(
+                    "Kebal / Tahan Era AI (Skor 8–10)",
+                    "AI Resilient / Strong (Score 8–10)"
+                  )}
+                </span>
               </span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-emerald-800">
+              <span className="ai-badge-high text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md shrink-0">
                 {formatNumber(stats.aiHighCount)} {tr("domain", "domains")}
               </span>
             </div>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
               {tr(
                 "Micro-tool, kalkulator, konverter & tryout CAT ber-timer: AI Chat hanya memberi teks, user tetap butuh UI web instan & bookmark.",
                 "Micro-tools, calculators, converters & timed mock exams: AI chat gives plain text, while users still need an instant interactive web UI."
@@ -1201,24 +1212,28 @@ TUGAS ANDA:
                 prev === "medium" ? "all" : "medium"
               )
             }
-            className={`text-left p-4 rounded-md border transition-colors ${
-              aiResilienceFilter === "medium"
-                ? "bg-amber-50 border-amber-400"
-                : "bg-slate-50/70 border-slate-200 hover:border-amber-300"
+            className={`text-left p-4 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100/70 transition-all ${
+              aiResilienceFilter === "medium" ? "ai-card-active-medium" : ""
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-amber-800">
-                {tr(
-                  "Sedang / Wajib Pivot (Skor 5–7)",
-                  "Moderate / Must Pivot (Score 5–7)"
-                )}
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 min-w-0">
+                <span
+                  className="w-2.5 h-2.5 rounded-full ai-dot-medium shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {tr(
+                    "Sedang / Wajib Pivot (Skor 5–7)",
+                    "Moderate / Must Pivot (Score 5–7)"
+                  )}
+                </span>
               </span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-amber-800">
+              <span className="ai-badge-medium text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md shrink-0">
                 {formatNumber(stats.aiMediumCount)} {tr("domain", "domains")}
               </span>
             </div>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
               {tr(
                 "Keuangan, loker, hosting & brandable: artikel teori habis dimakan AI Answer — wajib diisi simulasi lokal, loker kurasi, atau benchmark live.",
                 "Finance, job boards, hosting & brandables: theory posts get eaten by AI Answers — pivot to local simulators, curated listings, or live benchmarks."
@@ -1231,24 +1246,28 @@ TUGAS ANDA:
             onClick={() =>
               setAiResilienceFilter((prev) => (prev === "low" ? "all" : "low"))
             }
-            className={`text-left p-4 rounded-md border transition-colors ${
-              aiResilienceFilter === "low"
-                ? "bg-red-50 border-red-400"
-                : "bg-slate-50/70 border-slate-200 hover:border-red-300"
+            className={`text-left p-4 rounded-lg bg-slate-50 border border-slate-200 hover:bg-slate-100/70 transition-all ${
+              aiResilienceFilter === "low" ? "ai-card-active-low" : ""
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-red-800">
-                {tr(
-                  "ALERT: Rentan Tergerus AI (Skor 1–4)",
-                  "ALERT: Eroded by AI (Score 1–4)"
-                )}
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-900 min-w-0">
+                <span
+                  className="w-2.5 h-2.5 rounded-full ai-dot-low shrink-0"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {tr(
+                    "ALERT: Rentan Tergerus AI (Skor 1–4)",
+                    "ALERT: Eroded by AI (Score 1–4)"
+                  )}
+                </span>
               </span>
-              <span className="font-mono text-sm font-semibold tabular-nums text-red-800">
+              <span className="ai-badge-low text-xs font-semibold tabular-nums px-2 py-0.5 rounded-md shrink-0">
                 {formatNumber(stats.aiLowCount)} {tr("domain", "domains")}
               </span>
             </div>
-            <p className="text-xs text-slate-600 mt-1 leading-relaxed">
+            <p className="text-xs text-slate-500 mt-2 leading-relaxed">
               {tr(
                 "Berita/buletin, tanya-jawab \"Apa/How\", tutorial koding & gejala medis: korban utama Zero-Click AI Answer & perpindahan user ke AI Chat.",
                 "News/bulletins, generic \"What/How\" explainers, basic coding & symptoms: prime casualties of Zero-Click AI Answers and AI chat shifts."
@@ -1568,7 +1587,7 @@ TUGAS ANDA:
               <button
                 type="button"
                 onClick={() => setShowImportForm((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="btn-cta-accent inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {tr("Impor CSV / Domain Baru", "Import CSV / New Domains")}
@@ -1996,7 +2015,7 @@ TUGAS ANDA:
                               <p
                                 className={
                                   isExpiringUrgent
-                                    ? "font-semibold text-red-700"
+                                    ? "font-semibold expiry-alert-text"
                                     : isExpiringWatch
                                     ? "font-medium text-amber-700"
                                     : "text-slate-600"
@@ -2069,16 +2088,16 @@ TUGAS ANDA:
                                 {item.suggestedConcept}
                               </p>
                               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
-                                <span className="font-mono font-semibold text-slate-900">
+                                <span className="font-semibold text-slate-900">
                                   {isEn
                                     ? LEVEL_EN_MAP[evalRes.levelLabel] || evalRes.levelLabel
                                     : evalRes.levelLabel}
                                 </span>
                                 <span aria-hidden="true" className="text-slate-300">·</span>
                                 <span
-                                  className={`font-mono font-semibold ${
+                                  className={`font-semibold ${
                                     evalRes.urgencyScore >= 75
-                                      ? "text-red-700"
+                                      ? "expiry-alert-text"
                                       : evalRes.urgencyScore >= 55
                                       ? "text-amber-700"
                                       : "text-emerald-700"
@@ -2136,7 +2155,7 @@ TUGAS ANDA:
                                   <span className="text-slate-700 font-medium">
                                     {tr("Cepat", "Speed")}
                                   </span>
-                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.buildSpeed)}`}>
+                                  <span className={`font-bold ${getScoreColorClass(item.scores.buildSpeed)}`}>
                                     {item.scores.buildSpeed}/10
                                   </span>
                                 </div>
@@ -2144,7 +2163,7 @@ TUGAS ANDA:
                                   <span className="text-slate-700 font-medium">
                                     {tr("Mudah", "Ease")}
                                   </span>
-                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.buildEase)}`}>
+                                  <span className={`font-bold ${getScoreColorClass(item.scores.buildEase)}`}>
                                     {item.scores.buildEase}/10
                                   </span>
                                 </div>
@@ -2152,7 +2171,7 @@ TUGAS ANDA:
                                   <span className="text-slate-700 font-medium">
                                     {tr("Lolos", "AdS")}
                                   </span>
-                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.adsenseApproval)}`}>
+                                  <span className={`font-bold ${getScoreColorClass(item.scores.adsenseApproval)}`}>
                                     {item.scores.adsenseApproval}/10
                                   </span>
                                 </div>
@@ -2160,7 +2179,7 @@ TUGAS ANDA:
                                   <span className="text-slate-700 font-medium">
                                     {tr("Tumbuh", "Rev")}
                                   </span>
-                                  <span className={`font-mono font-bold ${getScoreColorClass(item.scores.adsenseRevenueGrowth)}`}>
+                                  <span className={`font-bold ${getScoreColorClass(item.scores.adsenseRevenueGrowth)}`}>
                                     {item.scores.adsenseRevenueGrowth}/10
                                   </span>
                                 </div>
@@ -2206,29 +2225,35 @@ TUGAS ANDA:
                               </div>
                             </div>
 
-                            {/* Column C: AI Answer & Chat Resilience Alert (full wrap, no truncation) */}
-                            <div
-                              className={`md:col-span-4 rounded-md border px-2.5 py-2 min-w-0 ${
-                                item.aiResilience.level === "Kebal / Tinggi"
-                                  ? "bg-emerald-50 border-emerald-200"
-                                  : item.aiResilience.level === "Sedang (Perlu Pivot)"
-                                  ? "bg-amber-50 border-amber-200"
-                                  : "bg-red-50 border-red-200"
-                              }`}
-                            >
+                            {/* Column C: AI Answer & Chat Resilience Alert (neutral surface + colored dot/badge, full wrap) */}
+                            <div className="md:col-span-4 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 min-w-0">
                               <div className="flex items-center justify-between gap-2 mb-1">
                                 <span
-                                  className={`text-[10px] font-bold uppercase tracking-wider ${getAiResilienceColorClass(
-                                    item.aiResilience.level
-                                  )}`}
+                                  className={`inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                                    item.aiResilience.level === "Kebal / Tinggi"
+                                      ? "ai-badge-high"
+                                      : item.aiResilience.level === "Sedang (Perlu Pivot)"
+                                      ? "ai-badge-medium"
+                                      : "ai-badge-low"
+                                  }`}
                                 >
+                                  <span
+                                    aria-hidden="true"
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                      item.aiResilience.level === "Kebal / Tinggi"
+                                        ? "ai-dot-high"
+                                        : item.aiResilience.level === "Sedang (Perlu Pivot)"
+                                        ? "ai-dot-medium"
+                                        : "ai-dot-low"
+                                    }`}
+                                  />
                                   {getAiResilienceShortTag(item.aiResilience.level, isEn)}
                                 </span>
-                                <span className="font-mono font-bold text-slate-900 shrink-0">
+                                <span className="font-semibold text-slate-900 tabular-nums shrink-0">
                                   {item.aiResilience.score}/10
                                 </span>
                               </div>
-                              <p className="text-slate-800 whitespace-normal break-words leading-snug">
+                              <p className="text-slate-700 whitespace-normal break-words leading-snug">
                                 {item.aiResilience.headlineAlert}
                               </p>
                             </div>

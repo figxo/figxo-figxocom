@@ -1093,7 +1093,7 @@ export default function App() {
                     : "gap-3 px-3 py-2.5"
                 } ${
                   isActive
-                    ? "bg-slate-900 text-white"
+                    ? "btn-cta-accent"
                     : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                 }`}
               >
@@ -1197,7 +1197,7 @@ export default function App() {
                     }}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
                       isActive
-                        ? "bg-slate-900 text-white"
+                        ? "btn-cta-accent"
                         : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
                     }`}
                   >
@@ -1510,7 +1510,7 @@ export default function App() {
                           }
                           className={`py-1 px-1.5 text-[11px] font-mono font-medium rounded border transition-colors ${
                             active
-                              ? "bg-slate-900 text-white border-slate-900"
+                              ? "btn-cta-accent border-transparent"
                               : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
                           }`}
                         >
@@ -1543,7 +1543,7 @@ export default function App() {
               }}
               title={tr("Audit Artikel Baru", "Audit New Article")}
               aria-label={tr("Audit Artikel Baru", "Audit New Article")}
-              className="px-2.5 sm:px-4 py-2 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
+              className="btn-cta-accent px-2.5 sm:px-4 py-2 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5"
             >
               <Activity className="w-3.5 h-3.5 sm:hidden" />
               <span className="hidden sm:inline">
