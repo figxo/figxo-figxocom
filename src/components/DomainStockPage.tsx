@@ -2168,16 +2168,16 @@ TUGAS ANDA:
                             </div>
 
                             {/* Column B: 3 Risks */}
-                            <div className="md:col-span-3 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 min-w-0">
+                            <div className="md:col-span-4 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-2 min-w-0">
                               <div className="text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
                                 {tr("Risiko", "Risks")}
                               </div>
                               <div className="space-y-1">
                                 <div className="flex items-center justify-between gap-2 min-w-0">
                                   <span className="text-slate-700 font-medium">
-                                    {tr("Demo", "Demonet")}
+                                    {tr("Demonetisasi", "Demonetization")}
                                   </span>
-                                  <span className={`font-semibold ${getRiskColorClass(item.risks.demonetization.level)}`}>
+                                  <span className={`font-semibold shrink-0 ${getRiskColorClass(item.risks.demonetization.level)}`}>
                                     {isEn
                                       ? RISK_EN_MAP[item.risks.demonetization.level]
                                       : item.risks.demonetization.level}
@@ -2187,7 +2187,7 @@ TUGAS ANDA:
                                   <span className="text-slate-700 font-medium">
                                     Deindex
                                   </span>
-                                  <span className={`font-semibold ${getRiskColorClass(item.risks.deindex.level)}`}>
+                                  <span className={`font-semibold shrink-0 ${getRiskColorClass(item.risks.deindex.level)}`}>
                                     {isEn
                                       ? RISK_EN_MAP[item.risks.deindex.level]
                                       : item.risks.deindex.level}
@@ -2197,7 +2197,7 @@ TUGAS ANDA:
                                   <span className="text-slate-700 font-medium">
                                     Legal
                                   </span>
-                                  <span className={`font-semibold ${getRiskColorClass(item.risks.legal.level)}`}>
+                                  <span className={`font-semibold shrink-0 ${getRiskColorClass(item.risks.legal.level)}`}>
                                     {isEn
                                       ? RISK_EN_MAP[item.risks.legal.level]
                                       : item.risks.legal.level}
@@ -2208,7 +2208,7 @@ TUGAS ANDA:
 
                             {/* Column C: AI Answer & Chat Resilience Alert (full wrap, no truncation) */}
                             <div
-                              className={`md:col-span-5 rounded-md border px-2.5 py-2 min-w-0 ${
+                              className={`md:col-span-4 rounded-md border px-2.5 py-2 min-w-0 ${
                                 item.aiResilience.level === "Kebal / Tinggi"
                                   ? "bg-emerald-50 border-emerald-200"
                                   : item.aiResilience.level === "Sedang (Perlu Pivot)"
