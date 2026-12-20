@@ -10,10 +10,10 @@ export interface UiLanguageContextValue {
 }
 
 const defaultValue: UiLanguageContextValue = {
-  lang: "id",
-  isEn: false,
+  lang: "en",
+  isEn: true,
   setLang: () => {},
-  tr: (idText: string) => idText,
+  tr: (_idText: string, enText: string) => enText,
 };
 
 export const UiLanguageContext =

@@ -32,12 +32,17 @@ import {
   UiLanguageContext,
   type UiLanguage,
 } from "./i18n/UiLanguageContext";
+import { ToolNavigationContext } from "./i18n/ToolNavigationContext";
 import type {
   ArticleAuditResult,
   BlogArticle,
   SurvivalConfig,
 } from "./types/blogger";
-import type { DomainStockItem, DomainStockStatus } from "./data/domainStock";
+import {
+  localizeDomainStockItem,
+  type DomainStockItem,
+  type DomainStockStatus,
+} from "./data/domainStock";
 import type {
   AuditHistoryEntry,
   DomainWebmasterState,
@@ -49,7 +54,7 @@ import type {
 } from "./types/webmaster";
 import {
   DEFAULT_SURVIVAL_CONFIG,
-  STARTER_ARTICLES,
+  getStarterArticles,
   SYSTEM_INTEGRATOR_CHECKLIST,
 } from "./data/presets";
 import {
@@ -84,6 +89,14 @@ import {
   applyFontContrastToDocument,
   clampContrastValue,
 } from "./utils/contrastTheme";
+import {
+  SITE_BRAND,
+  SITE_OG_IMAGE,
+  buildJsonLdGraph,
+  getPageSeoByModule,
+  getPageSeoByPath,
+  normalizePathname,
+} from "./seo/pageMeta";
 
 type ActiveModule =
   | "dashboard"
@@ -126,7 +139,7 @@ const DEFAULT_UI_PREFS: UiPreferences = {
   fontScale: "normal",
   fontContrast: 50,
   sidebarCollapsed: false,
-  language: "id",
+  language: "en",
 };
 
 interface NavSubItem {
@@ -446,7 +459,10 @@ const NAV_ITEMS: Array<{
 ];
 
 export default function App() {
-  const [activeModule, setActiveModule] = useState<ActiveModule>("dashboard");
+  const [activeModule, setActiveModule] = useState<ActiveModule>(() => {
+    if (typeof window === "undefined") return "dashboard";
+    return getPageSeoByPath(window.location.pathname).id;
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [hoveredFlyout, setHoveredFlyout] = useState<{
     moduleId: ActiveModule;
@@ -499,7 +515,7 @@ export default function App() {
     } catch {
       // ignore storage errors
     }
-    return STARTER_ARTICLES;
+    return getStarterArticles(uiPrefs.language === "en");
   });
 
   const [config, setConfig] = useState<SurvivalConfig>(() => {
@@ -605,7 +621,7 @@ export default function App() {
               ? clampContrastValue(parsed.fontContrast)
               : 50,
           sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
-          language: parsed.language === "en" ? "en" : "id",
+          language: parsed.language === "id" ? "id" : "en",
         };
       }
     } catch {
@@ -625,6 +641,94 @@ export default function App() {
       // ignore
     }
   }, [uiPrefs]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveModule(getPageSeoByPath(window.location.pathname).id);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    const page = getPageSeoByModule(activeModule);
+    const lang: "en" | "id" = uiPrefs.language === "id" ? "id" : "en";
+    const meta = lang === "id" ? page.idLang : page.en;
+    const origin = window.location.origin;
+    const canonicalUrl = `${origin}${page.path}`;
+    const ogImageUrl = `${origin}${SITE_OG_IMAGE}`;
+
+    if (normalizePathname(window.location.pathname) !== page.path) {
+      window.history.pushState({ module: activeModule }, "", page.path);
+    }
+
+    document.title = meta.title;
+
+    const setMetaTag = (
+      selector: string,
+      attrs: Record<string, string>,
+      content: string
+    ) => {
+      let el = document.head.querySelector(selector) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement("meta");
+        Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
+    };
+
+    const setLinkTag = (rel: string, href: string) => {
+      let el = document.head.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
+      if (!el) {
+        el = document.createElement("link");
+        el.setAttribute("rel", rel);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("href", href);
+    };
+
+    setMetaTag('meta[name="description"]', { name: "description" }, meta.description);
+    setMetaTag('meta[name="keywords"]', { name: "keywords" }, meta.keywords);
+    setMetaTag(
+      'meta[name="robots"]',
+      { name: "robots" },
+      "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    );
+    setLinkTag("canonical", canonicalUrl);
+
+    setMetaTag('meta[property="og:type"]', { property: "og:type" }, "website");
+    setMetaTag('meta[property="og:site_name"]', { property: "og:site_name" }, SITE_BRAND);
+    setMetaTag(
+      'meta[property="og:locale"]',
+      { property: "og:locale" },
+      lang === "id" ? "id_ID" : "en_US"
+    );
+    setMetaTag('meta[property="og:title"]', { property: "og:title" }, meta.title);
+    setMetaTag('meta[property="og:description"]', { property: "og:description" }, meta.description);
+    setMetaTag('meta[property="og:url"]', { property: "og:url" }, canonicalUrl);
+    setMetaTag('meta[property="og:image"]', { property: "og:image" }, ogImageUrl);
+    setMetaTag('meta[property="og:image:alt"]', { property: "og:image:alt" }, meta.title);
+
+    setMetaTag('meta[name="twitter:card"]', { name: "twitter:card" }, "summary_large_image");
+    setMetaTag('meta[name="twitter:title"]', { name: "twitter:title" }, meta.title);
+    setMetaTag('meta[name="twitter:description"]', { name: "twitter:description" }, meta.description);
+    setMetaTag('meta[name="twitter:image"]', { name: "twitter:image" }, ogImageUrl);
+    setMetaTag('meta[name="twitter:image:alt"]', { name: "twitter:image:alt" }, meta.title);
+
+    let jsonLdScript = document.getElementById("app-jsonld") as HTMLScriptElement | null;
+    if (!jsonLdScript) {
+      jsonLdScript = document.createElement("script");
+      jsonLdScript.type = "application/ld+json";
+      jsonLdScript.id = "app-jsonld";
+      document.head.appendChild(jsonLdScript);
+    }
+    jsonLdScript.textContent = JSON.stringify(
+      buildJsonLdGraph(page, origin, lang),
+      null,
+      2
+    );
+  }, [activeModule, uiPrefs.language]);
 
   useEffect(() => {
     try {
@@ -688,6 +792,11 @@ export default function App() {
 
   const isEn = uiPrefs.language === "en";
   const tr = (idText: string, enText: string) => (isEn ? enText : idText);
+
+  const localizedDomains = useMemo(
+    () => (isEn ? domains.map((d) => localizeDomainStockItem(d, true)) : domains),
+    [domains, isEn]
+  );
 
   useEffect(() => {
     try {
@@ -758,7 +867,7 @@ export default function App() {
   };
 
   const handleResetSampleData = () => {
-    setArticles(STARTER_ARTICLES);
+    setArticles(getStarterArticles(uiPrefs.language === "en"));
     setConfig(DEFAULT_SURVIVAL_CONFIG);
   };
 
@@ -936,15 +1045,26 @@ export default function App() {
         : null;
       const levelAtTime = evalRes?.effectiveLevel ?? existing.manualLevelOverride ?? 0;
 
-      const summaryParts = [
-        snapshot.dnsResolved ? `DNS OK` : `DNS kosong`,
-        snapshot.httpStatus ? `HTTP ${snapshot.httpStatus}` : `HTTP gagal`,
-        snapshot.sslValid ? `SSL OK` : `SSL off`,
-        snapshot.isParked ? `Parkir/Kosong` : `Konten Aktif`,
-        `Sitemap: ${snapshot.sitemapXml.estimatedUrls} URL`,
-      ];
+      const summaryParts =
+        uiPrefs.language === "en"
+          ? [
+              snapshot.dnsResolved ? "DNS OK" : "DNS empty",
+              snapshot.httpStatus ? `HTTP ${snapshot.httpStatus}` : "HTTP failed",
+              snapshot.sslValid ? "SSL OK" : "SSL off",
+              snapshot.isParked ? "Parked/Empty" : "Active Content",
+              `Sitemap: ${snapshot.sitemapXml.estimatedUrls} URLs`,
+            ]
+          : [
+              snapshot.dnsResolved ? `DNS OK` : `DNS kosong`,
+              snapshot.httpStatus ? `HTTP ${snapshot.httpStatus}` : `HTTP gagal`,
+              snapshot.sslValid ? `SSL OK` : `SSL off`,
+              snapshot.isParked ? `Parkir/Kosong` : `Konten Aktif`,
+              `Sitemap: ${snapshot.sitemapXml.estimatedUrls} URL`,
+            ];
       if (snapshot.errors.length > 0) {
-        summaryParts.push(`Catatan: ${snapshot.errors[0]}`);
+        summaryParts.push(
+          `${uiPrefs.language === "en" ? "Note" : "Catatan"}: ${snapshot.errors[0]}`
+        );
       }
 
       const historyEntry: AuditHistoryEntry = {
@@ -992,16 +1112,24 @@ export default function App() {
 
       const summary = [
         serp.indexedUrlsCount !== null
-          ? `site: ${serp.indexedUrlsCount} URL`
+          ? `site: ${serp.indexedUrlsCount} ${uiPrefs.language === "en" ? "URLs" : "URL"}`
+          : uiPrefs.language === "en"
+          ? "site: not set"
           : "site: belum diisi",
         serp.brandedPosition !== null
           ? `Branded #${serp.brandedPosition}`
+          : uiPrefs.language === "en"
+          ? "Branded: not set"
           : "Branded: belum",
         `AIO: ${
           serp.hasAiOverview === "yes"
-            ? "Ada"
+            ? uiPrefs.language === "en"
+              ? "Present"
+              : "Ada"
             : serp.hasAiOverview === "no"
-            ? "Aman"
+            ? uiPrefs.language === "en"
+              ? "Clear"
+              : "Aman"
             : "?"
         }`,
         evalRes ? `Status: ${evalRes.serpStatus}` : "",
@@ -1080,11 +1208,14 @@ export default function App() {
           niche: item.niche,
           concept: item.suggestedConcept,
           forceRefresh,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
 
       if (!response.ok) {
-        let errorMsg = `HTTP ${response.status} saat Cek Cepat SERP Grounding.`;
+        let errorMsg = isEn
+          ? `HTTP ${response.status} during SERP Grounding quick check.`
+          : `HTTP ${response.status} saat Cek Cepat SERP Grounding.`;
         try {
           const errJson = (await response.json()) as { error?: string };
           if (errJson?.error) errorMsg = errJson.error;
@@ -1111,6 +1242,8 @@ export default function App() {
       const message =
         err instanceof Error
           ? err.message
+          : uiPrefs.language === "en"
+          ? "Server connection failed during Quick SERP Grounding."
           : "Koneksi server gagal saat Cek Cepat SERP Grounding.";
       result = {
         domain: item.domain,
@@ -1285,6 +1418,16 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const navigateToModule = (moduleId: ActiveModule) => {
+    clearFlyoutTimer();
+    setHoveredFlyout(null);
+    setActiveModule(moduleId);
+    setMobileMenuOpen(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
   const subNavCallbacks = useMemo(() => {
     const make = (mod: ActiveModule) => (subId: string) => {
       setActiveSubByModule((prev) =>
@@ -1313,6 +1456,12 @@ export default function App() {
         isEn,
         setLang: (language) => setUiPrefs((prev) => ({ ...prev, language })),
         tr,
+      }}
+    >
+    <ToolNavigationContext.Provider
+      value={{
+        activeModule,
+        navigateToModule,
       }}
     >
     <div className="min-h-screen bg-slate-50 text-slate-900 flex w-full">
@@ -1384,9 +1533,19 @@ export default function App() {
             return (
               <div key={item.id} className="space-y-0.5">
                 <div className="flex items-center gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => {
+                  <a
+                    href={getPageSeoByModule(item.id).path}
+                    onClick={(e) => {
+                      if (
+                        e.metaKey ||
+                        e.ctrlKey ||
+                        e.shiftKey ||
+                        e.altKey ||
+                        e.button !== 0
+                      ) {
+                        return;
+                      }
+                      e.preventDefault();
                       clearFlyoutTimer();
                       setHoveredFlyout(null);
                       setActiveModule(item.id);
@@ -1422,6 +1581,7 @@ export default function App() {
                     }}
                     title={uiPrefs.sidebarCollapsed ? undefined : navLabel}
                     aria-label={navLabel}
+                    aria-current={isActive ? "page" : undefined}
                     aria-expanded={hasSub ? isExpanded : undefined}
                     className={`relative flex-1 min-w-0 flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
                       uiPrefs.sidebarCollapsed
@@ -1441,7 +1601,7 @@ export default function App() {
                         {navLabel}
                       </span>
                     )}
-                  </button>
+                  </a>
 
                   {!uiPrefs.sidebarCollapsed && hasSub && (
                     <button
@@ -1634,9 +1794,19 @@ export default function App() {
                 return (
                   <div key={item.id} className="space-y-0.5">
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
+                      <a
+                        href={getPageSeoByModule(item.id).path}
+                        onClick={(e) => {
+                          if (
+                            e.metaKey ||
+                            e.ctrlKey ||
+                            e.shiftKey ||
+                            e.altKey ||
+                            e.button !== 0
+                          ) {
+                            return;
+                          }
+                          e.preventDefault();
                           setActiveModule(item.id);
                           if (hasSub) {
                             setExpandedNavGroups((prev) => ({
@@ -1647,6 +1817,7 @@ export default function App() {
                             setMobileMenuOpen(false);
                           }
                         }}
+                        aria-current={isActive ? "page" : undefined}
                         className={`flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
                           isActive
                             ? hasSub
@@ -1657,7 +1828,7 @@ export default function App() {
                       >
                         <Icon className="w-4 h-4 shrink-0" />
                         <span className="truncate">{navLabel}</span>
-                      </button>
+                      </a>
                       {hasSub && (
                         <button
                           type="button"
@@ -1732,8 +1903,28 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Tema: Mobile single dropdown button, Desktop 4 icon buttons */}
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2.5 shrink-0">
+            {/* Link ke Website Pencari Ide Nama Domain: domainname.web.id */}
+            <a
+              href="https://domainname.web.id"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={tr(
+                "Cari Ide Nama Domain Baru (domainname.web.id)",
+                "Find New Domain Name Ideas (domainname.web.id)"
+              )}
+              aria-label={tr(
+                "Cari Ide Nama Domain Baru di domainname.web.id",
+                "Find New Domain Name Ideas at domainname.web.id"
+              )}
+              className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0 hover:border-slate-300 transition-colors"
+            >
+              <span className="w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded text-slate-700 hover:bg-white hover:text-slate-900 transition-colors">
+                <Globe className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+              </span>
+            </a>
+
+            {/* Tema: Mobile & Tablet single dropdown button, Desktop 4 icon buttons */}
             {(() => {
               const themeOptions = [
                 {
@@ -1764,8 +1955,8 @@ export default function App() {
 
               return (
                 <>
-                  {/* Mobile compact theme dropdown */}
-                  <div ref={themePopoverRef} className="relative sm:hidden shrink-0">
+                  {/* Mobile & Tablet compact theme dropdown */}
+                  <div ref={themePopoverRef} className="relative lg:hidden shrink-0">
                     <div
                       role="group"
                       aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
@@ -1782,13 +1973,13 @@ export default function App() {
                         aria-label={`${tr("Tema", "Theme")}: ${activeTheme.label}`}
                         aria-expanded={themePopoverOpen}
                         aria-haspopup="menu"
-                        className={`w-7 h-7 inline-flex items-center justify-center rounded transition-colors ${
+                        className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors ${
                           themePopoverOpen
                             ? "bg-white text-slate-900 shadow-xs"
                             : "text-slate-700 hover:text-slate-900"
                         }`}
                       >
-                        <ActiveThemeIcon className="w-3.5 h-3.5" />
+                        <ActiveThemeIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                       </button>
                     </div>
                     {themePopoverOpen && (
@@ -1839,7 +2030,7 @@ export default function App() {
                   <div
                     role="group"
                     aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
-                    className="hidden sm:inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+                    className="hidden lg:inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
                   >
                     {themeOptions.map(({ id, label, Icon }) => {
                       const isSelected = uiPrefs.themePalette === id;
@@ -1872,13 +2063,13 @@ export default function App() {
               );
             })()}
 
-            {/* Bahasa: Mobile 1 toggle flag, Desktop 2 flag buttons */}
+            {/* Bahasa: Mobile & Tablet 1 toggle flag, Desktop 2 flag buttons */}
             <div
               role="group"
               aria-label={tr("Pilih Bahasa", "Select Language")}
               className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
             >
-              {/* Mobile single toggle button */}
+              {/* Mobile & Tablet single toggle button */}
               <button
                 type="button"
                 onClick={() =>
@@ -1890,14 +2081,14 @@ export default function App() {
                 title={
                   uiPrefs.language === "id"
                     ? "Bahasa: Indonesia (klik untuk English)"
-                    : "Language: English (tap for Indonesia)"
+                    : "Language: English (tap for Indonesian)"
                 }
                 aria-label={
                   uiPrefs.language === "id"
                     ? "Switch language to English"
-                    : "Ganti bahasa ke Indonesia"
+                    : "Switch language to Indonesian"
                 }
-                className="sm:hidden w-7 h-7 inline-flex items-center justify-center rounded bg-white shadow-xs shrink-0"
+                className="lg:hidden w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded bg-white shadow-xs shrink-0"
               >
                 {uiPrefs.language === "id" ? (
                   <svg
@@ -1923,30 +2114,7 @@ export default function App() {
                 )}
               </button>
 
-              {/* Desktop 2 flag buttons */}
-              <button
-                type="button"
-                onClick={() =>
-                  setUiPrefs((prev) => ({ ...prev, language: "id" }))
-                }
-                title="Bahasa: Indonesia"
-                aria-label="Bahasa: Indonesia"
-                aria-pressed={uiPrefs.language === "id"}
-                className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded transition-colors shrink-0 ${
-                  uiPrefs.language === "id"
-                    ? "bg-white shadow-xs"
-                    : "opacity-65 hover:opacity-100"
-                }`}
-              >
-                <svg
-                  viewBox="0 0 18 12"
-                  className="w-4 h-3 rounded-[2px] border border-slate-300"
-                  aria-hidden="true"
-                >
-                  <rect width="18" height="6" y="0" fill="#DC2626" />
-                  <rect width="18" height="6" y="6" fill="#FFFFFF" />
-                </svg>
-              </button>
+              {/* Desktop 2 flag buttons (English primary, Indonesian secondary) */}
               <button
                 type="button"
                 onClick={() =>
@@ -1955,7 +2123,7 @@ export default function App() {
                 title="Language: English"
                 aria-label="Language: English"
                 aria-pressed={uiPrefs.language === "en"}
-                className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded transition-colors shrink-0 ${
+                className={`hidden lg:inline-flex w-8 h-8 items-center justify-center rounded transition-colors shrink-0 ${
                   uiPrefs.language === "en"
                     ? "bg-white shadow-xs"
                     : "opacity-65 hover:opacity-100"
@@ -1971,6 +2139,29 @@ export default function App() {
                   <path d="M0 0L18 12M18 0L0 12" stroke="#DC2626" strokeWidth="1" />
                   <path d="M9 0V12M0 6H18" stroke="#FFFFFF" strokeWidth="3.4" />
                   <path d="M9 0V12M0 6H18" stroke="#DC2626" strokeWidth="2" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setUiPrefs((prev) => ({ ...prev, language: "id" }))
+                }
+                title="Bahasa: Indonesia"
+                aria-label="Bahasa: Indonesia"
+                aria-pressed={uiPrefs.language === "id"}
+                className={`hidden lg:inline-flex w-8 h-8 items-center justify-center rounded transition-colors shrink-0 ${
+                  uiPrefs.language === "id"
+                    ? "bg-white shadow-xs"
+                    : "opacity-65 hover:opacity-100"
+                }`}
+              >
+                <svg
+                  viewBox="0 0 18 12"
+                  className="w-4 h-3 rounded-[2px] border border-slate-300"
+                  aria-hidden="true"
+                >
+                  <rect width="18" height="6" y="0" fill="#DC2626" />
+                  <rect width="18" height="6" y="6" fill="#FFFFFF" />
                 </svg>
               </button>
             </div>
@@ -2030,8 +2221,8 @@ export default function App() {
 
               return (
                 <>
-                  {/* Mobile compact font-size dropdown */}
-                  <div ref={fontPopoverRef} className="relative sm:hidden shrink-0">
+                  {/* Mobile & Tablet compact font-size dropdown */}
+                  <div ref={fontPopoverRef} className="relative lg:hidden shrink-0">
                     <div
                       role="group"
                       aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
@@ -2048,7 +2239,7 @@ export default function App() {
                         aria-label={activeFont.fullLabel}
                         aria-expanded={fontPopoverOpen}
                         aria-haspopup="menu"
-                        className={`w-7 h-7 inline-flex items-center justify-center rounded transition-colors ${
+                        className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors ${
                           fontPopoverOpen
                             ? "bg-white text-slate-900 shadow-xs"
                             : "text-slate-700 hover:text-slate-900"
@@ -2113,7 +2304,7 @@ export default function App() {
                   <div
                     role="group"
                     aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
-                    className="hidden sm:inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+                    className="hidden lg:inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
                   >
                     {fontOptions.map(
                       ({ id, fullLabel, iconSize, strokeWidth, plus }) => {
@@ -2361,7 +2552,7 @@ export default function App() {
 
           {activeModule === "toolideas" && (
             <MicroToolOpportunityLab
-              domains={domains}
+              domains={localizedDomains}
               initialDomain={toolIdeaDraft.domain}
               initialTopic={toolIdeaDraft.topic}
               initialTitle={toolIdeaDraft.title}
@@ -2416,7 +2607,7 @@ export default function App() {
               onGoToWidget={handleGoToWidget}
               onGoToToolIdeas={handleGoToToolIdeas}
               onCheckAiRisk={(title, niche) => {
-                setAiGuardDraft({ title, niche, language: "id" });
+                setAiGuardDraft({ title, niche, language: uiPrefs.language });
                 setActiveModule("aiguard");
                 setMobileMenuOpen(false);
               }}
@@ -2429,14 +2620,14 @@ export default function App() {
 
           {activeModule === "blueprint" && (
             <DomainFutureBlueprintLab
-              domains={domains}
+              domains={localizedDomains}
               initialDomain={blueprintDraft.domain}
               initialNiche={blueprintDraft.niche}
               onGoToBrief={handleGoToBrief}
               onGoToWidget={handleGoToWidget}
               onGoToToolIdeas={handleGoToToolIdeas}
               onCheckAiRisk={(title, niche) => {
-                setAiGuardDraft({ title, niche, language: "id" });
+                setAiGuardDraft({ title, niche, language: uiPrefs.language });
                 setActiveModule("aiguard");
                 setMobileMenuOpen(false);
               }}
@@ -2454,7 +2645,7 @@ export default function App() {
 
           {activeModule === "daily" && (
             <DailyInstructionsPage
-              domains={domains}
+              domains={localizedDomains}
               trackerByDomain={trackerByDomain}
               auditingDomain={auditingFootprintDomain}
               groundingLoadingDomain={groundingLoadingDomain}
@@ -2480,7 +2671,7 @@ export default function App() {
 
           {activeModule === "vault" && (
             <DomainAiVaultPage
-              domains={domains}
+              domains={localizedDomains}
               focusedDomain={focusedVaultDomain}
               onClearFocusedDomain={() => setFocusedVaultDomain(null)}
               activeSubNav={
@@ -2514,6 +2705,7 @@ export default function App() {
         </main>
       </div>
     </div>
+    </ToolNavigationContext.Provider>
     </UiLanguageContext.Provider>
   );
 }

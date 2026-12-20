@@ -49,7 +49,7 @@ export const TrendRadarLab: React.FC<TrendRadarLabProps> = ({
       const response = await fetch("/api/trend-radar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ niche, market, focus }),
+        body: JSON.stringify({ niche, market, focus, uiLanguage: isEn ? "en" : "id" }),
       });
       const data = await response.json();
       if (!response.ok) {

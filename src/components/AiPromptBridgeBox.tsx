@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
 import { buildCoreSixPillarPromptBlock } from "../data/survivalPillars";
+import { ToolTheorySection } from "./ToolTheorySection";
 
 const STORAGE_INCLUDE_SIX_PILLARS_KEY = "writing_tool_include_6pillars_v1";
 
@@ -141,7 +142,9 @@ export const AiPromptBridgeBox: React.FC<AiPromptBridgeBoxProps> = ({
   };
 
   return (
-    <section className="bg-white border border-slate-200 rounded-lg">
+    <div className="space-y-6">
+      <ToolTheorySection />
+      <section className="bg-white border border-slate-200 rounded-lg">
       <div className="px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <Terminal className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -277,6 +280,7 @@ export const AiPromptBridgeBox: React.FC<AiPromptBridgeBoxProps> = ({
           </div>
         </div>
       )}
-    </section>
+      </section>
+    </div>
   );
 };

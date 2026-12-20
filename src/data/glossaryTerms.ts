@@ -113,7 +113,7 @@ const EN_GLOSSARY_MAP: Record<string, GlossaryEntryLocalized> = {
       "Always inspect your own monetized pages with an ad blocker enabled or in CMS preview mode.",
   },
   "adsense-threshold-pin": {
-    fullName: "Payout Threshold ($100 / IDR 1.3M) & Address PIN Verification",
+    fullName: "Payout Threshold ($100) & Address PIN Verification",
     simpleDefinition:
       "Minimum accumulated balance required before payout transfer, plus physical address PIN verification.",
     commonMyth:

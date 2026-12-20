@@ -47,6 +47,7 @@ import {
   type ThreadInputPayload,
 } from "../utils/aiVaultFirestore";
 import { AllowedEmailsModal } from "./AllowedEmailsModal";
+import { ToolTheorySection } from "./ToolTheorySection";
 import type { DomainStockItem } from "../data/domainStock";
 import type {
   AiProviderKey,
@@ -328,12 +329,35 @@ function buildLocalHeuristicSynthesis(
       : "2. TEMA-TEMA KUNCI YANG BANYAK DIBAHAS BERSAMA"
   );
   const commonThemes = [
-    { key: "adsense", name: "AdSense Approval / Monetisasi" },
-    { key: "kalkulator", alt: "calculator", name: "Kalkulator / Micro-Tool / Utility" },
-    { key: "konten", alt: "content", name: "Kualitas Konten & Silo" },
-    { key: "traffic", alt: "serp", name: "Trafik SERP & Pencarian Organik" },
-    { key: "legal", alt: "disclaimer", name: "Aspek Legal, Disclaimer & Kebijakan" },
-    { key: "eeat", alt: "experience", name: "E-E-A-T & Kredibilitas Penulis" },
+    {
+      key: "adsense",
+      name: isEn ? "AdSense Approval / Monetization" : "AdSense Approval / Monetisasi",
+    },
+    {
+      key: "kalkulator",
+      alt: "calculator",
+      name: isEn ? "Calculator / Micro-Tool / Utility" : "Kalkulator / Micro-Tool / Utility",
+    },
+    {
+      key: "konten",
+      alt: "content",
+      name: isEn ? "Content Quality & Silos" : "Kualitas Konten & Silo",
+    },
+    {
+      key: "traffic",
+      alt: "serp",
+      name: isEn ? "SERP Traffic & Organic Search" : "Trafik SERP & Pencarian Organik",
+    },
+    {
+      key: "legal",
+      alt: "disclaimer",
+      name: isEn ? "Legal, Disclaimer & Policy" : "Aspek Legal, Disclaimer & Kebijakan",
+    },
+    {
+      key: "eeat",
+      alt: "experience",
+      name: isEn ? "E-E-A-T & Author Credibility" : "E-E-A-T & Kredibilitas Penulis",
+    },
   ];
   const combinedText = filled.map((t) => draft[t.field].toLowerCase()).join(" ");
   for (const th of commonThemes) {
@@ -341,24 +365,34 @@ function buildLocalHeuristicSynthesis(
       combinedText.includes(th.key) ||
       (th.alt && combinedText.includes(th.alt));
     if (matched) {
-      lines.push(`- Terindikasi fokus pada: **${th.name}**`);
+      lines.push(
+        isEn
+          ? `- Detected focus on: **${th.name}**`
+          : `- Terindikasi fokus pada: **${th.name}**`
+      );
     }
   }
   lines.push("");
 
   lines.push(
     isEn
-      ? "3. CHECKLIST BLIND SPOT & RISK REMINDERS"
+      ? "3. BLIND SPOT & RISK REMINDERS"
       : "3. PENGINGAT RISIKO & BLIND SPOT WAJIB DIWASPADAI"
   );
   lines.push(
-    "- Kebijakan Halaman Wajib AdSense: Pastikan About, Contact, Privacy Policy, dan Disclaimer terpasang."
+    isEn
+      ? "- Mandatory AdSense Pages: Ensure About, Contact, Privacy Policy, and Disclaimer are live."
+      : "- Kebijakan Halaman Wajib AdSense: Pastikan About, Contact, Privacy Policy, dan Disclaimer terpasang."
   );
   lines.push(
-    "- Ketahanan AI Overview: Kombinasikan artikel teks dengan kalkulator interaktif agar pengunjung berinteraksi langsung (mengurangi risiko zero-click)."
+    isEn
+      ? "- AI Overview Resilience: Pair articles with interactive calculators so readers engage directly (reducing zero-click risk)."
+      : "- Ketahanan AI Overview: Kombinasikan artikel teks dengan kalkulator interaktif agar pengunjung berinteraksi langsung (mengurangi risiko zero-click)."
   );
   lines.push(
-    "- Kedaluwarsa Domain: Periksa sisa masa aktif di Stok Domain agar garapan diprioritaskan sebelum masa sewa mepet."
+    isEn
+      ? "- Domain Expiry: Check remaining registration days in Domain Stock before prioritizing builds."
+      : "- Kedaluwarsa Domain: Periksa sisa masa aktif di Stok Domain agar garapan diprioritaskan sebelum masa sewa mepet."
   );
   lines.push("");
 
@@ -368,10 +402,14 @@ function buildLocalHeuristicSynthesis(
       : "4. SARAN TINDAK LANJUT"
   );
   lines.push(
-    `- Tuliskan keputusan dan preferensi Anda pada kotak 'Catatan Pribadi & Keputusan Final' di bawah.`
+    isEn
+      ? "- Record your final decision and preferences in 'Personal Notes & Final Decision' below."
+      : "- Tuliskan keputusan dan preferensi Anda pada kotak 'Catatan Pribadi & Keputusan Final' di bawah."
   );
   lines.push(
-    `- Bila ingin rangkuman komparatif dari model AI lain tanpa hambatan kuota, gunakan tombol 'Salin Prompt Pembanding' dan tempelkan ke ChatGPT/Claude.`
+    isEn
+      ? "- For a deeper comparative summary without using API quota, click 'Copy Comparison Prompt' and paste it into ChatGPT/Claude."
+      : "- Bila ingin rangkuman komparatif dari model AI lain tanpa hambatan kuota, gunakan tombol 'Salin Prompt Pembanding' dan tempelkan ke ChatGPT/Claude."
   );
 
   return lines.join("\n");
@@ -1753,7 +1791,7 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           domain: draft.domain,
-          title: draft.title || `Riset ${draft.domain}`,
+          title: draft.title || tr(`Riset ${draft.domain}`, `Research: ${draft.domain}`),
           promptText: draft.promptText,
           answers: {
             gemini: draft.answerGemini,
@@ -1990,7 +2028,8 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
 
   if (!user) {
     return (
-      <div className="w-full bg-white border border-slate-200 rounded-lg p-6 sm:p-10 space-y-6">
+      <div className="w-full space-y-6">
+        <div className="w-full bg-white border border-slate-200 rounded-lg p-6 sm:p-10 space-y-6">
         <div className="flex items-start gap-4">
           <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg shrink-0">
             <Cloud className="w-6 h-6 text-emerald-700" />
@@ -2092,6 +2131,8 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
             )}
           </span>
         </div>
+        </div>
+        <ToolTheorySection moduleId="vault" />
       </div>
     );
   }
@@ -2591,7 +2632,7 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
                     onChange={(e) =>
                       setDraft((prev) => ({ ...prev, domain: e.target.value }))
                     }
-                    placeholder="contoh: calculator.my.id"
+                    placeholder={tr("contoh: calculator.my.id", "e.g., calculator.com")}
                     className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
                   />
                 ) : (
@@ -3521,6 +3562,8 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
           </section>
         </div>
       </div>
+
+      <ToolTheorySection moduleId="vault" />
 
       {isCoreAdminEmail(user.email) && (
         <AllowedEmailsModal

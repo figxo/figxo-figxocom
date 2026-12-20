@@ -3,6 +3,7 @@ import type { BlogArticle, SurvivalConfig } from "../types/blogger";
 export interface NicheRpmPreset {
   id: string;
   label: string;
+  labelEn?: string;
   market: "ID" | "Global";
   avgRpmIdr: number;
   note: string;
@@ -12,6 +13,7 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
   {
     id: "id-lifestyle",
     label: "Gaya Hidup & Tutorial Umum (ID)",
+    labelEn: "Lifestyle & General Tutorials (Local)",
     market: "ID",
     avgRpmIdr: 8500,
     note: "RPM rata-rata Indonesia Rp 6.000–11.000 per 1.000 tayangan.",
@@ -19,6 +21,7 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
   {
     id: "id-tech",
     label: "Teknologi, Gadget & Coding (ID)",
+    labelEn: "Tech, Gadgets & Coding (Local)",
     market: "ID",
     avgRpmIdr: 16500,
     note: "RPM lebih baik karena pengiklan SaaS, cloud, dan gadget.",
@@ -26,6 +29,7 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
   {
     id: "id-finance",
     label: "Keuangan, Pajak & Investasi (ID)",
+    labelEn: "Personal Finance, Tax & Investing (Local)",
     market: "ID",
     avgRpmIdr: 28000,
     note: "Salah satu niche lokal dengan CPC pengiklan tertinggi.",
@@ -33,6 +37,7 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
   {
     id: "global-tech",
     label: "Tech, AI Tools & Dev (Global EN)",
+    labelEn: "Tech, AI Tools & Dev (Global EN)",
     market: "Global",
     avgRpmIdr: 145000,
     note: "Traffic Tier-1 berbahasa Inggris ($7–$14 RPM).",
@@ -40,6 +45,7 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
   {
     id: "global-saas",
     label: "B2B Software & Fintech (Global EN)",
+    labelEn: "B2B Software & Fintech (Global EN)",
     market: "Global",
     avgRpmIdr: 240000,
     note: "Niche premium pengiklan global ($12–$22 RPM).",
@@ -47,6 +53,7 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
   {
     id: "global-travel",
     label: "Tour, Travel & Island Tourism (Global EN Tier-1)",
+    labelEn: "Tour, Travel & Island Tourism (Global EN Tier-1)",
     market: "Global",
     avgRpmIdr: 185000,
     note: "Tier-1 AS/AU/Eropa: AdSense awal ~$8–$14 RPM, naik 3–5× di Journey/Mediavine/Raptive + komisi afiliasi $15–$50/booking.",
@@ -124,6 +131,110 @@ export const STARTER_ARTICLES: BlogArticle[] = [
     status: "evergreen",
   },
 ];
+
+export const STARTER_ARTICLES_EN: BlogArticle[] = [
+  {
+    id: "art-1",
+    title: "How to Build a Simple HTML Website for Beginners",
+    url: "https://exampleblog.com/how-to-build-simple-html-website",
+    niche: "Coding & Tutorials",
+    language: "en",
+    monthlyViews: 10,
+    currentRpmIdr: 11000,
+    wordCount: 850,
+    publishedYear: 2023,
+    status: "zombie",
+  },
+  {
+    id: "art-2",
+    title: "7 Free Daily Expense Tracker Apps Worth Trying",
+    url: "https://exampleblog.com/free-expense-tracker-apps",
+    niche: "Finance & Business",
+    language: "en",
+    monthlyViews: 14,
+    currentRpmIdr: 24000,
+    wordCount: 1100,
+    publishedYear: 2024,
+    status: "zombie",
+  },
+  {
+    id: "art-3",
+    title: "What Is Cloud Computing and Its Benefits for Small Businesses",
+    url: "https://exampleblog.com/what-is-cloud-computing",
+    niche: "Tech & AI",
+    language: "en",
+    monthlyViews: 9,
+    currentRpmIdr: 15000,
+    wordCount: 720,
+    publishedYear: 2022,
+    status: "zombie",
+  },
+  {
+    id: "art-4",
+    title: "Freelance Developer Tax Calculator & Deduction Checklist (2025)",
+    url: "https://exampleblog.com/freelance-dev-tax-calculator",
+    niche: "Finance & Business",
+    language: "en",
+    monthlyViews: 420,
+    currentRpmIdr: 31000,
+    wordCount: 2100,
+    publishedYear: 2025,
+    status: "recovering",
+  },
+  {
+    id: "art-5",
+    title: "Self-Hosted n8n vs Make.com Cost Calculator for Small Agencies",
+    url: "https://exampleblog.com/n8n-vs-make-cost-calculator",
+    niche: "Tech & AI",
+    language: "en",
+    monthlyViews: 890,
+    currentRpmIdr: 155000,
+    wordCount: 2450,
+    publishedYear: 2026,
+    status: "evergreen",
+  },
+];
+
+const NICHE_EN_MAP: Record<string, string> = {
+  "Teknologi & AI": "Tech & AI",
+  "Teknologi & Coding": "Tech & Coding",
+  "Coding & Tutorial": "Coding & Tutorials",
+  "Keuangan & Bisnis": "Finance & Business",
+  "Keuangan Pribadi": "Personal Finance",
+  "Gaya Hidup": "Lifestyle",
+  Umum: "General",
+};
+
+export function localizeNicheLabel(niche: string, isEn: boolean): string {
+  if (!isEn) return niche;
+  return NICHE_EN_MAP[niche] ?? niche;
+}
+
+export function getStarterArticles(isEn: boolean): BlogArticle[] {
+  return isEn ? STARTER_ARTICLES_EN : STARTER_ARTICLES;
+}
+
+export function localizeStarterArticle(
+  article: BlogArticle,
+  isEn: boolean
+): BlogArticle {
+  if (!isEn) return article;
+  const starterEn = STARTER_ARTICLES_EN.find((s) => s.id === article.id);
+  const starterId = STARTER_ARTICLES.find((s) => s.id === article.id);
+  if (starterEn && starterId && article.title === starterId.title) {
+    return {
+      ...article,
+      title: starterEn.title,
+      url: starterEn.url,
+      niche: starterEn.niche,
+      language: "en",
+    };
+  }
+  return {
+    ...article,
+    niche: localizeNicheLabel(article.niche, true),
+  };
+}
 
 export const SYSTEM_INTEGRATOR_CHECKLIST = [
   {

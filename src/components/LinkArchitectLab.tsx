@@ -299,6 +299,7 @@ export const LinkArchitectLab: React.FC<LinkArchitectLabProps> = ({
           blogNicheSummary: Array.from(
             new Set(combined.map((c) => c.niche))
           ).join(", "),
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await resp.json();
@@ -340,6 +341,7 @@ export const LinkArchitectLab: React.FC<LinkArchitectLabProps> = ({
           ownBlogsDescription,
           partnerProfile,
           collaborationGoal,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await resp.json();

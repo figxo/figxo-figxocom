@@ -2,11 +2,21 @@ import "dotenv/config";
 import express from "express";
 import type { Request, Response } from "express";
 import path from "path";
+import fs from "node:fs/promises";
 import { fileURLToPath } from "url";
 import dns from "node:dns/promises";
 import tls from "node:tls";
 import net from "node:net";
 import { GoogleGenAI } from "@google/genai";
+import {
+  PAGE_SEO_LIST,
+  SITE_OG_IMAGE,
+  buildJsonLdGraph,
+  getPageSeoByModule,
+  getPageSeoByPath,
+  isKnownPagePath,
+} from "./src/seo/pageMeta.ts";
+import { TOOL_THEORY_BY_ID } from "./src/seo/toolTheory.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,6 +44,12 @@ const SIX_PILLAR_GUIDANCE_EN = `6-Pillar Anti-AI Overview Survival Framework (ad
 4. Layered High-Yield Monetization: high-ticket commercial affiliates ($15–$50/conversion) + ad scaling (AdSense → Journey by Mediavine/Raptive 3–5× RPM) + $7–$19 own digital products (Gumroad/Lemon Squeezy).
 5. Owned Audience: email newsletter with a practical free printable PDF/template/checklist lead magnet.
 6. Technical Trust: Singapore/Global hosting + Cloudflare CDN (<1.5s load for Tier-1) and a clear Local Expert Author Bio.`;
+
+function outputLangDirective(isEn: boolean): string {
+  return isEn
+    ? "\n\nCRITICAL OUTPUT LANGUAGE REQUIREMENT: Write ALL human-readable prose, summaries, titles, recommendations, table cells, checklists, examples, and notes in crisp, natural English. Do NOT output Indonesian words except when quoting an untranslated user input. Keep any fixed JSON enum keys exactly as specified by the schema."
+    : "";
+}
 
 async function executeGeminiWithFallback<T>(
   action: (modelName: string) => Promise<T>,
@@ -306,6 +322,7 @@ async function startServer() {
         monthlyViews,
         currentRpmIdr,
         language,
+        uiLanguage,
         contentSnippet,
       } = req.body as {
         title?: string;
@@ -314,19 +331,25 @@ async function startServer() {
         monthlyViews?: number;
         currentRpmIdr?: number;
         language?: "id" | "en";
+        uiLanguage?: "id" | "en";
         contentSnippet?: string;
       };
 
+      const isEn = uiLanguage === "en";
       if (!title && !url) {
         return res
           .status(400)
-          .json({ error: "Judul artikel atau URL wajib diisi." });
+          .json({
+            error: isEn
+              ? "Article title or URL is required."
+              : "Judul artikel atau URL wajib diisi.",
+          });
       }
 
       const ai = getAiClient();
       const safeViews = Number(monthlyViews ?? 10);
       const safeRpm = Number(currentRpmIdr ?? 12000);
-      const targetLang = language === "en" ? "Inggris (Global)" : "Indonesia";
+      const targetLang = language === "en" ? (isEn ? "English (Global)" : "Inggris (Global)") : (isEn ? "Indonesian" : "Indonesia");
 
       let groundedContext = "";
       let sources: GroundedSource[] = [];
@@ -357,7 +380,8 @@ Cek kondisi SERP terkini, apakah topik ini rawan dijawab langsung oleh AI Overvi
         model: MODEL_ID,
         system_instruction:
           "Kamu adalah tim gabungan Ahli Web Traffic SEO, Analis Tren Pembaca, Analis Monetisasi Berlapis (AdSense, Mediavine/Raptive, Afiliasi Komersial, Produk Digital), dan System Integrator untuk blogger multi-niche yang berjuang bertahan hidup di era AI Overview. Jawab dengan bahasa Indonesia yang tajam, realistis, teknis namun mudah dieksekusi, tanpa basa-basi.\n\n" +
-          SIX_PILLAR_GUIDANCE_ID,
+          (isEn ? SIX_PILLAR_GUIDANCE_EN : SIX_PILLAR_GUIDANCE_ID) +
+          outputLangDirective(isEn),
         input: `Berdasarkan data artikel dan hasil riset SERP berikut, buat audit penyelamatan artikel secara terstruktur. Masukkan rekomendasi konkret dari 6 pilar (sudut kebal AI, bukti fisik/foto orisinal, diversifikasi Pinterest/Reddit/Shorts, monetisasi berlapis selain AdSense, lead magnet email, dan kecepatan CDN + Author Bio) ke dalam diagnosis, informationGainUpgrades, adsenseMonetizationTips, dan actionChecklist.
 
 Data Artikel:
@@ -365,7 +389,7 @@ Data Artikel:
 - URL: ${hasValidUrl ? url : "-"}
 - Niche: ${niche || "Umum"}
 - Traffic Bulanan: ${safeViews} pembaca/bulan
-- Estimasi RPM Saat Ini: Rp ${safeRpm.toLocaleString("id-ID")}
+- Estimasi RPM Saat Ini: ${uiLanguage === "en" ? `$${(safeRpm / 16000).toFixed(2)}` : `Rp ${safeRpm.toLocaleString("id-ID")}`}
 - Bahasa: ${targetLang}
 ${contentSnippet ? `- Cuplikan Konten: ${contentSnippet.slice(0, 2500)}` : ""}
 
@@ -471,11 +495,13 @@ ${groundedContext}`,
   // 2. Radar Tren Pembaca & Teknologi Informasi
   app.post("/api/trend-radar", async (req: Request, res: Response) => {
     try {
-      const { niche, market, focus } = req.body as {
+      const { niche, market, focus, uiLanguage } = req.body as {
         niche?: string;
         market?: "ID" | "Global";
         focus?: "all" | "reader" | "it";
+        uiLanguage?: "id" | "en";
       };
+      const isEn = uiLanguage === "en";
 
       const ai = getAiClient();
       const targetNiche = niche?.trim() || "Teknologi, AI, dan Produktivitas Digital";
@@ -502,7 +528,8 @@ Temukan topik yang sedang naik daun, pergeseran kebiasaan pembaca yang mulai mal
         model: MODEL_ID,
         system_instruction:
           "Kamu adalah Analis Tren Pembaca dan Analis Tren Teknologi Informasi senior. Sajikan temuan berbasis data riset web nyata dalam Bahasa Indonesia yang strategis untuk blogger di era dominasi AI Overview.\n\n" +
-          SIX_PILLAR_GUIDANCE_ID,
+          (isEn ? SIX_PILLAR_GUIDANCE_EN : SIX_PILLAR_GUIDANCE_ID) +
+          outputLangDirective(isEn),
         input: `Rangkum hasil riset web terkini berikut untuk niche "${targetNiche}" (${targetMarket}). Soroti juga peluang data lokal dinamis, sudut pengalaman langsung, distribusi non-Google (Pinterest/Reddit/Discover/Shorts), monetisasi berlapis (afiliasi & produk digital), serta lead magnet email:
 
 ${research.text}`,
@@ -590,19 +617,25 @@ ${research.text}`,
   // 3. Audit Monetisasi AdSense & Niche Bridging
   app.post("/api/adsense-audit", async (req: Request, res: Response) => {
     try {
-      const { niches, primaryLanguage, monthlyTargetIdr } = req.body as {
+      const { niches, primaryLanguage, monthlyTargetIdr, currency, language } = req.body as {
         niches?: string;
         primaryLanguage?: "id" | "en" | "bilingual";
         monthlyTargetIdr?: number;
+        currency?: "USD" | "IDR";
+        language?: "id" | "en";
       };
 
       const ai = getAiClient();
       const nicheInput = niches?.trim() || "Teknologi, Tutorial Coding, Keuangan Pribadi, Lifestyle";
       const targetIdr = Number(monthlyTargetIdr ?? 5000000);
+      const useUsd = currency === "USD" || language === "en";
+      const formattedTarget = useUsd
+        ? `$${Math.round(targetIdr / 16000).toLocaleString("en-US")}/month`
+        : `Rp ${targetIdr.toLocaleString("id-ID")}/bulan`;
 
       const research = await runGroundedResearch(
         ai,
-        `Analisis peluang monetisasi Google AdSense CPC dan RPM tinggi pada akhir 2026 untuk blogger dengan multi-niche: "${nicheInput}". Target penghasilan: Rp ${targetIdr.toLocaleString("id-ID")}/bulan. Bahasa: ${primaryLanguage || "id"}. Cari topik commercial intent yang pengiklannya (SaaS, fintech, asuransi, B2B software, cloud) aktif beriklan di Google Ads saat ini.`,
+        `Analisis peluang monetisasi Google AdSense CPC dan RPM tinggi pada akhir 2026 untuk blogger dengan multi-niche: "${nicheInput}". Target penghasilan: ${formattedTarget}. Bahasa: ${primaryLanguage || "id"}. Cari topik commercial intent yang pengiklannya (SaaS, fintech, asuransi, B2B software, cloud) aktif beriklan di Google Ads saat ini.`,
         false
       );
 
@@ -610,8 +643,9 @@ ${research.text}`,
         model: MODEL_ID,
         system_instruction:
           "Kamu adalah Analis Monetisasi Media Web (AdSense, Journey by Mediavine/Raptive, Afiliasi Komersial High-Ticket, dan Produk Digital Mandiri) & System Integrator. Tugasmu menyatukan blog multi-niche agar punya Topical Authority kuat, diversifikasi trafik non-Google, dan memaksimalkan pendapatan per pengunjung di era AI Overview.\n\n" +
-          SIX_PILLAR_GUIDANCE_ID,
-        input: `Analisis strategi monetisasi berlapis untuk blogger dengan daftar niche: "${nicheInput}" (Target: Rp ${targetIdr.toLocaleString("id-ID")}/bulan, Mode bahasa: ${primaryLanguage || "id"}). Sertakan kombinasi AdSense → Mediavine/Raptive, afiliasi bernilai tinggi, produk digital $7–$19, lead magnet email, dan sumber trafik non-Google (Pinterest/Reddit/Shorts) dalam strategi dan monetizationAngle.
+          (useUsd ? SIX_PILLAR_GUIDANCE_EN : SIX_PILLAR_GUIDANCE_ID) +
+          outputLangDirective(useUsd),
+        input: `Analisis strategi monetisasi berlapis untuk blogger dengan daftar niche: "${nicheInput}" (Target: ${formattedTarget}, Mode bahasa: ${primaryLanguage || "id"}). Sertakan kombinasi AdSense → Mediavine/Raptive, afiliasi bernilai tinggi, produk digital $7–$19, lead magnet email, dan sumber trafik non-Google (Pinterest/Reddit/Shorts) dalam strategi dan monetizationAngle.
 
 Data riset pengiklan & keyword terkini:
 ${research.text}`,
@@ -694,14 +728,20 @@ ${research.text}`,
   // 4. Generator Micro-Tool Embed HTML/JS (System Integrator)
   app.post("/api/generate-widget", async (req: Request, res: Response) => {
     try {
-      const { widgetIdea, niche, language } = req.body as {
+      const { widgetIdea, niche, language, uiLanguage } = req.body as {
         widgetIdea?: string;
         niche?: string;
         language?: "id" | "en";
+        uiLanguage?: "id" | "en";
       };
+      const isEn = uiLanguage === "en" || (!uiLanguage && language === "en");
 
       if (!widgetIdea?.trim()) {
-        return res.status(400).json({ error: "Ide micro-tool wajib diisi." });
+        return res.status(400).json({
+          error: isEn
+            ? "Micro-tool idea is required."
+            : "Ide micro-tool wajib diisi.",
+        });
       }
 
       const ai = getAiClient();
@@ -722,7 +762,11 @@ WAJIB patuhi SOP Do's & Don'ts Micro-Tool SEO (niche-agnostik):
    - externalJsCode: versi JavaScript bersih (tanpa tag <script>) siap disimpan sebagai file eksternal dengan <script src="..." defer></script> untuk situs statis/SSR.
    - jsonLdSnippet: JSON-LD valid @type "WebApplication" atau "SoftwareApplication" (jangan mengandalkan rich result FAQPage karena sejak akhir 2023 Google membatasinya untuk situs pemerintah/kesehatan; sebutkan catatan ini bila relevan).
    - canonicalNote: panduan tag <link rel="canonical"> ke URL bersih (tanpa parameter ?...) + pengingat update lastmod sitemap.
-   - pageStructureTip: panduan 1 URL = 1 intent (H1 -> intro 80–120 kata -> tool above the fold -> panduan Information Gain ringkas di bawah, tanpa memaksakan jumlah kata bertele-tele).`,
+   - pageStructureTip: panduan 1 URL = 1 intent (H1 -> intro 80–120 kata -> tool above the fold -> panduan Information Gain ringkas di bawah, tanpa memaksakan jumlah kata bertele-tele).${
+     isEn
+       ? `\n\nCRITICAL OUTPUT LANGUAGE REQUIREMENT: Write title, description, seoPlacementTip, pageStructureTip, and canonicalNote in crisp, natural English. Inside htmlCode, follow Widget UI Language (${langLabel}).`
+       : ""
+   }`,
         input: `Buat widget kalkulator/utilitas interaktif berstandar SEO Micro-Tool (Engineering as Marketing).
 - Ide Micro-Tool: ${widgetIdea}
 - Niche Blog: ${niche || "Umum"}
@@ -775,29 +819,37 @@ Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root
         targetAudience,
         monetizationGoal,
         existingTitles,
+        uiLanguage,
       } = req.body as {
         topic?: string;
         niche?: string;
         targetAudience?: string;
         monetizationGoal?: string;
         existingTitles?: string[];
+        uiLanguage?: "id" | "en";
       };
+      const isEn = uiLanguage === "en";
 
       if (!topic?.trim()) {
-        return res.status(400).json({ error: "Topik artikel wajib diisi." });
+        return res.status(400).json({
+          error: isEn ? "Article topic is required." : "Topik artikel wajib diisi.",
+        });
       }
 
       const ai = getAiClient();
       const internalPool =
         existingTitles && existingTitles.length > 0
           ? existingTitles.slice(0, 12).join(" | ")
+          : isEn
+          ? "No existing article list yet"
           : "Belum ada daftar artikel lama";
 
       const interaction = await ai.interactions.create({
         model: MODEL_ID,
         system_instruction:
           "Kamu adalah Editor Kepala SEO & Arsitek Monetisasi Berlapis. Susun content brief berstandar EEAT tinggi, anti-AI-summary, dengan prioritas Information Gain (bukan memaksakan panjang kata bertele-tele). Untuk JSON-LD: prioritaskan WebApplication/SoftwareApplication bila halaman memuat micro-tool; tetap boleh menyertakan JSON-LD FAQPage untuk pemahaman entitas/GEO, namun ingatkan secara jujur bahwa sejak akhir 2023 Google membatasi tampilan rich result FAQ hanya untuk situs pemerintah dan kesehatan.\n\n" +
-          SIX_PILLAR_GUIDANCE_ID,
+          (isEn ? SIX_PILLAR_GUIDANCE_EN : SIX_PILLAR_GUIDANCE_ID) +
+          outputLangDirective(isEn),
         input: `Buat Content Brief siap tulis untuk topik berikut. Pastikan outline mencakup bukti fisik/hiper-lokal, arahan foto orisinal (bukan stok), penempatan tabel/checklist/widget interaktif di atas lipatan (1 URL = 1 search intent, anti-kanibalisasi tool vs artikel), penempatan afiliasi komersial & produk digital mandiri, ide lead magnet email, serta rencana distribusi Pinterest/Reddit/Shorts dan catatan Author Bio ahli lokal:
 - Topik: ${topic}
 - Niche: ${niche || "Multi-niche"}
@@ -895,11 +947,13 @@ Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root
     "/api/google-trends/recommend",
     async (req: Request, res: Response) => {
       try {
-        const { geo, niches, trendItems } = req.body as {
+        const { geo, niches, trendItems, uiLanguage } = req.body as {
           geo?: string;
           niches?: string;
           trendItems?: ParsedTrendItem[];
+          uiLanguage?: "id" | "en";
         };
+        const isEn = uiLanguage === "en";
 
         const targetGeo =
           geo && ALLOWED_GEOS.has(geo.toUpperCase()) ? geo.toUpperCase() : "ID";
@@ -932,7 +986,8 @@ Lakukan pencarian web singkat untuk melihat konteks tren di atas, lalu pilih ata
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Pakar Strategi Konten Google Trends & AdSense Monetization. Tugasmu menyaring kebisingan skor bola/gosip sesaat di Google Trends dan mengubah momentum pencarian nyata menjadi ide artikel blog yang relevan dengan niche pengguna, anti-AI-Overview, dan berpotensi menghasilkan RPM stabil.",
+            "Kamu adalah Pakar Strategi Konten Google Trends & AdSense Monetization. Tugasmu menyaring kebisingan skor bola/gosip sesaat di Google Trends dan mengubah momentum pencarian nyata menjadi ide artikel blog yang relevan dengan niche pengguna, anti-AI-Overview, dan berpotensi menghasilkan RPM stabil." +
+            outputLangDirective(isEn),
           input: `Daftar Google Trends Live (${targetGeo}):
 ${trendsSummaryText}
 
@@ -1006,11 +1061,13 @@ Buat 5 rekomendasi ide artikel otomatis terbaik (prioritaskan yang punya jembata
     "/api/google-trends/validate",
     async (req: Request, res: Response) => {
       try {
-        const { ideas, geo, niche } = req.body as {
+        const { ideas, geo, niche, uiLanguage } = req.body as {
           ideas?: string[];
           geo?: string;
           niche?: string;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = uiLanguage === "en";
 
         const cleanedIdeas = (ideas ?? [])
           .map((s) => s.trim())
@@ -1018,9 +1075,11 @@ Buat 5 rekomendasi ide artikel otomatis terbaik (prioritaskan yang punya jembata
           .slice(0, 5);
 
         if (cleanedIdeas.length === 0) {
-          return res
-            .status(400)
-            .json({ error: "Masukkan minimal 1 ide artikel atau kata kunci." });
+          return res.status(400).json({
+            error: isEn
+              ? "Enter at least 1 article idea or keyword."
+              : "Masukkan minimal 1 ide artikel atau kata kunci.",
+          });
         }
 
         const targetGeo =
@@ -1066,7 +1125,8 @@ Cek lewat Google Search apakah topik-topik ini sedang naik, stabil evergreen, mu
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Validator Ide Artikel SEO & Analis Google Trends. Berikan keputusan tegas (Layak Tulis Sekarang / Perlu Pivot Sudut Pandang / Hindari / Jenuh) agar blogger tidak membuang waktu menulis artikel yang berakhir hanya mendapat 10 pembaca per bulan.",
+            "Kamu adalah Validator Ide Artikel SEO & Analis Google Trends. Berikan keputusan tegas (Layak Tulis Sekarang / Perlu Pivot Sudut Pandang / Hindari / Jenuh) agar blogger tidak membuang waktu menulis artikel yang berakhir hanya mendapat 10 pembaca per bulan." +
+            outputLangDirective(isEn),
           input: `Validasi ${cleanedIdeas.length} ide artikel berikut untuk pasar ${targetGeo}:
 ${autoText}
 
@@ -1182,20 +1242,23 @@ Pastikan setiap ide memiliki 1 objek hasil validasi yang mempertahankan teks "id
     "/api/google-trends/balance",
     async (req: Request, res: Response) => {
       try {
-        const { niche, spikeTopic, evergreenTopic, geo } = req.body as {
+        const { niche, spikeTopic, evergreenTopic, geo, uiLanguage } = req.body as {
           niche?: string;
           spikeTopic?: string;
           evergreenTopic?: string;
           geo?: string;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = uiLanguage === "en";
 
         const cleanSpike = spikeTopic?.trim();
         const cleanEvergreen = evergreenTopic?.trim();
 
         if (!cleanSpike || !cleanEvergreen) {
           return res.status(400).json({
-            error:
-              "Isi kedua topik: Topik Lonjakan Harian dan Topik Evergreen pembanding.",
+            error: isEn
+              ? "Fill both fields: Daily Spike Topic and Evergreen Pillar Topic."
+              : "Isi kedua topik: Topik Lonjakan Harian dan Topik Evergreen pembanding.",
           });
         }
 
@@ -1231,7 +1294,8 @@ Lakukan pencarian Google Search untuk menilai umur tren topik harian tersebut, a
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Ahli Strategi Portfolio Konten SEO & AdSense. Bantu blogger menyeimbangkan artikel berita/lonjakan harian (traffic cepat, umur pendek) dengan artikel evergreen (stabil, RPM tinggi) dalam satu niche yang sama agar blog hidup di Google Discover maupun Search.",
+            "Kamu adalah Ahli Strategi Portfolio Konten SEO & AdSense. Bantu blogger menyeimbangkan artikel berita/lonjakan harian (traffic cepat, umur pendek) dengan artikel evergreen (stabil, RPM tinggi) dalam satu niche yang sama agar blog hidup di Google Discover maupun Search." +
+            outputLangDirective(isEn),
           input: `Evaluasi keseimbangan pasangan topik berikut dalam niche "${targetNiche}" (${targetGeo}):
 1. Topik Lonjakan Harian (Spike): "${cleanSpike}" (Autocomplete: ${spikeAuto.join(", ") || "-"})
 2. Topik Evergreen (Hub): "${cleanEvergreen}" (Autocomplete: ${evergreenAuto.join(", ") || "-"})
@@ -1410,6 +1474,7 @@ Susun rasio komposisi ideal, analisis masa hidup masing-masing, checklist valida
           targetKeyword,
           niche,
           language,
+          uiLanguage,
           draftContent,
           uniqueAssets,
         } = req.body as {
@@ -1417,13 +1482,17 @@ Susun rasio komposisi ideal, analisis masa hidup masing-masing, checklist valida
           targetKeyword?: string;
           niche?: string;
           language?: "id" | "en";
+          uiLanguage?: "id" | "en";
           draftContent?: string;
           uniqueAssets?: string[];
         };
+        const isEn = uiLanguage === "en";
 
         if (!title?.trim() && !targetKeyword?.trim()) {
           return res.status(400).json({
-            error: "Masukkan judul rencana artikel atau kata kunci target.",
+            error: isEn
+              ? "Enter a planned article title or target keyword."
+              : "Masukkan judul rencana artikel atau kata kunci target.",
           });
         }
 
@@ -1445,7 +1514,8 @@ Cek apakah pertanyaan ini langsung terjawab tuntas oleh AI Overview / AI Search 
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Sistem Peringatan Dini Anti-Kanibalisasi AI Search & Analis Kelayakan Produksi Konten AdSense. Tugasmu bersikap sangat objektif dan kritis: jika sebuah artikel bisa dirangkum tuntas oleh AI Search Resume dalam 1 paragraf atau 5 poin bullet sehingga tidak ada yang mau klik (berujung 10 pembaca/bulan), keluarkan peringatan keras agar blogger tidak membuang waktu—atau berikan alasan pembenaran yang sah jika memang masih layak dilanjutkan.",
+            "Kamu adalah Sistem Peringatan Dini Anti-Kanibalisasi AI Search & Analis Kelayakan Produksi Konten AdSense. Tugasmu bersikap sangat objektif dan kritis: jika sebuah artikel bisa dirangkum tuntas oleh AI Search Resume dalam 1 paragraf atau 5 poin bullet sehingga tidak ada yang mau klik (berujung 10 pembaca/bulan), keluarkan peringatan keras agar blogger tidak membuang waktu—atau berikan alasan pembenaran yang sah jika memang masih layak dilanjutkan." +
+            outputLangDirective(isEn),
           input: `Evaluasi kelayakan pembuatan/kelanjutan artikel berikut:
 - Judul Rencana: ${title || "(Belum ditentukan)"}
 - Kata Kunci Target: ${querySubject}
@@ -1554,6 +1624,7 @@ Tugas:
           architectureModel,
           targetPillar,
           blogNicheSummary,
+          uiLanguage,
         } = req.body as {
           articlesList?: Array<{
             title: string;
@@ -1564,7 +1635,9 @@ Tugas:
           architectureModel?: string;
           targetPillar?: string;
           blogNicheSummary?: string;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = uiLanguage === "en";
 
         const cleanedArticles = (articlesList ?? [])
           .filter((a) => a && typeof a.title === "string" && a.title.trim())
@@ -1572,8 +1645,9 @@ Tugas:
 
         if (cleanedArticles.length < 2) {
           return res.status(400).json({
-            error:
-              "Minimal dibutuhkan 2 judul artikel untuk menyusun peta internal link.",
+            error: isEn
+              ? "At least 2 article titles are required to build an internal link map."
+              : "Minimal dibutuhkan 2 judul artikel untuk menyusun peta internal link.",
           });
         }
 
@@ -1584,14 +1658,15 @@ Tugas:
         const formattedArticles = cleanedArticles
           .map(
             (a, i) =>
-              `${i + 1}. "${a.title}" (Niche: ${a.niche || "Umum"}, Traffic: ${a.monthlyViews ?? 0} PV/bln, RPM: Rp ${a.currentRpmIdr ?? 15000})`
+              `${i + 1}. "${a.title}" (Niche: ${a.niche || (isEn ? "General" : "Umum")}, Traffic: ${a.monthlyViews ?? 0} PV/${isEn ? "mo" : "bln"}, RPM: ${isEn ? `$${((a.currentRpmIdr ?? 15000) / 16000).toFixed(2)}` : `Rp ${a.currentRpmIdr ?? 15000}`})`
           )
           .join("\n");
 
         const interaction = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Arsitek Struktur Link SEO & Spesialis Topical Authority. Tugasmu merancang peta internal link yang mengalirkan PageRank dan pembaca dari artikel ber-traffic atau berita ke artikel Pilar/Money Page ber-RPM tinggi, mendeteksi orphan pages & keyword cannibalization, serta menjaga distribusi anchor text tetap natural di mata algoritma Google.",
+            "Kamu adalah Arsitek Struktur Link SEO & Spesialis Topical Authority. Tugasmu merancang peta internal link yang mengalirkan PageRank dan pembaca dari artikel ber-traffic atau berita ke artikel Pilar/Money Page ber-RPM tinggi, mendeteksi orphan pages & keyword cannibalization, serta menjaga distribusi anchor text tetap natural di mata algoritma Google." +
+            outputLangDirective(isEn),
           input: `Rancang arsitektur internal linking untuk portofolio artikel berikut:
 - Model Arsitektur yang Dipilih: ${modelStyle}
 - Ringkasan Niche Blog: ${blogNicheSummary || "Multi-niche"}
@@ -1716,12 +1791,15 @@ ${formattedArticles}`,
           ownBlogsDescription,
           partnerProfile,
           collaborationGoal,
+          uiLanguage,
         } = req.body as {
           mode?: "own-blogs" | "partner-blogs" | "both";
           ownBlogsDescription?: string;
           partnerProfile?: string;
           collaborationGoal?: string;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = uiLanguage === "en";
 
         const activeMode = mode || "both";
         const ownBlogs =
@@ -1745,7 +1823,8 @@ ${formattedArticles}`,
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Pakar Arsitektur Jaringan Blog, Digital PR, dan Kepatuhan Kebijakan Spam Google. Berikan strategi konkret namun 100% patuh aturan Google (Google Link Spam Policy): jelaskan cara menghubungkan beberapa blog milik sendiri tanpa terlihat seperti PBN, cara mengajak kerjasama blog lain secara profesional, teknis penandaan rel attribute, larangan keras, dan mitigasi risikonya.",
+            "Kamu adalah Pakar Arsitektur Jaringan Blog, Digital PR, dan Kepatuhan Kebijakan Spam Google. Berikan strategi konkret namun 100% patuh aturan Google (Google Link Spam Policy): jelaskan cara menghubungkan beberapa blog milik sendiri tanpa terlihat seperti PBN, cara mengajak kerjasama blog lain secara profesional, teknis penandaan rel attribute, larangan keras, dan mitigasi risikonya." +
+            outputLangDirective(isEn),
           input: `Susun strategi lengkap untuk skenario berikut:
 - Mode Fokus: ${activeMode}
 - Daftar Blog Milik User Sendiri: ${ownBlogs}
@@ -2790,13 +2869,16 @@ ${research.text}`,
           niche?: string;
           concept?: string;
           forceRefresh?: boolean;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = body.uiLanguage === "en";
 
         const domain = normalizeDomainInput(body.domain || "");
         if (!domain || !DOMAIN_HOSTNAME_REGEX.test(domain)) {
           return res.status(400).json({
-            error:
-              "Nama domain tidak valid untuk Cek Cepat SERP Grounding (contoh: calculator.my.id).",
+            error: isEn
+              ? "Invalid domain name for quick SERP Grounding check (e.g., calculator.com)."
+              : "Nama domain tidak valid untuk Cek Cepat SERP Grounding (contoh: calculator.my.id).",
           });
         }
 
@@ -2804,7 +2886,7 @@ ${research.text}`,
         const mainKeywordUsed = (body.mainKeyword || defaultKw)
           .trim()
           .slice(0, 120);
-        const cacheKey = `${domain}::${mainKeywordUsed.toLowerCase()}`;
+        const cacheKey = `${domain}::${mainKeywordUsed.toLowerCase()}::${isEn ? "en" : "id"}`;
 
         if (!body.forceRefresh) {
           const cached = serpGroundingCache.get(cacheKey);
@@ -2831,7 +2913,8 @@ Tolong periksa secara faktual dari hasil penelusuran:
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Analis SERP & Kebijakan Indeks Webmaster. Susun ringkasan ESTIMASI hasil pencarian web secara jujur. Jika hasil penelusuran tidak menemukan halaman dari domain tersebut, nyatakan 'minim-atau-belum' atau 'tidak-pasti' dan JANGAN mengarang jumlah indeks eksak.",
+            "Kamu adalah Analis SERP & Kebijakan Indeks Webmaster. Susun ringkasan ESTIMASI hasil pencarian web secara jujur. Jika hasil penelusuran tidak menemukan halaman dari domain tersebut, nyatakan 'minim-atau-belum' atau 'tidak-pasti' dan JANGAN mengarang jumlah indeks eksak." +
+            outputLangDirective(isEn),
           input: `Domain: ${domain}
 Kueri Utama: ${mainKeywordUsed}
 
@@ -2924,7 +3007,9 @@ ${research.sources.map((s) => `- ${s.title || s.url}: ${s.url}`).join("\n") || "
           articleTitle?: string;
           marketLanguage?: "id" | "en" | "bilingual";
           goalFocus?: string;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = body.uiLanguage === "en";
 
         const domainOrSubdomain = (body.domainOrSubdomain || "")
           .trim()
@@ -2934,15 +3019,18 @@ ${research.sources.map((s) => `- ${s.title || s.url}: ${s.url}`).join("\n") || "
 
         if (!domainOrSubdomain && !topicTheme && !articleTitle) {
           return res.status(400).json({
-            error:
-              "Isi minimal salah satu dari Nama Domain/Subdomain, Topik/Tema, atau Judul Artikel Tertentu.",
+            error: isEn
+              ? "Fill in at least one of Domain/Subdomain, Topic/Theme, or Specific Article Title."
+              : "Isi minimal salah satu dari Nama Domain/Subdomain, Topik/Tema, atau Judul Artikel Tertentu.",
           });
         }
 
         const marketLanguage = body.marketLanguage || "id";
         const goalFocus =
           (body.goalFocus || "").trim().slice(0, 160) ||
-          "Naikkan RPM AdSense, Dwell Time & Tahan AI Overview";
+          (isEn
+            ? "Boost AdSense RPM, Dwell Time & AI Overview Resilience"
+            : "Naikkan RPM AdSense, Dwell Time & Tahan AI Overview");
 
         const ai = getAiClient();
         const researchPrompt = `Riset peluang pembuatan Kalkulator atau Micro-Tool web interaktif berbasis HTML/CSS/JS ringan untuk input berikut:
@@ -2959,7 +3047,8 @@ Cari kebutuhan praktis pengguna yang TIDAK cukup terjawab hanya oleh teks atau r
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Product Strategist Micro-SaaS, Arsitek Web Utilitas & Analis Monetisasi AdSense (Engineering as Marketing). Tugasmu menganalisis kombinasi domain/subdomain, tema, dan judul artikel menjadi 4–5 peluang kalkulator atau micro-tool interaktif spesifik yang disatukan dengan panduan ringkas dalam 1 URL (tool above the fold, pre-rendered default values, konstanta via data-* atau tabel HTML, share ?param= dengan canonical bersih), realistis dibuat dengan HTML+Vanilla JS ringan, tahan terhadap ringkasan AI Search, serta bernilai komersial AdSense tinggi.",
+            "Kamu adalah Product Strategist Micro-SaaS, Arsitek Web Utilitas & Analis Monetisasi AdSense (Engineering as Marketing). Tugasmu menganalisis kombinasi domain/subdomain, tema, dan judul artikel menjadi 4–5 peluang kalkulator atau micro-tool interaktif spesifik yang disatukan dengan panduan ringkas dalam 1 URL (tool above the fold, pre-rendered default values, konstanta via data-* atau tabel HTML, share ?param= dengan canonical bersih), realistis dibuat dengan HTML+Vanilla JS ringan, tahan terhadap ringkasan AI Search, serta bernilai komersial AdSense tinggi." +
+            outputLangDirective(isEn),
           input: `Analisis peluang kalkulator / micro-tool untuk input pengguna berikut:
 - Nama Domain / Subdomain: ${domainOrSubdomain || "(kosong)"}
 - Topik / Tema: ${topicTheme || "(kosong)"}
@@ -2970,7 +3059,11 @@ Cari kebutuhan praktis pengguna yang TIDAK cukup terjawab hanya oleh teks atau r
 Data riset web terkait:
 ${research.text}
 
-Susun hasil dalam bahasa Indonesia yang praktis, spesifik (sebutkan input & output konkret tiap kalkulator), serta berikan judul widget siap pakai di 'readyWidgetIdea'.`,
+${
+  isEn
+    ? "Write all results in practical, specific English (state concrete inputs & outputs for each calculator), and provide a ready-to-use widget title in 'readyWidgetIdea'."
+    : "Susun hasil dalam bahasa Indonesia yang praktis, spesifik (sebutkan input & output konkret tiap kalkulator), serta berikan judul widget siap pakai di 'readyWidgetIdea'."
+}`,
           store: false,
           response_format: {
             type: "text",
@@ -3329,7 +3422,9 @@ Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip doma
           marketOverride?: "auto" | "id" | "en";
           nicheHint?: string;
           extraContext?: string;
+          uiLanguage?: "id" | "en";
         };
+        const isEn = body.uiLanguage === "en";
 
         const rawDomain = (body.domain || "")
           .trim()
@@ -3349,8 +3444,9 @@ Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip doma
           !/^[a-z0-9.-]+$/.test(rawDomain)
         ) {
           return res.status(400).json({
-            error:
-              "Masukkan nama domain yang valid (contoh: islands.web.id atau example.com).",
+            error: isEn
+              ? "Enter a valid domain name (e.g., islands.web.id or example.com)."
+              : "Masukkan nama domain yang valid (contoh: islands.web.id atau example.com).",
           });
         }
 
@@ -3401,8 +3497,11 @@ Cari tahu:
             return await ai.interactions.create({
               model,
               system_instruction:
-                "Anda adalah Senior SEO Strategist, Niche Site Architect, dan Spesialis Monetisasi Media Digital (Google AdSense & Affiliate Marketing) di era Google AI Overview (2026-2027). Jawaban Anda WAJIB tajam, konkret, no fluff, 100% spesifik pada nama domain yang diberikan (hindari saran klise). Penjelasan strategis ditulis dalam Bahasa Indonesia yang profesional. PENTING: Jika recommendedLanguage adalah 'en' (pasar global/internasional), tuliskan seluruh ide judul artikel, contoh target keyword, rekomendasi nama kategori/pilar, dan insiderOpeningExample dalam Bahasa Inggris yang natural, sementara penjelasan strategi tetap Bahasa Indonesia.\n\n" +
-                SIX_PILLAR_GUIDANCE_ID,
+                (isEn
+                  ? "You are a Senior SEO Strategist, Niche Site Architect, and Digital Media Monetization Specialist (Google AdSense & Affiliate Marketing) in the Google AI Overview era (2026-2027). Your answer MUST be sharp, concrete, no fluff, and 100% specific to the given domain (avoid cliché advice). Write ALL strategic explanations, article titles, target keywords, category/pillar names, checklists, and insiderOpeningExample in natural English.\n\n" +
+                    SIX_PILLAR_GUIDANCE_EN
+                  : "Anda adalah Senior SEO Strategist, Niche Site Architect, dan Spesialis Monetisasi Media Digital (Google AdSense & Affiliate Marketing) di era Google AI Overview (2026-2027). Jawaban Anda WAJIB tajam, konkret, no fluff, 100% spesifik pada nama domain yang diberikan (hindari saran klise). Penjelasan strategis ditulis dalam Bahasa Indonesia yang profesional. PENTING: Jika recommendedLanguage adalah 'en' (pasar global/internasional), tuliskan seluruh ide judul artikel, contoh target keyword, rekomendasi nama kategori/pilar, dan insiderOpeningExample dalam Bahasa Inggris yang natural, sementara penjelasan strategi tetap Bahasa Indonesia.\n\n" +
+                    SIX_PILLAR_GUIDANCE_ID) + outputLangDirective(isEn),
               input: `Susun cetak biru (blueprint) 6 bagian yang lengkap untuk masa depan domain "${rawDomain}".
 
 Parameter Input:
@@ -3695,18 +3794,259 @@ Ketentuan jumlah item wajib:
     }
   );
 
+  const escapeHtmlAttr = (val: string): string =>
+    val
+      .replace(/&/g, "&amp;")
+      .replace(/"/g, "&quot;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
+  const resolveOrigin = (req: Request): string => {
+    const envUrl = process.env.APP_URL?.trim();
+    if (envUrl && /^https?:\/\//i.test(envUrl)) {
+      return envUrl.replace(/\/+$/, "");
+    }
+    const xfProto = String(req.headers["x-forwarded-proto"] || "")
+      .split(",")[0]
+      .trim();
+    const proto = xfProto || req.protocol || "https";
+    const xfHost = String(req.headers["x-forwarded-host"] || "")
+      .split(",")[0]
+      .trim();
+    const host = xfHost || req.get("host") || `localhost:${PORT}`;
+    return `${proto}://${host}`.replace(/\/+$/, "");
+  };
+
+  const injectSeoHead = (
+    html: string,
+    pathname: string,
+    origin: string,
+    isNotFound = false
+  ): string => {
+    const page = getPageSeoByPath(pathname);
+    const meta = page.en;
+    const pageUrl = `${origin}${page.path}`;
+    const ogImageUrl = `${origin}${SITE_OG_IMAGE}`;
+    const robotsValue = isNotFound
+      ? "noindex, follow"
+      : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+
+    const jsonLdString = JSON.stringify(
+      buildJsonLdGraph(page, origin, "en"),
+      null,
+      2
+    ).replace(/</g, "\\u003c");
+
+    const escTitle = escapeHtmlAttr(meta.title);
+    const escDesc = escapeHtmlAttr(meta.description);
+    const escKw = escapeHtmlAttr(meta.keywords);
+    const escUrl = escapeHtmlAttr(pageUrl);
+    const escImg = escapeHtmlAttr(ogImageUrl);
+
+    const theory = TOOL_THEORY_BY_ID[page.id] ?? TOOL_THEORY_BY_ID.dashboard;
+    const th = theory.en;
+    const escHtml = (val: string): string =>
+      val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    const limitationsHtml = th.limitations
+      .map((item) => `            <li>${escHtml(item)}</li>`)
+      .join("\n");
+    const homeworkHtml = th.homework
+      .map((item) => `            <li>${escHtml(item)}</li>`)
+      .join("\n");
+    const nextLinksHtml = th.nextTools
+      .map((rec) => {
+        const target = getPageSeoByModule(rec.id);
+        return `            <li><a href="${escapeHtmlAttr(target.path)}">${escHtml(target.en.breadcrumbName)}</a> — ${escHtml(rec.reason)}</li>`;
+      })
+      .join("\n");
+    const dirLinksHtml = PAGE_SEO_LIST.map(
+      (entry) =>
+        `            <li><a href="${escapeHtmlAttr(entry.path)}">${escHtml(entry.en.breadcrumbName)}</a></li>`
+    ).join("\n");
+
+    const noscriptHtml = `<noscript>
+      <main style="max-width:780px;margin:40px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
+        <h1>${escHtml(meta.title)}</h1>
+        <p>${escHtml(meta.description)}</p>
+        <article>
+          <p><strong>Theory &amp; Discipline Lens:</strong> ${escHtml(theory.lenses.join(" · "))}</p>
+          <h2>${escHtml(th.headline)}</h2>
+          <p>${escHtml(th.foundation)}</p>
+          <h3>Common Misconception (Myth)</h3>
+          <p>${escHtml(th.misconceptionMyth)}</p>
+          <h3>Debunked Reality</h3>
+          <p>${escHtml(th.misconceptionReality)}</p>
+          <h3>What This Tool Does &amp; Goal</h3>
+          <p><strong>Scope:</strong> ${escHtml(th.whatItDoes)}</p>
+          <p><strong>Primary goal:</strong> ${escHtml(th.goal)}</p>
+          <h3>Limitations</h3>
+          <ul>
+${limitationsHtml}
+          </ul>
+          <h3>Your Homework Next</h3>
+          <ol>
+${homeworkHtml}
+          </ol>
+          <h3>Recommended Next Step</h3>
+          <ul>
+${nextLinksHtml}
+          </ul>
+        </article>
+        <nav aria-label="WRITING TOOL Directory">
+          <h2>All Tools</h2>
+          <ul>
+${dirLinksHtml}
+          </ul>
+        </nav>
+      </main>
+    </noscript>`;
+
+    return html
+      .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escTitle}</title>`)
+      .replace(
+        /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="description" content="${escDesc}" />`
+      )
+      .replace(
+        /<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="keywords" content="${escKw}" />`
+      )
+      .replace(
+        /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="robots" content="${robotsValue}" />`
+      )
+      .replace(
+        /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+        () => `<link rel="canonical" href="${escUrl}" />`
+      )
+      .replace(
+        /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta property="og:title" content="${escTitle}" />`
+      )
+      .replace(
+        /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta property="og:description" content="${escDesc}" />`
+      )
+      .replace(
+        /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta property="og:url" content="${escUrl}" />`
+      )
+      .replace(
+        /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta property="og:image" content="${escImg}" />`
+      )
+      .replace(
+        /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta property="og:image:alt" content="${escTitle}" />`
+      )
+      .replace(
+        /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="twitter:title" content="${escTitle}" />`
+      )
+      .replace(
+        /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="twitter:description" content="${escDesc}" />`
+      )
+      .replace(
+        /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="twitter:image" content="${escImg}" />`
+      )
+      .replace(
+        /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
+        () => `<meta name="twitter:image:alt" content="${escTitle}" />`
+      )
+      .replace(
+        /<script\s+type="application\/ld\+json"\s+id="app-jsonld">[\s\S]*?<\/script>/i,
+        () =>
+          `<script type="application/ld+json" id="app-jsonld">\n${jsonLdString}\n    </script>`
+      )
+      .replace(/<noscript>[\s\S]*?<\/noscript>/i, () => noscriptHtml);
+  };
+
+  app.get("/robots.txt", (req: Request, res: Response) => {
+    const origin = resolveOrigin(req);
+    const body = [
+      "User-agent: *",
+      "Allow: /",
+      "Disallow: /api/",
+      "",
+      `Sitemap: ${origin}/sitemap.xml`,
+      "",
+    ].join("\n");
+    res.type("text/plain; charset=utf-8").send(body);
+  });
+
+  app.get("/sitemap.xml", (req: Request, res: Response) => {
+    const origin = resolveOrigin(req);
+    const lastmod = new Date().toISOString().split("T")[0];
+    const urlEntries = PAGE_SEO_LIST.map((entry) => {
+      const loc = escapeHtmlAttr(`${origin}${entry.path}`);
+      return [
+        "  <url>",
+        `    <loc>${loc}</loc>`,
+        `    <lastmod>${lastmod}</lastmod>`,
+        `    <changefreq>${entry.changefreq}</changefreq>`,
+        `    <priority>${entry.priority}</priority>`,
+        "  </url>",
+      ].join("\n");
+    }).join("\n");
+
+    const xml = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      urlEntries,
+      "</urlset>",
+      "",
+    ].join("\n");
+    res.type("application/xml; charset=utf-8").send(xml);
+  });
+
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
+
+    app.use(async (req: Request, res: Response, next) => {
+      if (req.method !== "GET" || !isKnownPagePath(req.path)) {
+        return next();
+      }
+      try {
+        const indexPath = path.resolve(__dirname, "index.html");
+        const rawHtml = await fs.readFile(indexPath, "utf-8");
+        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        const injected = injectSeoHead(transformed, req.path, resolveOrigin(req));
+        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(injected);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
+    });
+
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, "dist");
-    app.use(express.static(distPath));
-    app.get("*", (_req: Request, res: Response) => {
-      res.sendFile(path.join(distPath, "index.html"));
+    const indexPath = path.join(distPath, "index.html");
+    app.use(express.static(distPath, { index: false }));
+    app.get("*", async (req: Request, res: Response) => {
+      if (req.path.startsWith("/api/")) {
+        return res.status(404).json({ error: "API route not found" });
+      }
+      try {
+        const rawHtml = await fs.readFile(indexPath, "utf-8");
+        const known = isKnownPagePath(req.path);
+        const injected = injectSeoHead(rawHtml, req.path, resolveOrigin(req), !known);
+        return res
+          .status(known ? 200 : 404)
+          .set({ "Content-Type": "text/html; charset=utf-8" })
+          .send(injected);
+      } catch {
+        return res.sendFile(indexPath);
+      }
     });
   }
 

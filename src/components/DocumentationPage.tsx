@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Copy, Check } from "lucide-react";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
+import { ToolTheorySection } from "./ToolTheorySection";
 
 type DocSection = "all" | "usage" | "specs" | "deploy";
 
@@ -1074,6 +1075,7 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
           </div>
         </section>
       )}
+      <ToolTheorySection moduleId="docs" />
     </div>
   );
 };

@@ -168,6 +168,7 @@ export const GoogleTrendsValidatorLab: React.FC<
           geo,
           niches,
           trendItems: liveTrends,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await resp.json();
@@ -223,6 +224,7 @@ export const GoogleTrendsValidatorLab: React.FC<
           ideas: lines,
           geo,
           niche: niches,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await resp.json();
@@ -283,6 +285,7 @@ export const GoogleTrendsValidatorLab: React.FC<
           spikeTopic,
           evergreenTopic,
           geo,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await resp.json();
@@ -933,10 +936,24 @@ TUGAS ANDA:
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
                         <span>
                           {rec.niche} <span aria-hidden="true">·</span>{" "}
-                          {rec.angleType}
+                          {isEn
+                            ? ({
+                                "Newsjacking Evergreen": "Evergreen Newsjacking",
+                                "Panduan Komparasi": "Comparison Guide",
+                                "Micro-Tool Pendamping": "Companion Micro-Tool",
+                                "Analisis Mendalam": "Deep-Dive Analysis",
+                              }[rec.angleType] || rec.angleType)
+                            : rec.angleType}
                         </span>
                         <span className="font-medium text-emerald-700">
-                          AdSense {rec.adsensePotential}
+                          AdSense{" "}
+                          {isEn
+                            ? ({
+                                Tinggi: "High",
+                                "Menengah-Tinggi": "Medium-High",
+                                Standar: "Standard",
+                              }[rec.adsensePotential] || rec.adsensePotential)
+                            : rec.adsensePotential}
                         </span>
                       </div>
                       <h3 className="text-sm font-semibold text-slate-900 mt-1.5">
@@ -1067,7 +1084,14 @@ TUGAS ANDA:
                             <span
                               className={`text-xs font-semibold ${verdictColor}`}
                             >
-                              {tr("Keputusan:", "Verdict:")} {val.verdict}
+                              {tr("Keputusan:", "Verdict:")}{" "}
+                              {isEn
+                                ? ({
+                                    "Layak Tulis Sekarang": "Write Now",
+                                    "Perlu Pivot Sudut Pandang": "Pivot Angle",
+                                    "Hindari / Jenuh": "Avoid / Saturated",
+                                  }[val.verdict] || val.verdict)
+                                : val.verdict}
                             </span>
                             <h3 className="text-base font-semibold text-slate-900 mt-0.5">
                               {val.idea}

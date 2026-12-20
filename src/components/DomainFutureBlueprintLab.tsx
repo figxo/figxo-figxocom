@@ -253,6 +253,7 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               ? `${matchedInventoryItem.niche} — ${matchedInventoryItem.suggestedConcept}`
               : ""),
           extraContext: extraContext.trim(),
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
 
@@ -627,7 +628,16 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                       )}`}
                       aria-hidden="true"
                     />
-                    {activeBlueprint.futureOutlookVerdict}
+                    {isEn
+                      ? activeBlueprint.futureOutlookVerdict === "Sangat Potensial"
+                        ? "High Potential"
+                        : activeBlueprint.futureOutlookVerdict ===
+                          "Potensial dengan Pivot"
+                        ? "Potential with Pivot"
+                        : activeBlueprint.futureOutlookVerdict === "Berisiko Tinggi"
+                        ? "High Risk"
+                        : activeBlueprint.futureOutlookVerdict
+                      : activeBlueprint.futureOutlookVerdict}
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600">
@@ -746,7 +756,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="flex items-center gap-2.5">
                 <Compass className="w-4 h-4 text-slate-600 shrink-0" />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  1. Analisis Cepat Potensi Domain &amp; Geotargeting
+                  {tr(
+                    "1. Analisis Cepat Potensi Domain & Geotargeting",
+                    "1. Domain Potential & Geotargeting Analysis"
+                  )}
                 </h3>
               </div>
               {collapsedSections.s1 ? (
@@ -760,7 +773,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-1.5">
                     <p className="text-xs font-semibold text-slate-900">
-                      Evaluasi Nama &amp; Ekstensi
+                      {tr(
+                        "Evaluasi Nama & Ekstensi",
+                        "Name & TLD Evaluation"
+                      )}
                     </p>
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                       {activeBlueprint.section1Geotargeting.nameAndExtensionEvaluation}
@@ -768,7 +784,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                   </div>
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-1.5">
                     <p className="text-xs font-semibold text-slate-900">
-                      Target Audiens &amp; Bahasa Terbaik
+                      {tr(
+                        "Target Audiens & Bahasa Terbaik",
+                        "Best Target Audience & Language"
+                      )}
                     </p>
                     <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                       {activeBlueprint.section1Geotargeting.targetAudienceAndLanguage}
@@ -778,7 +797,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
 
                 <div className="space-y-2">
                   <p className="text-xs font-semibold text-slate-700">
-                    Pilar Otoritas Topikal (Content Pillars)
+                    {tr(
+                      "Pilar Otoritas Topikal (Content Pillars)",
+                      "Topical Authority Pillars"
+                    )}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {activeBlueprint.section1Geotargeting.topicalPillars.map(
@@ -795,7 +817,9 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                           </p>
                           {pillar.exampleAngles?.length > 0 && (
                             <p className="text-xs text-slate-500 pt-1">
-                              <strong className="text-slate-700">Contoh sudut:</strong>{" "}
+                              <strong className="text-slate-700">
+                                {tr("Contoh sudut:", "Example angles:")}
+                              </strong>{" "}
                               {pillar.exampleAngles.join(" · ")}
                             </p>
                           )}
@@ -818,7 +842,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="w-4 h-4 text-rose-500 shrink-0" />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  2. Yang SUDAH Dimakan AI Overview (Wajib Dihindari)
+                  {tr(
+                    "2. Yang SUDAH Dimakan AI Overview (Wajib Dihindari)",
+                    "2. Already Absorbed by AI Overviews (Avoid)"
+                  )}
                 </h3>
               </div>
               {collapsedSections.s2 ? (
@@ -833,9 +860,15 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                   <table className="w-full text-left border-collapse text-xs sm:text-sm">
                     <thead>
                       <tr className="border-b border-slate-200 text-xs text-slate-500">
-                        <th className="py-2 pr-4 font-semibold">Topik / Kata Kunci</th>
-                        <th className="py-2 pr-4 font-semibold whitespace-nowrap">Kategori</th>
-                        <th className="py-2 font-semibold">Alasan Zero-Click</th>
+                        <th className="py-2 pr-4 font-semibold">
+                          {tr("Topik / Kata Kunci", "Topic / Keyword")}
+                        </th>
+                        <th className="py-2 pr-4 font-semibold whitespace-nowrap">
+                          {tr("Kategori", "Category")}
+                        </th>
+                        <th className="py-2 font-semibold">
+                          {tr("Alasan Zero-Click", "Why Zero-Click")}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -872,7 +905,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="flex items-center gap-2.5">
                 <TrendingUp className="w-4 h-4 text-emerald-600 shrink-0" />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  3. Yang BELUM Bisa Digantikan AI Overview ({totalSafeIdeas} Judul Tambang Klik &amp; Afiliasi)
+                  {tr(
+                    `3. Yang BELUM Bisa Digantikan AI Overview (${totalSafeIdeas} Judul Tambang Klik & Afiliasi)`,
+                    `3. AI-Overview-Resistant Opportunities (${totalSafeIdeas} Click & Affiliate Titles)`
+                  )}
                 </h3>
               </div>
               {collapsedSections.s3 ? (
@@ -888,21 +924,30 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                     [
                       {
                         id: "A" as const,
-                        label: `A. Transaksi, Jadwal & Aksi (${
+                        label: `${tr(
+                          "A. Transaksi, Jadwal & Aksi",
+                          "A. Transactional, Schedules & Action"
+                        )} (${
                           activeBlueprint.section3SafeOpportunities
                             .clusterATransactional?.length ?? 0
                         })`,
                       },
                       {
                         id: "B" as const,
-                        label: `B. Pengalaman Lapangan & Risiko (${
+                        label: `${tr(
+                          "B. Pengalaman Lapangan & Risiko",
+                          "B. Field Experience & Risk Notes"
+                        )} (${
                           activeBlueprint.section3SafeOpportunities
                             .clusterBFieldExperience?.length ?? 0
                         })`,
                       },
                       {
                         id: "C" as const,
-                        label: `C. Kalkulasi Biaya & Modular (${
+                        label: `${tr(
+                          "C. Kalkulasi Biaya & Modular",
+                          "C. Cost Calculators & Modular"
+                        )} (${
                           activeBlueprint.section3SafeOpportunities
                             .clusterCCostAndModular?.length ?? 0
                         })`,
@@ -979,7 +1024,9 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                         </div>
                       </div>
                       <p className="text-xs text-slate-700 leading-relaxed">
-                        <strong className="text-emerald-700">Mengapa AI gagal:</strong>{" "}
+                        <strong className="text-emerald-700">
+                          {tr("Mengapa AI gagal:", "Why AI fails:")}
+                        </strong>{" "}
                         {idea.whyAiFails}
                       </p>
                     </div>
@@ -999,9 +1046,19 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="flex items-center gap-2.5">
                 <FileText className="w-4 h-4 text-slate-600 shrink-0" />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  4. Cara Menulis di{" "}
-                  <span className="font-mono">{activeBlueprint.domain}</span> Agar
-                  &ldquo;Kebal&rdquo; AI Overview (Strategi 2026)
+                  {isEn ? (
+                    <>
+                      4. Anti-AI Overview Writing Playbook for{" "}
+                      <span className="font-mono">{activeBlueprint.domain}</span>{" "}
+                      (2026 Strategy)
+                    </>
+                  ) : (
+                    <>
+                      4. Cara Menulis di{" "}
+                      <span className="font-mono">{activeBlueprint.domain}</span>{" "}
+                      Agar &ldquo;Kebal&rdquo; AI Overview (Strategi 2026)
+                    </>
+                  )}
                 </h3>
               </div>
               {collapsedSections.s4 ? (
@@ -1015,7 +1072,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-2">
                     <p className="text-xs font-semibold text-slate-900">
-                      Sematkan &ldquo;Bukti Lokal&rdquo; yang Tidak Dimiliki AI
+                      {tr(
+                        'Sematkan "Bukti Lokal" yang Tidak Dimiliki AI',
+                        'Embed First-Hand "Local Proof" AI Cannot Invent'
+                      )}
                     </p>
                     <ul className="space-y-1.5 text-xs sm:text-sm text-slate-700 list-disc pl-4 leading-relaxed">
                       {activeBlueprint.section4AntiAiWriting2026.localProofDetails.map(
@@ -1028,7 +1088,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
 
                   <div className="p-4 bg-slate-50 border border-slate-200 rounded-md space-y-2">
                     <p className="text-xs font-semibold text-slate-900">
-                      Widget / Konversi di Atas Lipatan (Above the Fold)
+                      {tr(
+                        "Widget / Konversi di Atas Lipatan (Above the Fold)",
+                        "Above-the-Fold Widgets & Conversion Blocks"
+                      )}
                     </p>
                     <ul className="space-y-2 text-xs sm:text-sm text-slate-700">
                       {activeBlueprint.section4AntiAiWriting2026.aboveTheFoldWidgets.map(
@@ -1062,7 +1125,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-xs font-semibold text-slate-900 inline-flex items-center gap-1.5">
                       <Quote className="w-3.5 h-3.5 text-slate-500" />
-                      Contoh Kalimat Pembuka (Insider / Practitioner POV)
+                      {tr(
+                        "Contoh Kalimat Pembuka (Insider / Practitioner POV)",
+                        "Sample Opening Hook (Insider / Practitioner POV)"
+                      )}
                     </p>
                     <button
                       type="button"
@@ -1103,7 +1169,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="flex items-center gap-2.5">
                 <DollarSign className="w-4 h-4 text-emerald-600 shrink-0" />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  5. Strategi Monetisasi Ganda (AdSense + Afiliasi + Produk Digital)
+                  {tr(
+                    "5. Strategi Monetisasi Ganda (AdSense + Afiliasi + Produk Digital)",
+                    "5. Dual Monetization Strategy (AdSense + Affiliates + Digital Products)"
+                  )}
                 </h3>
               </div>
               {collapsedSections.s5 ? (
@@ -1116,7 +1185,7 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-4">
                 <div className="space-y-2.5">
                   <p className="text-xs font-semibold text-slate-700">
-                    Program Afiliasi Spesifik
+                    {tr("Program Afiliasi Spesifik", "Targeted Affiliate Programs")}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {activeBlueprint.section5DualMonetization.affiliates.map(
@@ -1140,7 +1209,9 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                             {aff.whyRelevant}
                           </p>
                           <p className="text-xs text-slate-500 pt-1 border-t border-slate-200/70">
-                            <strong className="text-slate-700">Penempatan:</strong>{" "}
+                            <strong className="text-slate-700">
+                              {tr("Penempatan:", "Placement:")}
+                            </strong>{" "}
                             {aff.articlePlacement}
                           </p>
                         </div>
@@ -1154,7 +1225,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                   <div className="space-y-2.5">
                     <p className="text-xs font-semibold text-slate-700 inline-flex items-center gap-1.5">
                       <Package className="w-3.5 h-3.5 text-slate-500" />
-                      Ide Produk Digital Mandiri ($5–$19 / Rp 25.000–Rp 99.000)
+                      {tr(
+                        "Ide Produk Digital Mandiri ($5–$19 / Rp 25.000–Rp 99.000)",
+                        "Self-Contained Digital Products ($5–$19)"
+                      )}
                     </p>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {activeBlueprint.section5DualMonetization.digitalProducts.map(
@@ -1200,7 +1274,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="flex items-center gap-2.5">
                 <CheckSquare className="w-4 h-4 text-slate-600 shrink-0" />
                 <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                  6. Checklist Standar Kualitas &amp; Persiapan Lolos Google AdSense
+                  {tr(
+                    "6. Checklist Standar Kualitas & Persiapan Lolos Google AdSense",
+                    "6. Quality Standards & Google AdSense Approval Checklist"
+                  )}
                   <span className="ml-2 text-xs font-normal text-slate-500 tabular-nums">
                     ({checkedItemsForActive.length}/{totalChecklistCount})
                   </span>
@@ -1216,13 +1293,17 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
               <div className="px-5 pb-5 pt-3 border-t border-slate-100 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md space-y-1">
-                    <p className="font-semibold text-slate-900">Halaman Wajib AdSense</p>
+                    <p className="font-semibold text-slate-900">
+                      {tr("Halaman Wajib AdSense", "Mandatory AdSense Pages")}
+                    </p>
                     <p className="text-slate-600 leading-relaxed">
                       {activeBlueprint.section6AdSenseReadiness.mandatoryPagesNote}
                     </p>
                   </div>
                   <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md space-y-1">
-                    <p className="font-semibold text-slate-900">Target Tayang Awal</p>
+                    <p className="font-semibold text-slate-900">
+                      {tr("Target Tayang Awal", "Initial Publish Target")}
+                    </p>
                     <p className="text-slate-600 leading-relaxed">
                       {activeBlueprint.section6AdSenseReadiness.initialArticleTargetNote}
                     </p>

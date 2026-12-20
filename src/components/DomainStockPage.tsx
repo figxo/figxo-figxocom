@@ -28,6 +28,7 @@ import {
 import {
   classifyDomainEntry,
   INITIAL_DOMAIN_STOCK,
+  localizeDomainStockItem,
   parseDomainStockInput,
   type AiResilienceLevel,
   type DomainNicheCluster,
@@ -324,6 +325,8 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
   );
 
   const [showImportForm, setShowImportForm] = useState(false);
+  const [replaceExistingOnImport, setReplaceExistingOnImport] = useState(false);
+  const [quickSingleDomain, setQuickSingleDomain] = useState("");
   const [showGscModal, setShowGscModal] = useState(false);
   const [bulkInput, setBulkInput] = useState("");
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
@@ -388,42 +391,47 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     }
   }, [activeSubNav, onSubNavChange]);
 
+  const displayDomains = useMemo(
+    () => (isEn ? domains.map((d) => localizeDomainStockItem(d, true)) : domains),
+    [domains, isEn]
+  );
+
   const evaluationMap = useMemo(() => {
     const map = new Map<string, DomainProgressEvaluation>();
-    for (const item of domains) {
+    for (const item of displayDomains) {
       map.set(
         item.domain,
-        evaluateDomainProgress(item, trackerByDomain[item.domain])
+        evaluateDomainProgress(item, trackerByDomain[item.domain], isEn)
       );
     }
     return map;
-  }, [domains, trackerByDomain]);
+  }, [displayDomains, trackerByDomain, isEn]);
 
   const expiringSoonDomains = useMemo(() => {
-    return domains
+    return displayDomains
       .filter((d) => d.daysToExpiry <= 60)
       .sort((a, b) => a.daysToExpiry - b.daysToExpiry);
-  }, [domains]);
+  }, [displayDomains]);
 
   const stats = useMemo(() => {
-    const total = domains.length;
+    const total = displayDomains.length;
     const expiring60Count = expiringSoonDomains.length;
-    const highGrowthCount = domains.filter(
+    const highGrowthCount = displayDomains.filter(
       (d) => d.scores.adsenseRevenueGrowth >= 8 && d.status !== "risk-skip"
     ).length;
-    const highRiskCount = domains.filter(
+    const highRiskCount = displayDomains.filter(
       (d) =>
         d.risks.demonetization.level === "Tinggi" ||
         d.risks.deindex.level === "Tinggi" ||
         d.risks.legal.level === "Tinggi"
     ).length;
-    const aiHighCount = domains.filter(
+    const aiHighCount = displayDomains.filter(
       (d) => d.aiResilience.level === "Kebal / Tinggi"
     ).length;
-    const aiMediumCount = domains.filter(
+    const aiMediumCount = displayDomains.filter(
       (d) => d.aiResilience.level === "Sedang (Perlu Pivot)"
     ).length;
-    const aiLowCount = domains.filter(
+    const aiLowCount = displayDomains.filter(
       (d) => d.aiResilience.level === "Rentan / Tergerus AI"
     ).length;
     return {
@@ -435,11 +443,11 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
       aiMediumCount,
       aiLowCount,
     };
-  }, [domains, expiringSoonDomains.length]);
+  }, [displayDomains, expiringSoonDomains.length]);
 
   const filteredDomains = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = domains.filter((item) => {
+    const list = displayDomains.filter((item) => {
       if (extensionFilter !== "all" && item.extension !== extensionFilter) {
         return false;
       }
@@ -603,20 +611,81 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
 
   const handleResetStock = () => {
     setDomains(INITIAL_DOMAIN_STOCK);
+    setReplaceExistingOnImport(false);
     setImportFeedback(
       tr(
-        "Stok domain disinkronkan ulang ke 204 data CSV terbaru.",
-        "Domain stock re-synced to the default 204-domain CSV dataset."
+        "Data contoh (204 domain) berhasil dimuat ulang ke workspace Anda.",
+        "Example portfolio (204 domains) reloaded into your workspace."
       )
     );
-    setTimeout(() => setImportFeedback(null), 3000);
+    setTimeout(() => setImportFeedback(null), 3500);
+  };
+
+  const handleClearToOwnWorkspace = () => {
+    setDomains([]);
+    setExpandedDomainId(null);
+    setReplaceExistingOnImport(false);
+    setShowImportForm(false);
+    setImportFeedback(
+      tr(
+        "Daftar domain dikosongkan. Silakan masukkan domain milik Anda sendiri (tidak memakai stok contoh).",
+        "Domain list cleared. Enter your own domains below (example portfolio removed)."
+      )
+    );
+    setTimeout(() => setImportFeedback(null), 4000);
+  };
+
+  const handleQuickAddSingleDomain = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = quickSingleDomain.trim();
+    if (!cleaned) return;
+    const { items: parsedItems } = parseDomainStockInput(cleaned);
+    if (parsedItems.length === 0) {
+      setImportFeedback(
+        tr(
+          "Format domain tidak dikenali. Contoh: namadomain.com atau blog.my.id",
+          "Unrecognized domain format. Example: mydomain.com or blog.org"
+        )
+      );
+      setTimeout(() => setImportFeedback(null), 3500);
+      return;
+    }
+    setDomains((prev) => {
+      const existingMap = new Map(prev.map((d) => [d.domain, d]));
+      for (const incoming of parsedItems) {
+        if (!existingMap.has(incoming.domain)) {
+          existingMap.set(incoming.domain, incoming);
+        }
+      }
+      return Array.from(existingMap.values());
+    });
+    setQuickSingleDomain("");
+    setImportFeedback(
+      tr(
+        `${parsedItems[0].domain} ditambahkan ke workspace Anda. Gunakan tombol Cek Umur / RDAP untuk melengkapi data otomatis.`,
+        `${parsedItems[0].domain} added to your workspace. Use RDAP age check to fetch live metadata.`
+      )
+    );
+    setTimeout(() => setImportFeedback(null), 4000);
   };
 
   const handleImportDomains = (e: React.FormEvent) => {
     e.preventDefault();
     const { items: parsedItems, ignoredCount } = parseDomainStockInput(bulkInput);
 
-    const existingMap = new Map(domains.map((d) => [d.domain, d]));
+    if (parsedItems.length === 0) {
+      setImportFeedback(
+        tr(
+          "Tidak ditemukan nama domain valid pada teks yang ditempel.",
+          "No valid domain names found in the pasted text."
+        )
+      );
+      setTimeout(() => setImportFeedback(null), 3500);
+      return;
+    }
+
+    const baseList = replaceExistingOnImport ? [] : domains;
+    const existingMap = new Map(baseList.map((d) => [d.domain, d]));
     let addedCount = 0;
     let updatedCount = 0;
 
@@ -637,10 +706,11 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     setDomains(Array.from(existingMap.values()));
     setBulkInput("");
     setShowImportForm(false);
+    setReplaceExistingOnImport(false);
     setImportFeedback(
       tr(
-        `Impor selesai: ${addedCount} domain baru ditambahkan, ${updatedCount} data domain diperbarui (${ignoredCount} baris bukan domain diabaikan).`,
-        `Import finished: ${addedCount} new domain(s) added, ${updatedCount} updated (${ignoredCount} non-domain rows ignored).`
+        `Impor selesai: ${addedCount} domain baru ditambahkan, ${updatedCount} data domain diperbarui (${ignoredCount} baris bukan domain diabaikan).${replaceExistingOnImport ? " Data sebelumnya telah diganti." : ""}`,
+        `Import finished: ${addedCount} new domain(s) added, ${updatedCount} updated (${ignoredCount} non-domain rows ignored).${replaceExistingOnImport ? " Previous list replaced." : ""}`
       )
     );
     setTimeout(() => setImportFeedback(null), 4500);
@@ -715,7 +785,10 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
             setLiveCheckError({
               message:
                 payload.error ||
-                `Gagal mengambil data RDAP untuk ${trimmed}.`,
+                tr(
+                  `Gagal mengambil data RDAP untuk ${trimmed}.`,
+                  `Failed to fetch RDAP data for ${trimmed}.`
+                ),
               dnsrobotUrl:
                 payload.dnsrobotUrl || buildDnsRobotUrl(trimmed),
             });
@@ -741,7 +814,10 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
       } catch {
         if (!silentBanner) {
           setLiveCheckError({
-            message: `Tidak dapat terhubung ke endpoint RDAP saat memeriksa ${trimmed}. Gunakan tautan DNSRobot untuk cek manual.`,
+            message: tr(
+              `Tidak dapat terhubung ke endpoint RDAP saat memeriksa ${trimmed}. Gunakan tautan DNSRobot untuk cek manual.`,
+              `Unable to reach RDAP endpoint while checking ${trimmed}. Use the DNSRobot link for a manual lookup.`
+            ),
             dnsrobotUrl: buildDnsRobotUrl(trimmed),
           });
         }
@@ -750,7 +826,7 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
         setCheckingDomain(null);
       }
     },
-    [applyLiveRdapToStock, domains]
+    [applyLiveRdapToStock, domains, tr]
   );
 
   const handleBatchSyncTopVisible = async () => {
@@ -904,22 +980,22 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
         `"${d.registrar}"`,
         `"${d.firstArchived}"`,
         `"${d.archivedBeforeRegistration}"`,
-        `"${d.niche}"`,
-        `"${STATUS_META[d.status].label}"`,
+        `"${isEn ? NICHE_EN_MAP[d.niche] || d.niche : d.niche}"`,
+        `"${isEn ? STATUS_EN_MAP[d.status] || STATUS_META[d.status].label : STATUS_META[d.status].label}"`,
         d.scores.buildSpeed,
         d.scores.buildEase,
         d.scores.adsenseApproval,
         d.scores.adsenseRevenueGrowth,
-        `"${d.risks.demonetization.level}"`,
-        `"${d.risks.deindex.level}"`,
-        `"${d.risks.legal.level}"`,
-        `"${d.aiResilience.level}"`,
+        `"${isEn ? RISK_EN_MAP[d.risks.demonetization.level] : d.risks.demonetization.level}"`,
+        `"${isEn ? RISK_EN_MAP[d.risks.deindex.level] : d.risks.deindex.level}"`,
+        `"${isEn ? RISK_EN_MAP[d.risks.legal.level] : d.risks.legal.level}"`,
+        `"${isEn ? AI_RESILIENCE_EN_MAP[d.aiResilience.level] : d.aiResilience.level}"`,
         d.aiResilience.score,
         `"${d.aiResilience.headlineAlert.replace(/"/g, '""')}"`,
         ev?.effectiveLevel ?? 0,
-        `"${ev?.serpStatus ?? "Belum Dicek SERP"}"`,
+        `"${isEn ? SERP_STATUS_EN_MAP[ev?.serpStatus ?? "Belum Dicek SERP"] || ev?.serpStatus || "SERP Not Checked" : ev?.serpStatus ?? "Belum Dicek SERP"}"`,
         ev?.urgencyScore ?? 0,
-        `"${ev?.renewalVerdict ?? "Garap Bertahap"}"`,
+        `"${isEn ? VERDICT_EN_MAP[ev?.renewalVerdict ?? "Garap Bertahap"] || ev?.renewalVerdict || "Phased Build" : ev?.renewalVerdict ?? "Garap Bertahap"}"`,
       ].join(",");
     });
 
@@ -928,7 +1004,9 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "stock-domain-lengkap-writing-tool.csv";
+    link.download = isEn
+      ? "domain-inventory-writing-tool.csv"
+      : "stock-domain-lengkap-writing-tool.csv";
     link.click();
     URL.revokeObjectURL(url);
   };
@@ -937,7 +1015,7 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     const urgentList = expiringSoonDomains
       .map(
         (d) =>
-          `- ${d.domain} (Expired: ${d.expires}, ${d.daysToExpiry}d left, Age ${d.ageDays}d, AI Resilience: ${d.aiResilience.level} ${d.aiResilience.score}/10, AdSense Approval/Growth: ${d.scores.adsenseApproval}/${d.scores.adsenseRevenueGrowth})`
+          `- ${d.domain} (Expired: ${d.expires}, ${d.daysToExpiry}d left, Age ${d.ageDays}d, AI Resilience: ${isEn ? AI_RESILIENCE_EN_MAP[d.aiResilience.level] : d.aiResilience.level} ${d.aiResilience.score}/10, AdSense Approval/Growth: ${d.scores.adsenseApproval}/${d.scores.adsenseRevenueGrowth})`
       )
       .join("\n");
 
@@ -945,7 +1023,7 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
       .slice(0, 15)
       .map(
         (d) =>
-          `- ${d.domain} | Exp: ${d.expires} (${d.daysToExpiry}d) | Age: ${d.ageDays}d | AI Resilience: ${d.aiResilience.score}/10 (${d.aiResilience.level}) | Speed:${d.scores.buildSpeed} Ease:${d.scores.buildEase} Approval:${d.scores.adsenseApproval} Growth:${d.scores.adsenseRevenueGrowth} | Risks(Demo:${d.risks.demonetization.level}, Deindex:${d.risks.deindex.level}, Legal:${d.risks.legal.level})`
+          `- ${d.domain} | Exp: ${d.expires} (${d.daysToExpiry}d) | Age: ${d.ageDays}d | AI Resilience: ${d.aiResilience.score}/10 (${isEn ? AI_RESILIENCE_EN_MAP[d.aiResilience.level] : d.aiResilience.level}) | Speed:${d.scores.buildSpeed} Ease:${d.scores.buildEase} Approval:${d.scores.adsenseApproval} Growth:${d.scores.adsenseRevenueGrowth} | Risks(Demo:${isEn ? RISK_EN_MAP[d.risks.demonetization.level] : d.risks.demonetization.level}, Deindex:${isEn ? RISK_EN_MAP[d.risks.deindex.level] : d.risks.deindex.level}, Legal:${isEn ? RISK_EN_MAP[d.risks.legal.level] : d.risks.legal.level})`
       )
       .join("\n");
 
@@ -998,6 +1076,76 @@ TUGAS ANDA:
 
   return (
     <div className="w-full space-y-7">
+      {/* Public / Own Domain Workspace Switcher */}
+      <section className="bg-white border border-slate-200 rounded-lg px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-slate-900">
+              {tr("Sumber Data Domain:", "Domain Data Source:")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded tabular-nums">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  domains.length === 0
+                    ? "bg-slate-400"
+                    : domains.length === INITIAL_DOMAIN_STOCK.length
+                    ? "bg-amber-500"
+                    : "bg-emerald-500"
+                }`}
+                aria-hidden="true"
+              />
+              {domains.length === 0
+                ? tr("Workspace Kosong (Siap Input Domain Sendiri)", "Empty Workspace (Ready for Your Domains)")
+                : domains.length === INITIAL_DOMAIN_STOCK.length
+                ? tr(`Portofolio Contoh (${domains.length} domain)`, `Example Portfolio (${domains.length} domains)`)
+                : tr(`Daftar Domain Anda (${domains.length} domain)`, `Your Domain List (${domains.length} domains)`)}
+            </span>
+          </div>
+          <p className="text-xs text-slate-500 mt-1">
+            {tr(
+              "Pengguna publik dapat mengosongkan daftar contoh dan memasukkan nama domain milik sendiri (disimpan privat di browser Anda).",
+              "Public users can clear the sample portfolio and enter their own domains (stored privately in your browser)."
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              setReplaceExistingOnImport(domains.length > 0);
+              setShowImportForm(true);
+              const tableEl = document.getElementById("domain-section-toolbar");
+              tableEl?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="btn-cta-accent inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {tr("Input Domain Sendiri", "Use My Own Domains")}
+          </button>
+          {domains.length > 0 && (
+            <button
+              type="button"
+              onClick={handleClearToOwnWorkspace}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              {tr("Kosongkan Daftar", "Clear List")}
+            </button>
+          )}
+          {domains.length !== INITIAL_DOMAIN_STOCK.length && (
+            <button
+              type="button"
+              onClick={handleResetStock}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {tr("Muat Contoh (204)", "Load Examples (204)")}
+            </button>
+          )}
+        </div>
+      </section>
+
       {/* Urgent Expiry Alert Banner (<= 60 days / ~2 months) */}
       {expiringSoonDomains.length > 0 && (
         <section
@@ -1632,7 +1780,7 @@ TUGAS ANDA:
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                {tr("Reset CSV Awal", "Reset Default CSV")}
+                {tr("Muat Contoh (204)", "Load Examples (204)")}
               </button>
               <button
                 type="button"
@@ -1818,25 +1966,49 @@ TUGAS ANDA:
                 value={bulkInput}
                 onChange={(e) => setBulkInput(e.target.value)}
                 placeholder={
-                  "contoh.web.id,ok,2026-12-14,4,0,2027-12-14,362,PT Cloud Hosting Indonesia,1,,no"
+                  tr(
+                    "Satu domain per baris (mis. myblog.com) atau baris CSV lengkap:\ncontoh.com,ok,2026-12-14,4,0,2027-12-14,362,Registrar Anda,1,,no",
+                    "One domain per line (e.g. myblog.com) or full CSV rows:\nexample.com,ok,2026-12-14,4,0,2027-12-14,362,Your Registrar,1,,no"
+                  )
                 }
                 className="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600"
               />
             </div>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowImportForm(false)}
-                className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
-              >
-                {tr("Batal", "Cancel")}
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors"
-              >
-                {tr("Proses Impor", "Import Domains")}
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={replaceExistingOnImport}
+                  onChange={(e) => setReplaceExistingOnImport(e.target.checked)}
+                  className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                />
+                <span>
+                  {tr(
+                    "Ganti seluruh daftar yang ada (hapus stok contoh / lama)",
+                    "Replace entire existing list (remove example / old domains)"
+                  )}
+                </span>
+              </label>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowImportForm(false);
+                    setReplaceExistingOnImport(false);
+                  }}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900"
+                >
+                  {tr("Batal", "Cancel")}
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-md transition-colors"
+                >
+                  {replaceExistingOnImport
+                    ? tr("Ganti & Impor Domain", "Replace & Import")
+                    : tr("Proses Impor", "Import Domains")}
+                </button>
+              </div>
             </div>
           </form>
         )}
@@ -1952,7 +2124,59 @@ TUGAS ANDA:
         </div>
 
         {/* Table Content */}
-        {filteredDomains.length === 0 ? (
+        {domains.length === 0 ? (
+          <div className="p-8 sm:p-10 text-center space-y-4">
+            <Globe className="w-7 h-7 text-slate-400 mx-auto" />
+            <div className="max-w-lg mx-auto">
+              <p className="text-sm font-semibold text-slate-900">
+                {tr(
+                  "Workspace Domain Anda Masih Kosong",
+                  "Your Domain Workspace Is Empty"
+                )}
+              </p>
+              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                {tr(
+                  "Tambahkan satu nama domain cepat di bawah, tempel banyak domain sekaligus / CSV, atau muat data contoh jika hanya ingin mencoba fitur.",
+                  "Add a single domain below, paste multiple domains / CSV at once, or load the example dataset to explore."
+                )}
+              </p>
+            </div>
+            <form
+              onSubmit={handleQuickAddSingleDomain}
+              className="max-w-md mx-auto flex flex-col sm:flex-row gap-2"
+            >
+              <input
+                type="text"
+                value={quickSingleDomain}
+                onChange={(e) => setQuickSingleDomain(e.target.value)}
+                placeholder={tr("contoh: mynicheblog.com", "e.g., mynicheblog.com")}
+                className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+              />
+              <button
+                type="submit"
+                className="btn-cta-accent px-4 py-2 text-xs font-medium rounded-md whitespace-nowrap"
+              >
+                {tr("Tambah Domain", "Add Domain")}
+              </button>
+            </form>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setShowImportForm(true)}
+                className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-md"
+              >
+                {tr("Tempel Banyak Domain / CSV", "Paste Multiple Domains / CSV")}
+              </button>
+              <button
+                type="button"
+                onClick={handleResetStock}
+                className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 underline"
+              >
+                {tr("Atau muat data contoh (204 domain)", "Or load example dataset (204 domains)")}
+              </button>
+            </div>
+          </div>
+        ) : filteredDomains.length === 0 ? (
           <div className="p-10 text-center">
             <Globe className="w-6 h-6 text-slate-400 mx-auto mb-2" />
             <p className="text-sm font-medium text-slate-800">
@@ -1994,7 +2218,7 @@ TUGAS ANDA:
                   const trackerState = trackerByDomain[item.domain];
                   const evalRes =
                     evaluationMap.get(item.domain) ??
-                    evaluateDomainProgress(item, trackerState);
+                    evaluateDomainProgress(item, trackerState, isEn);
                   const fp = trackerState?.footprint ?? null;
                   const serp = trackerState?.serp;
                   const isAuditingThis = auditingFootprintDomain === item.domain;
@@ -2635,7 +2859,7 @@ TUGAS ANDA:
                                       onClick={() =>
                                         onGoToToolIdeas(
                                           item.domain,
-                                          `${item.niche} — ${item.suggestedConcept}`,
+                                          `${isEn ? NICHE_EN_MAP[item.niche] || item.niche : item.niche} — ${item.suggestedConcept}`,
                                           ""
                                         )
                                       }
@@ -2765,7 +2989,7 @@ TUGAS ANDA:
                                       onClick={() =>
                                         onOpenBlueprintForDomain(
                                           item.domain,
-                                          `${item.niche} — ${item.suggestedConcept}`
+                                          `${isEn ? NICHE_EN_MAP[item.niche] || item.niche : item.niche} — ${item.suggestedConcept}`
                                         )
                                       }
                                       className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors btn-cta-accent"

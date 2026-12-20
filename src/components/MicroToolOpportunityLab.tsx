@@ -274,6 +274,7 @@ export const MicroToolOpportunityLab: React.FC<
           articleTitle: articleTitle.trim(),
           marketLanguage,
           goalFocus,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await response.json();

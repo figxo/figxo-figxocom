@@ -74,6 +74,7 @@ export const ContentBriefStudio: React.FC<ContentBriefStudioProps> = ({
           targetAudience: targetAudience.trim(),
           monetizationGoal: monetizationGoal.trim(),
           existingTitles: articles.map((a) => a.title),
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await response.json();

@@ -195,7 +195,7 @@ export const DailyInstructionsPage: React.FC<DailyInstructionsPageProps> = ({
     return domains
       .map((item) => {
         const state = trackerByDomain[item.domain];
-        const evalRes = evaluateDomainProgress(item, state);
+        const evalRes = evaluateDomainProgress(item, state, isEn);
         return { item, state, evalRes };
       })
       .sort((a, b) => {
@@ -209,7 +209,7 @@ export const DailyInstructionsPage: React.FC<DailyInstructionsPageProps> = ({
         }
         return b.evalRes.urgencyScore - a.evalRes.urgencyScore;
       });
-  }, [domains, focusedDomain, trackerByDomain]);
+  }, [domains, focusedDomain, trackerByDomain, isEn]);
 
   const portfolioSummary = useMemo(() => {
     const nearAdsense = evaluatedList.filter(

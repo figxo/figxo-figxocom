@@ -99,9 +99,32 @@ export const AiReplacementGuardLab: React.FC<AiReplacementGuardLabProps> = ({
   }, [initialTitle, initialNiche, initialLanguage]);
 
   const instantPrecheck = useMemo(
-    () => detectAiSummaryRiskHeuristic(title),
-    [title]
+    () => detectAiSummaryRiskHeuristic(title, isEn),
+    [title, isEn]
   );
+
+  const fmtAlertLevel = (val: string) => {
+    if (!isEn) return val;
+    if (val === "BAHAYA TINGGI") return "HIGH DANGER";
+    if (val === "PERINGATAN SEDANG") return "MEDIUM WARNING";
+    if (val === "AMAN") return "SAFE";
+    return val;
+  };
+
+  const fmtDecision = (val: string) => {
+    if (!isEn) return val;
+    if (val === "HENTIKAN / ROMBAK TOTAL") return "STOP / FULL PIVOT";
+    if (val === "LANJUT DENGAN SYARAT KETAT") return "PROCEED WITH STRICT CHANGES";
+    if (val === "LAYAK DILANJUTKAN") return "SAFE TO PROCEED";
+    return val;
+  };
+
+  const fmtStance = (val: string) => {
+    if (!isEn) return val;
+    if (val === "Mendukung Lanjut") return "Supports Proceeding";
+    if (val === "Alasan Hentikan") return "Reason to Stop";
+    return val;
+  };
 
   const handleToggleAsset = (assetValue: string) => {
     setUniqueAssets((prev) =>
@@ -134,6 +157,7 @@ export const AiReplacementGuardLab: React.FC<AiReplacementGuardLabProps> = ({
           targetKeyword: targetKeyword.trim(),
           niche: niche.trim(),
           language,
+          uiLanguage: isEn ? "en" : "id",
           draftContent: draftContent.trim(),
           uniqueAssets,
         }),
@@ -171,10 +195,10 @@ export const AiReplacementGuardLab: React.FC<AiReplacementGuardLabProps> = ({
             <XCircle className="w-5 h-5 text-red-700 shrink-0 mt-0.5" />
             <div>
               <span className="text-xs font-semibold text-red-800">
-                {tr("PERINGATAN OTOMATIS:", "AUTO ALERT:")} {res.alertLevel}
+                {tr("PERINGATAN OTOMATIS:", "AUTO ALERT:")} {fmtAlertLevel(res.alertLevel)}
               </span>
               <h3 className="text-base font-semibold text-slate-900 mt-0.5">
-                {tr("Keputusan:", "Verdict:")} {res.decision}
+                {tr("Keputusan:", "Verdict:")} {fmtDecision(res.decision)}
               </h3>
             </div>
           </div>
@@ -197,10 +221,10 @@ export const AiReplacementGuardLab: React.FC<AiReplacementGuardLabProps> = ({
             <AlertTriangle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
             <div>
               <span className="text-xs font-semibold text-amber-800">
-                {tr("PERINGATAN OTOMATIS:", "AUTO ALERT:")} {res.alertLevel}
+                {tr("PERINGATAN OTOMATIS:", "AUTO ALERT:")} {fmtAlertLevel(res.alertLevel)}
               </span>
               <h3 className="text-base font-semibold text-slate-900 mt-0.5">
-                {tr("Keputusan:", "Verdict:")} {res.decision}
+                {tr("Keputusan:", "Verdict:")} {fmtDecision(res.decision)}
               </h3>
             </div>
           </div>
@@ -222,10 +246,10 @@ export const AiReplacementGuardLab: React.FC<AiReplacementGuardLabProps> = ({
           <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
           <div>
             <span className="text-xs font-semibold text-emerald-800">
-              {tr("STATUS OTOMATIS:", "AUTO STATUS:")} {res.alertLevel}
+              {tr("STATUS OTOMATIS:", "AUTO STATUS:")} {fmtAlertLevel(res.alertLevel)}
             </span>
             <h3 className="text-base font-semibold text-slate-900 mt-0.5">
-              {tr("Keputusan:", "Verdict:")} {res.decision}
+              {tr("Keputusan:", "Verdict:")} {fmtDecision(res.decision)}
             </h3>
           </div>
         </div>
@@ -256,7 +280,7 @@ export const AiReplacementGuardLab: React.FC<AiReplacementGuardLabProps> = ({
         )
       : tr(
           `\nDETEKSI POLA JUDUL SEMENTARA: Risiko ${instantPrecheck.level} (${instantPrecheck.reason})`,
-          `\nQUICK TITLE PATTERN CHECK: ${instantPrecheck.level} Risk (${instantPrecheck.reason})`
+          `\nQUICK TITLE PATTERN CHECK: ${instantPrecheck.label} Risk (${instantPrecheck.reason})`
         );
 
     return isEn
@@ -546,7 +570,7 @@ TUGAS ANDA:
                                 : "text-red-700 font-medium"
                             }
                           >
-                            {reason.stance}
+                            {fmtStance(reason.stance)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-1">

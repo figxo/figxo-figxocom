@@ -9,10 +9,18 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import type { ArticleStatus, BlogArticle, SurvivalConfig } from "../types/blogger";
-import { NICHE_RPM_PRESETS } from "../data/presets";
+import { localizeStarterArticle, NICHE_RPM_PRESETS } from "../data/presets";
 import { detectAiSummaryRiskHeuristic } from "../utils/aiRiskHeuristic";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
 import { AiPromptBridgeBox } from "./AiPromptBridgeBox";
+import {
+  displayInputToIdr,
+  formatLocaleNumber,
+  formatMoney,
+  formatRpm,
+  idrToDisplayInput,
+  idrToUsd,
+} from "../utils/currency";
 
 interface SurvivalDashboardProps {
   articles: BlogArticle[];
@@ -24,18 +32,6 @@ interface SurvivalDashboardProps {
   onOpenRescue: (article: BlogArticle) => void;
   onCheckAiRisk: (article: BlogArticle) => void;
   onGoToBrief: (topic: string, niche: string) => void;
-}
-
-function formatIdr(value: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: 0,
-  }).format(Math.round(value));
-}
-
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("id-ID").format(Math.round(value));
 }
 
 export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
@@ -56,10 +52,19 @@ export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
 
   const [newTitle, setNewTitle] = useState("");
   const [newUrl, setNewUrl] = useState("");
-  const [newNiche, setNewNiche] = useState("Teknologi & AI");
-  const [newLanguage, setNewLanguage] = useState<"id" | "en">("id");
+  const [newNiche, setNewNiche] = useState(() =>
+    tr("Teknologi & AI", "Tech & AI")
+  );
+  const [newLanguage, setNewLanguage] = useState<"id" | "en">(
+    isEn ? "en" : "id"
+  );
   const [newViews, setNewViews] = useState("10");
   const [newRpm, setNewRpm] = useState("15000");
+
+  const displayArticles = useMemo(
+    () => articles.map((a) => localizeStarterArticle(a, isEn)),
+    [articles, isEn]
+  );
 
   const statusMetaMap: Record<ArticleStatus, { text: string; className: string }> = {
     zombie: {
@@ -133,7 +138,7 @@ export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
   }, [config, portfolioStats.estMonthlyRevenueIdr]);
 
   const filteredArticles = useMemo(() => {
-    return articles.filter((item) => {
+    return displayArticles.filter((item) => {
       const matchesStatus =
         statusFilter === "all" || item.status === statusFilter;
       const q = searchQuery.trim().toLowerCase();
@@ -144,7 +149,7 @@ export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
         item.url.toLowerCase().includes(q);
       return matchesStatus && matchesSearch;
     });
-  }, [articles, searchQuery, statusFilter]);
+  }, [displayArticles, searchQuery, statusFilter]);
 
   const handlePresetChange = (presetId: string) => {
     const found = NICHE_RPM_PRESETS.find((p) => p.id === presetId);
@@ -189,20 +194,26 @@ export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
       "Niche",
       isEn ? "Language" : "Bahasa",
       isEn ? "Monthly_Views" : "Pembaca_Per_Bulan",
-      "RPM_IDR",
-      isEn ? "Estimated_Revenue_IDR" : "Estimasi_Pendapatan_IDR",
+      isEn ? "RPM_USD" : "RPM_IDR",
+      isEn ? "Estimated_Revenue_USD" : "Estimasi_Pendapatan_IDR",
       "Status",
     ].join(",");
-    const rows = articles.map((a) => {
-      const rev = Math.round((a.monthlyViews / 1000) * a.currentRpmIdr);
+    const rows = displayArticles.map((a) => {
+      const revIdr = (a.monthlyViews / 1000) * a.currentRpmIdr;
+      const rpmVal = isEn
+        ? idrToUsd(a.currentRpmIdr, config.usdToIdr).toFixed(2)
+        : Math.round(a.currentRpmIdr);
+      const revVal = isEn
+        ? idrToUsd(revIdr, config.usdToIdr).toFixed(2)
+        : Math.round(revIdr);
       return [
         `"${a.title.replace(/"/g, '""')}"`,
         `"${a.url}"`,
         `"${a.niche}"`,
         a.language,
         a.monthlyViews,
-        a.currentRpmIdr,
-        rev,
+        rpmVal,
+        revVal,
         a.status,
       ].join(",");
     });
@@ -219,12 +230,16 @@ export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
   };
 
   const buildAiPrompt = useCallback(() => {
-    const zombieTitles = articles
+    const fmtMoney = (v: number) => formatMoney(v, isEn, config.usdToIdr);
+    const fmtRpm = (v: number) => formatRpm(v, isEn, config.usdToIdr);
+    const fmtNum = (v: number) => formatLocaleNumber(v, isEn);
+
+    const zombieTitles = displayArticles
       .filter((a) => a.monthlyViews < 50)
       .slice(0, 6)
       .map(
         (a) =>
-          `- "${a.title}" (${a.niche}, ${a.monthlyViews} PV/${isEn ? "mo" : "bln"}, RPM ${formatIdr(a.currentRpmIdr)})`
+          `- "${a.title}" (${a.niche}, ${a.monthlyViews} PV/${isEn ? "mo" : "bln"}, RPM ${fmtRpm(a.currentRpmIdr)})`
       )
       .join("\n");
 
@@ -232,40 +247,40 @@ export const SurvivalDashboard: React.FC<SurvivalDashboardProps> = ({
       return `Act as an SEO Traffic Consultant, AdSense Analyst, and Multi-Niche Content Strategist.
 
 MY CURRENT BLOG PORTFOLIO DATA (CONTENT ADVISORS):
-- Target monthly net AdSense income: ${formatIdr(config.targetMonthlyIncomeIdr)}
-- Current average Page RPM: ${formatIdr(config.avgRpmIdr)} / 1,000 PV
-- Monthly pageviews mathematically required for target: ${formatNumber(survivalMath.requiredMonthlyViews)} PV/month
+- Target monthly net AdSense income: ${fmtMoney(config.targetMonthlyIncomeIdr)}
+- Current average Page RPM: ${fmtRpm(config.avgRpmIdr)} / 1,000 PV
+- Monthly pageviews mathematically required for target: ${fmtNum(survivalMath.requiredMonthlyViews)} PV/month
 - Total articles in portfolio: ${articles.length} articles (${portfolioStats.zombieCount} critical articles < 50 PV/month)
-- Current estimated portfolio revenue: ${formatIdr(portfolioStats.estMonthlyRevenueIdr)} (${survivalMath.coveragePercent}% of target)
-- Old low-view pattern (${config.avgViewsPerArticle} PV/article): would require ${formatNumber(survivalMath.articlesNeededAtCurrentViews)} articles (unrealistic)
+- Current estimated portfolio revenue: ${fmtMoney(portfolioStats.estMonthlyRevenueIdr)} (${survivalMath.coveragePercent}% of target)
+- Old low-view pattern (${config.avgViewsPerArticle} PV/article): would require ${fmtNum(survivalMath.articlesNeededAtCurrentViews)} articles (unrealistic)
 
 SAMPLE CRITICAL / LOW-TRAFFIC ARTICLES:
 ${zombieTitles || "- No critical articles logged yet."}
 
 YOUR TASKS:
-1. Build a practical 90-day recovery roadmap (Weeks 1-4, Month 2, Month 3) focused on ${config.activeArticlesCount} strong pillar assets aiming toward ${formatNumber(survivalMath.targetViewsPerArticleRealistic)} PV/article.
+1. Build a practical 90-day recovery roadmap (Weeks 1-4, Month 2, Month 3) focused on ${config.activeArticlesCount} strong pillar assets aiming toward ${fmtNum(survivalMath.targetViewsPerArticleRealistic)} PV/article.
 2. For each critical article listed above, recommend one concrete action: MERGE, REWRITE for anti-AI-summary value, or PRUNE (delete/noindex).
-3. Suggest 3 pivot ideas toward higher-RPM niches or bilingual/micro-tool formats to cut required monthly views down toward ${formatNumber(survivalMath.requiredViewsIfBilingual)} PV/month.`;
+3. Suggest 3 pivot ideas toward higher-RPM niches or bilingual/micro-tool formats to cut required monthly views down toward ${fmtNum(survivalMath.requiredViewsIfBilingual)} PV/month.`;
     }
 
     return `Bertindaklah sebagai Konsultan Traffic SEO, Analis AdSense, dan Strategist Konten Multi-Niche.
 
 KONDISI BLOG SAYA SAAT INI (CONTENT ADVISORS):
-- Target pendapatan bersih AdSense per bulan: ${formatIdr(config.targetMonthlyIncomeIdr)}
-- Rata-rata RPM halaman saat ini: ${formatIdr(config.avgRpmIdr)} / 1.000 PV
-- Kebutuhan tayangan matematis untuk mencapai target: ${formatNumber(survivalMath.requiredMonthlyViews)} PV/bulan
+- Target pendapatan bersih AdSense per bulan: ${fmtMoney(config.targetMonthlyIncomeIdr)}
+- Rata-rata RPM halaman saat ini: ${fmtRpm(config.avgRpmIdr)} / 1.000 PV
+- Kebutuhan tayangan matematis untuk mencapai target: ${fmtNum(survivalMath.requiredMonthlyViews)} PV/bulan
 - Total artikel di portofolio: ${articles.length} artikel (${portfolioStats.zombieCount} artikel kritis < 50 PV/bulan)
-- Estimasi pendapatan portofolio saat ini: ${formatIdr(portfolioStats.estMonthlyRevenueIdr)} (${survivalMath.coveragePercent}% dari target)
-- Beban pola lama (${config.avgViewsPerArticle} PV/artikel): butuh ${formatNumber(survivalMath.articlesNeededAtCurrentViews)} artikel (tidak realistis)
+- Estimasi pendapatan portofolio saat ini: ${fmtMoney(portfolioStats.estMonthlyRevenueIdr)} (${survivalMath.coveragePercent}% dari target)
+- Beban pola lama (${config.avgViewsPerArticle} PV/artikel): butuh ${fmtNum(survivalMath.articlesNeededAtCurrentViews)} artikel (tidak realistis)
 
 SAMPEL ARTIKEL KRITIS / SEPI PEMBACA:
 ${zombieTitles || "- Belum ada artikel kritis yang dicatat."}
 
 TUGAS ANDA:
-1. Susunkan roadmap penyelamatan 90 hari (Minggu 1-4, Bulan 2, Bulan 3) agar fokus pada ${config.activeArticlesCount} artikel pilar berpotensi naik menuju ${formatNumber(survivalMath.targetViewsPerArticleRealistic)} PV/artikel.
+1. Susunkan roadmap penyelamatan 90 hari (Minggu 1-4, Bulan 2, Bulan 3) agar fokus pada ${config.activeArticlesCount} artikel pilar berpotensi naik menuju ${fmtNum(survivalMath.targetViewsPerArticleRealistic)} PV/artikel.
 2. Untuk masing-masing artikel kritis di atas, berikan rekomendasi konkret: apakah harus di-MERGE (gabung), REWRITE anti-AI-summary, atau PRUNE (hapus/noindex).
-3. Berikan 3 ide pivot menuju topik/niche ber-RPM lebih tinggi atau versi bilingual agar kebutuhan traffic turun menuju ${formatNumber(survivalMath.requiredViewsIfBilingual)} PV/bulan.`;
-  }, [articles, config, isEn, portfolioStats, survivalMath]);
+3. Berikan 3 ide pivot menuju topik/niche ber-RPM lebih tinggi atau versi bilingual agar kebutuhan traffic turun menuju ${fmtNum(survivalMath.requiredViewsIfBilingual)} PV/bulan.`;
+  }, [articles.length, config, displayArticles, isEn, portfolioStats, survivalMath]);
 
   return (
     <div className="space-y-8 w-full">
@@ -276,11 +291,13 @@ TUGAS ANDA:
             {tr("Target Pendapatan / Bulan", "Monthly Income Target")}
           </p>
           <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 font-mono tabular-nums">
-            {formatIdr(config.targetMonthlyIncomeIdr)}
+            {formatMoney(config.targetMonthlyIncomeIdr, isEn, config.usdToIdr)}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
-            {tr("Butuh", "Needs")} {formatNumber(survivalMath.requiredMonthlyViews)}{" "}
-            {tr("tayangan/bln pada RPM", "views/mo at RPM")} {formatIdr(config.avgRpmIdr)}
+            {tr("Butuh", "Needs")}{" "}
+            {formatLocaleNumber(survivalMath.requiredMonthlyViews, isEn)}{" "}
+            {tr("tayangan/bln pada RPM", "views/mo at RPM")}{" "}
+            {formatRpm(config.avgRpmIdr, isEn, config.usdToIdr)}
           </p>
         </div>
 
@@ -289,12 +306,17 @@ TUGAS ANDA:
             {tr("Estimasi Pendapatan Portofolio", "Estimated Portfolio Revenue")}
           </p>
           <p className="mt-2 text-2xl font-semibold tracking-tight text-slate-900 font-mono tabular-nums">
-            {formatIdr(portfolioStats.estMonthlyRevenueIdr)}
+            {formatMoney(
+              portfolioStats.estMonthlyRevenueIdr,
+              isEn,
+              config.usdToIdr
+            )}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
             {tr("Tercapai", "Reached")} {survivalMath.coveragePercent}%{" "}
             {tr("dari target", "of target")} <span aria-hidden="true">·</span>{" "}
-            {formatNumber(portfolioStats.totalViews)} PV/{tr("bln", "mo")}
+            {formatLocaleNumber(portfolioStats.totalViews, isEn)} PV/
+            {tr("bln", "mo")}
           </p>
         </div>
 
@@ -303,7 +325,10 @@ TUGAS ANDA:
             {tr("Beban Artikel 10 Pembaca/Bln", "10-View/Mo Article Burden")}
           </p>
           <p className="mt-2 text-2xl font-semibold tracking-tight text-red-700 font-mono tabular-nums">
-            {formatNumber(survivalMath.articlesNeededAtCurrentViews)}{" "}
+            {formatLocaleNumber(
+              survivalMath.articlesNeededAtCurrentViews,
+              isEn
+            )}{" "}
             {tr("artikel", "articles")}
           </p>
           <p className="mt-1.5 text-xs text-slate-500 tabular-nums">
@@ -347,9 +372,11 @@ TUGAS ANDA:
                   )}
                 </p>
               </div>
-              <span className="text-xs text-slate-500 font-mono tabular-nums">
-                1 USD = {formatIdr(config.usdToIdr)}
-              </span>
+              {!isEn && (
+                <span className="text-xs text-slate-500 font-mono tabular-nums">
+                  1 USD = {formatMoney(config.usdToIdr, false)}
+                </span>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-5">
@@ -357,20 +384,26 @@ TUGAS ANDA:
                 <label className="block text-xs font-medium text-slate-700 mb-1.5">
                   {tr(
                     "Target Penghasilan Bersih / Bulan (Rp)",
-                    "Monthly Net Income Target (IDR)"
+                    "Monthly Net Income Target ($)"
                   )}
                 </label>
                 <input
                   type="number"
-                  min={500000}
-                  step={500000}
-                  value={config.targetMonthlyIncomeIdr}
+                  min={isEn ? 10 : 500000}
+                  step={isEn ? 10 : 500000}
+                  value={idrToDisplayInput(
+                    config.targetMonthlyIncomeIdr,
+                    isEn,
+                    config.usdToIdr,
+                    0
+                  )}
                   onChange={(e) =>
                     onUpdateConfig({
                       ...config,
-                      targetMonthlyIncomeIdr: Math.max(
-                        100000,
-                        Number(e.target.value) || 0
+                      targetMonthlyIncomeIdr: displayInputToIdr(
+                        Math.max(isEn ? 10 : 100000, Number(e.target.value) || 0),
+                        isEn,
+                        config.usdToIdr
                       ),
                     })
                   }
@@ -392,7 +425,8 @@ TUGAS ANDA:
                 >
                   {NICHE_RPM_PRESETS.map((preset) => (
                     <option key={preset.id} value={preset.id}>
-                      {preset.label} ({formatIdr(preset.avgRpmIdr)})
+                      {isEn && preset.labelEn ? preset.labelEn : preset.label} (
+                      {formatRpm(preset.avgRpmIdr, isEn, config.usdToIdr)})
                     </option>
                   ))}
                 </select>
@@ -402,18 +436,30 @@ TUGAS ANDA:
                 <label className="block text-xs font-medium text-slate-700 mb-1.5">
                   {tr(
                     "Rata-rata RPM Halaman Saat Ini (Rp / 1.000 PV)",
-                    "Current Average Page RPM (IDR / 1,000 PV)"
+                    "Current Average Page RPM ($ / 1,000 PV)"
                   )}
                 </label>
                 <input
                   type="number"
-                  min={1000}
-                  step={1000}
-                  value={config.avgRpmIdr}
+                  min={isEn ? 0.1 : 1000}
+                  step={isEn ? 0.1 : 1000}
+                  value={idrToDisplayInput(
+                    config.avgRpmIdr,
+                    isEn,
+                    config.usdToIdr,
+                    2
+                  )}
                   onChange={(e) =>
                     onUpdateConfig({
                       ...config,
-                      avgRpmIdr: Math.max(1000, Number(e.target.value) || 1000),
+                      avgRpmIdr: displayInputToIdr(
+                        Math.max(
+                          isEn ? 0.1 : 1000,
+                          Number(e.target.value) || (isEn ? 0.1 : 1000)
+                        ),
+                        isEn,
+                        config.usdToIdr
+                      ),
                     })
                   }
                   className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
@@ -512,14 +558,17 @@ TUGAS ANDA:
                     )}
                   </span>
                   <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
-                    {formatNumber(survivalMath.articlesNeededAtCurrentViews)}{" "}
+                    {formatLocaleNumber(
+                      survivalMath.articlesNeededAtCurrentViews,
+                      isEn
+                    )}{" "}
                     {tr("artikel", "articles")}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
                   {tr(
-                    `Artikel definisi umum mudah dirangkum AI Overview sehingga mustahil mengejar ${formatNumber(survivalMath.requiredMonthlyViews)} tayangan hanya dengan menulis lebih banyak.`,
-                    `Generic definition posts get absorbed by AI Overviews, making it unrealistic to hit ${formatNumber(survivalMath.requiredMonthlyViews)} monthly views via volume alone.`
+                    `Artikel definisi umum mudah dirangkum AI Overview sehingga mustahil mengejar ${formatLocaleNumber(survivalMath.requiredMonthlyViews, false)} tayangan hanya dengan menulis lebih banyak.`,
+                    `Generic definition posts get absorbed by AI Overviews, making it unrealistic to hit ${formatLocaleNumber(survivalMath.requiredMonthlyViews, true)} monthly views via volume alone.`
                   )}
                 </p>
               </div>
@@ -533,8 +582,11 @@ TUGAS ANDA:
                     )}
                   </span>
                   <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
-                    {formatNumber(survivalMath.targetViewsPerArticleRealistic)} PV/
-                    {tr("artikel", "article")}
+                    {formatLocaleNumber(
+                      survivalMath.targetViewsPerArticleRealistic,
+                      isEn
+                    )}{" "}
+                    PV/{tr("artikel", "article")}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
@@ -554,14 +606,17 @@ TUGAS ANDA:
                     )}
                   </span>
                   <span className="text-sm font-mono font-semibold tabular-nums text-slate-900">
-                    {formatNumber(survivalMath.articlesNeededIfBilingual)}{" "}
+                    {formatLocaleNumber(
+                      survivalMath.articlesNeededIfBilingual,
+                      isEn
+                    )}{" "}
                     {tr("artikel", "articles")}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 mt-1">
                   {tr(
-                    `Dengan RPM Global (~Rp 145.000/1.000 PV) dan kalkulator interaktif, target ${formatIdr(config.targetMonthlyIncomeIdr)} tercapai cukup dengan ${formatNumber(survivalMath.requiredViewsIfBilingual)} tayangan/bulan.`,
-                    `With Global RPM (~IDR 145,000/1,000 PV) and interactive calculators, hitting ${formatIdr(config.targetMonthlyIncomeIdr)} takes only ${formatNumber(survivalMath.requiredViewsIfBilingual)} monthly views.`
+                    `Dengan RPM Global (~Rp 145.000/1.000 PV) dan kalkulator interaktif, target ${formatMoney(config.targetMonthlyIncomeIdr, false, config.usdToIdr)} tercapai cukup dengan ${formatLocaleNumber(survivalMath.requiredViewsIfBilingual, false)} tayangan/bulan.`,
+                    `With Global RPM (~${formatRpm(145000, true, config.usdToIdr)}/1,000 PV) and interactive calculators, hitting ${formatMoney(config.targetMonthlyIncomeIdr, true, config.usdToIdr)} takes only ${formatLocaleNumber(survivalMath.requiredViewsIfBilingual, true)} monthly views.`
                   )}
                 </p>
               </div>
@@ -799,7 +854,7 @@ TUGAS ANDA:
                   const statusMeta = statusMetaMap[article.status];
                   const monthlyRev =
                     (article.monthlyViews / 1000) * article.currentRpmIdr;
-                  const aiRisk = detectAiSummaryRiskHeuristic(article.title);
+                  const aiRisk = detectAiSummaryRiskHeuristic(article.title, isEn);
                   return (
                     <tr
                       key={article.id}
@@ -812,7 +867,11 @@ TUGAS ANDA:
                         <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 truncate">
                           <span>{article.niche}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{article.language === "en" ? "Global EN" : "Indonesia"}</span>
+                          <span>
+                            {article.language === "en"
+                              ? "Global EN"
+                              : tr("Indonesia", "Indonesian")}
+                          </span>
                           {aiRisk.level === "Tinggi" && (
                             <>
                               <span aria-hidden="true">·</span>
@@ -840,13 +899,13 @@ TUGAS ANDA:
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-800 whitespace-nowrap">
-                        {formatNumber(article.monthlyViews)}
+                        {formatLocaleNumber(article.monthlyViews, isEn)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-600 whitespace-nowrap">
-                        {formatIdr(article.currentRpmIdr)}
+                        {formatRpm(article.currentRpmIdr, isEn, config.usdToIdr)}
                       </td>
                       <td className="py-3 px-4 text-right font-mono tabular-nums text-slate-900 font-medium whitespace-nowrap">
-                        {formatIdr(monthlyRev)}
+                        {formatMoney(monthlyRev, isEn, config.usdToIdr)}
                       </td>
                       <td className="py-3 px-5 text-right whitespace-nowrap">
                         <div className="inline-flex items-center gap-1.5">

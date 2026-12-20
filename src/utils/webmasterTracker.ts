@@ -25,7 +25,7 @@ export function loadStoredDomainStock(): DomainStockItem[] {
     const rawV2 = localStorage.getItem(STORAGE_DOMAIN_STOCK_KEY_V2);
     if (rawV2) {
       const parsed = JSON.parse(rawV2) as DomainStockItem[];
-      if (Array.isArray(parsed) && parsed.length > 0) {
+      if (Array.isArray(parsed)) {
         return parsed.map((d) => {
           const aiResilience =
             d.aiResilience ??
@@ -393,8 +393,10 @@ export function computeAutoCheckpointLevel(
 
 export function evaluateDomainProgress(
   item: DomainStockItem,
-  state?: DomainWebmasterState
+  state?: DomainWebmasterState,
+  isEn = false
 ): DomainProgressEvaluation {
+  const tr = (idText: string, enText: string) => (isEn ? enText : idText);
   const footprint = state?.footprint ?? null;
   const serp = state?.serp ?? EMPTY_SERP_INPUT;
   const {
@@ -434,8 +436,10 @@ export function evaluateDomainProgress(
 
   // Renewal / Strategic Verdict
   let renewalVerdict: RenewalVerdict = "Garap Bertahap";
-  let renewalReason =
-    "Domain dalam kondisi stabil; lanjutkan pembangunan bertahap sesuai prioritas niche.";
+  let renewalReason = tr(
+    "Domain dalam kondisi stabil; lanjutkan pembangunan bertahap sesuai prioritas niche.",
+    "Domain is in stable shape; continue phased rollout according to niche priority."
+  );
 
   const isExpiring60 = item.daysToExpiry <= 60;
   const isLowValue =
@@ -446,7 +450,10 @@ export function evaluateDomainProgress(
 
   if (isExpiring60 && effectiveLevel === 0 && isLowValue) {
     renewalVerdict = "Jangan Perpanjang";
-    renewalReason = `Sisa masa aktif ${item.daysToExpiry} hari, masih Level 0 (Parkir/Kosong), dan skor AdSense/keamanan rendah (${item.scores.adsenseRevenueGrowth}/10). Lebih hemat membiarkan hangus daripada memperpanjang.`;
+    renewalReason = tr(
+      `Sisa masa aktif ${item.daysToExpiry} hari, masih Level 0 (Parkir/Kosong), dan skor AdSense/keamanan rendah (${item.scores.adsenseRevenueGrowth}/10). Lebih hemat membiarkan hangus daripada memperpanjang.`,
+      `${item.daysToExpiry} days left, still at Level 0 (Parked/Empty), and low AdSense/safety score (${item.scores.adsenseRevenueGrowth}/10). Cheaper to let expire than renew.`
+    );
   } else if (
     isExpiring60 &&
     (effectiveLevel >= 2 ||
@@ -454,20 +461,31 @@ export function evaluateDomainProgress(
       item.aiResilience.score >= 7)
   ) {
     renewalVerdict = "Prioritas Garap / Perpanjang";
-    renewalReason = `Kedaluwarsa ${item.daysToExpiry} hari lagi, namun punya skor potensi AdSense ${item.scores.adsenseRevenueGrowth}/10 & daya tahan AI ${item.aiResilience.score}/10. Segera amankan perpanjangan dan dorong monetisasi.`;
+    renewalReason = tr(
+      `Kedaluwarsa ${item.daysToExpiry} hari lagi, namun punya skor potensi AdSense ${item.scores.adsenseRevenueGrowth}/10 & daya tahan AI ${item.aiResilience.score}/10. Segera amankan perpanjangan dan dorong monetisasi.`,
+      `Expires in ${item.daysToExpiry} days, with strong AdSense potential (${item.scores.adsenseRevenueGrowth}/10) & AI resilience (${item.aiResilience.score}/10). Renew promptly and push monetization.`
+    );
   } else if (item.status === "risk-skip") {
     renewalVerdict = "Evaluasi / Abaikan";
-    renewalReason =
-      "Domain ditandai Waspada/Skip (risiko merek dagang, instansi, atau kebijakan AdSense).";
+    renewalReason = tr(
+      "Domain ditandai Waspada/Skip (risiko merek dagang, instansi, atau kebijakan AdSense).",
+      "Domain flagged Risk / Skip (trademark, government impersonation, or AdSense policy risk)."
+    );
   } else if (
     (effectiveLevel === 2 || effectiveLevel === 3) &&
     item.scores.adsenseApproval >= 6
   ) {
     renewalVerdict = "Prioritas Garap / Perpanjang";
-    renewalReason = `Sudah berada di Level ${effectiveLevel} (dekat monetisasi AdSense) dengan skor lolos ${item.scores.adsenseApproval}/10.`;
+    renewalReason = tr(
+      `Sudah berada di Level ${effectiveLevel} (dekat monetisasi AdSense) dengan skor lolos ${item.scores.adsenseApproval}/10.`,
+      `Already at Level ${effectiveLevel} (close to AdSense monetization) with approval score ${item.scores.adsenseApproval}/10.`
+    );
   } else if (item.status === "priority" && item.aiResilience.score >= 7) {
     renewalVerdict = "Prioritas Garap / Perpanjang";
-    renewalReason = `Aset prioritas bernilai tinggi (Ketahanan AI ${item.aiResilience.score}/10, Tumbuh AdSense ${item.scores.adsenseRevenueGrowth}/10).`;
+    renewalReason = tr(
+      `Aset prioritas bernilai tinggi (Ketahanan AI ${item.aiResilience.score}/10, Tumbuh AdSense ${item.scores.adsenseRevenueGrowth}/10).`,
+      `High-value priority asset (AI Resilience ${item.aiResilience.score}/10, AdSense Revenue ${item.scores.adsenseRevenueGrowth}/10).`
+    );
   }
 
   // Urgency Score (0-100)
@@ -534,129 +552,270 @@ export function evaluateDomainProgress(
   if (renewalVerdict === "Jangan Perpanjang") {
     recommendedMinutes = 10;
     dailyTaskCategory = "Keputusan Renewal";
-    dailyTaskTitle = `Evaluasi Akhir: Jangan Perpanjang ${item.domain}`;
+    dailyTaskTitle = tr(
+      `Evaluasi Akhir: Jangan Perpanjang ${item.domain}`,
+      `Final Review: Do Not Renew ${item.domain}`
+    );
     technicalAndSerpReason = renewalReason;
-    actionChecklist = [
-      "Pastikan tidak ada backlink/aset berharga sebelum menonaktifkan auto-renew.",
-      "Alihkan anggaran perpanjangan ke domain Micro-Tool atau High-CPC Level 2–3.",
-      "Ubah status garapan menjadi 'Waspada / Skip' bila sudah final dilepas.",
-    ];
+    actionChecklist = isEn
+      ? [
+          "Confirm there are no valuable backlinks/assets before disabling auto-renew.",
+          "Reallocate renewal budget to Level 2–3 Micro-Tool or High-CPC domains.",
+          "Mark status as 'Risk / Skip' once finalized.",
+        ]
+      : [
+          "Pastikan tidak ada backlink/aset berharga sebelum menonaktifkan auto-renew.",
+          "Alihkan anggaran perpanjangan ke domain Micro-Tool atau High-CPC Level 2–3.",
+          "Ubah status garapan menjadi 'Waspada / Skip' bila sudah final dilepas.",
+        ];
   } else if (!footprint) {
     recommendedMinutes = 15;
     dailyTaskCategory = "Fondasi Teknis";
-    dailyTaskTitle = `Jalankan Cek Footprint & Validasi Awal ${item.domain}`;
-    technicalAndSerpReason = `Belum ada catatan audit teknis terbaru (${
-      isExpiring60 ? `sisa ${item.daysToExpiry} hari kedaluwarsa` : "status Stale > 14 hari"
-    }). Potensi AdSense ${item.scores.adsenseRevenueGrowth}/10 & ketahanan AI ${
-      item.aiResilience.score
-    }/10.`;
-    actionChecklist = [
-      "Klik 'Cek Footprint Live' untuk memeriksa DNS, SSL, halaman parkir, robots.txt & ads.txt.",
-      "Lakukan cek cepat Google (site:domain) lalu simpan jumlah URL terindeks.",
-      `Siapkan konsep inti: ${item.suggestedConcept}`,
-    ];
+    dailyTaskTitle = tr(
+      `Jalankan Cek Footprint & Validasi Awal ${item.domain}`,
+      `Run Footprint Check & Initial Audit for ${item.domain}`
+    );
+    technicalAndSerpReason = tr(
+      `Belum ada catatan audit teknis terbaru (${
+        isExpiring60 ? `sisa ${item.daysToExpiry} hari kedaluwarsa` : "status Stale > 14 hari"
+      }). Potensi AdSense ${item.scores.adsenseRevenueGrowth}/10 & ketahanan AI ${
+        item.aiResilience.score
+      }/10.`,
+      `No recent technical audit recorded (${
+        isExpiring60 ? `${item.daysToExpiry} days until expiry` : "Stale > 14 days"
+      }). AdSense potential ${item.scores.adsenseRevenueGrowth}/10 & AI resilience ${
+        item.aiResilience.score
+      }/10.`
+    );
+    actionChecklist = isEn
+      ? [
+          "Click 'Live Footprint Check' to inspect DNS, SSL, parking pages, robots.txt & ads.txt.",
+          "Run a quick Google check (site:domain) and save indexed URL count.",
+          `Prepare core concept: ${item.suggestedConcept}`,
+        ]
+      : [
+          "Klik 'Cek Footprint Live' untuk memeriksa DNS, SSL, halaman parkir, robots.txt & ads.txt.",
+          "Lakukan cek cepat Google (site:domain) lalu simpan jumlah URL terindeks.",
+          `Siapkan konsep inti: ${item.suggestedConcept}`,
+        ];
   } else if (effectiveLevel === 0) {
     recommendedMinutes = 45;
     dailyTaskCategory = "Fondasi Teknis";
-    dailyTaskTitle = `Aktifkan Hosting, SSL & Deploy Tool/Artikel Pembuka`;
-    technicalAndSerpReason = `${
-      footprint.parkedReason || "Domain masih berada di Level 0 (Parkir/Offline)."
-    } Potensi pertumbuhan AdSense ${item.scores.adsenseRevenueGrowth}/10.`;
-    actionChecklist = [
-      "Arahkan DNS ke hosting aktif dan pastikan sertifikat SSL (HTTPS 200 OK) valid.",
-      "Pasang halaman utama + micro-tool/artikel pilar agar lepas dari status parkir.",
-      "Tambahkan robots.txt & sitemap.xml lalu jalankan ulang Cek Footprint Live.",
-    ];
+    dailyTaskTitle = tr(
+      `Aktifkan Hosting, SSL & Deploy Tool/Artikel Pembuka`,
+      `Activate Hosting, SSL & Launch Starter Tool/Article`
+    );
+    technicalAndSerpReason = tr(
+      `${
+        footprint.parkedReason || "Domain masih berada di Level 0 (Parkir/Offline)."
+      } Potensi pertumbuhan AdSense ${item.scores.adsenseRevenueGrowth}/10.`,
+      `${
+        footprint.parkedReason || "Domain is still at Level 0 (Parked/Offline)."
+      } AdSense revenue growth score: ${item.scores.adsenseRevenueGrowth}/10.`
+    );
+    actionChecklist = isEn
+      ? [
+          "Point DNS to active hosting and verify valid SSL (HTTPS 200 OK).",
+          "Publish homepage + micro-tool or pillar guide to exit parked status.",
+          "Add robots.txt & sitemap.xml, then rerun Live Footprint Check.",
+        ]
+      : [
+          "Arahkan DNS ke hosting aktif dan pastikan sertifikat SSL (HTTPS 200 OK) valid.",
+          "Pasang halaman utama + micro-tool/artikel pilar agar lepas dari status parkir.",
+          "Tambahkan robots.txt & sitemap.xml lalu jalankan ulang Cek Footprint Live.",
+        ];
   } else if (serpStatus === "Terkendala Indeks (Bottleneck)") {
     recommendedMinutes = 35;
     dailyTaskCategory = "Perbaikan Indeks SERP";
-    dailyTaskTitle = `Atasi Bottleneck Indeksasi (${
-      footprint.robotsTxt.blocksAll
-        ? "robots.txt memblokir"
-        : `${serp.indexedUrlsCount ?? 0} terindeks`
-    })`;
-    technicalAndSerpReason = `Status SERP mendeteksi hambatan indeksasi (${
-      indexRatio !== null
-        ? `rasio ${Math.round(indexRatio * 100)}% dari ${footprint.sitemapXml.estimatedUrls} URL sitemap`
-        : "0 URL terindeks pada site:"
-    }).`;
-    actionChecklist = [
-      footprint.robotsTxt.blocksAll
-        ? "Segera hapus 'Disallow: /' di robots.txt agar Googlebot dapat merayapi situs."
-        : "Periksa Google Search Console (Crawled - currently not indexed) dan perkuat konten unik.",
-      "Submit ulang sitemap.xml dan hubungkan internal link dari halaman beranda ke URL terdalam.",
-      "Uji ulang query site:domain dalam 3–5 hari dan perbarui form hasil SERP.",
-    ];
+    dailyTaskTitle = tr(
+      `Atasi Bottleneck Indeksasi (${
+        footprint.robotsTxt.blocksAll
+          ? "robots.txt memblokir"
+          : `${serp.indexedUrlsCount ?? 0} terindeks`
+      })`,
+      `Resolve Indexing Bottleneck (${
+        footprint.robotsTxt.blocksAll
+          ? "robots.txt blocking"
+          : `${serp.indexedUrlsCount ?? 0} indexed`
+      })`
+    );
+    technicalAndSerpReason = tr(
+      `Status SERP mendeteksi hambatan indeksasi (${
+        indexRatio !== null
+          ? `rasio ${Math.round(indexRatio * 100)}% dari ${footprint.sitemapXml.estimatedUrls} URL sitemap`
+          : "0 URL terindeks pada site:"
+      }).`,
+      `SERP status indicates an indexing bottleneck (${
+        indexRatio !== null
+          ? `${Math.round(indexRatio * 100)}% ratio of ${footprint.sitemapXml.estimatedUrls} sitemap URLs`
+          : "0 indexed URLs on site:"
+      }).`
+    );
+    actionChecklist = isEn
+      ? [
+          footprint.robotsTxt.blocksAll
+            ? "Remove 'Disallow: /' from robots.txt immediately so Googlebot can crawl."
+            : "Inspect Google Search Console ('Crawled - currently not indexed') and strengthen unique content.",
+          "Resubmit sitemap.xml and add internal links from homepage to deeper URLs.",
+          "Retest site:domain in 3–5 days and update the SERP health form.",
+        ]
+      : [
+          footprint.robotsTxt.blocksAll
+            ? "Segera hapus 'Disallow: /' di robots.txt agar Googlebot dapat merayapi situs."
+            : "Periksa Google Search Console (Crawled - currently not indexed) dan perkuat konten unik.",
+          "Submit ulang sitemap.xml dan hubungkan internal link dari halaman beranda ke URL terdalam.",
+          "Uji ulang query site:domain dalam 3–5 hari dan perbarui form hasil SERP.",
+        ];
   } else if (effectiveLevel === 1 || effectiveLevel === 2) {
     recommendedMinutes = 40;
     dailyTaskCategory = "Kejar Approval AdSense";
-    dailyTaskTitle = `Lengkapi ${
-      missingPages.length > 0 ? missingPages.join(", ") : "Konten & Sitemap"
-    } menuju Level 3`;
-    technicalAndSerpReason = `Domain sudah aktif (HTTP ${
-      footprint.httpStatus ?? "-"
-    }) namun masih kurang kelengkapan AdSense (${
-      missingPages.length > 0
-        ? `belum terdeteksi: ${missingPages.join(", ")}`
-        : "perlu memperbanyak URL terindeks"
-    }).`;
-    actionChecklist = [
-      missingPages.length > 0
-        ? `Buat dan tautkan di footer halaman wajib: ${missingPages.join(", ")}.`
-        : "Verifikasi sitemap.xml berisi minimal 10–15 halaman bernilai tinggi.",
-      "Gunakan Arsitek Link & Struktur untuk memastikan sitemap, JSON-LD, dan profil penulis aktif.",
-      "Jalankan Cek Footprint Live kembali untuk naik ke Level 3 (Siap Daftar AdSense).",
-    ];
+    dailyTaskTitle = tr(
+      `Lengkapi ${
+        missingPages.length > 0 ? missingPages.join(", ") : "Konten & Sitemap"
+      } menuju Level 3`,
+      `Complete ${
+        missingPages.length > 0 ? missingPages.join(", ") : "Content & Sitemap"
+      } toward Level 3`
+    );
+    technicalAndSerpReason = tr(
+      `Domain sudah aktif (HTTP ${
+        footprint.httpStatus ?? "-"
+      }) namun masih kurang kelengkapan AdSense (${
+        missingPages.length > 0
+          ? `belum terdeteksi: ${missingPages.join(", ")}`
+          : "perlu memperbanyak URL terindeks"
+      }).`,
+      `Domain is live (HTTP ${
+        footprint.httpStatus ?? "-"
+      }) but still missing AdSense readiness items (${
+        missingPages.length > 0
+          ? `missing: ${missingPages.join(", ")}`
+          : "needs more indexed URLs"
+      }).`
+    );
+    actionChecklist = isEn
+      ? [
+          missingPages.length > 0
+            ? `Create and footer-link required pages: ${missingPages.join(", ")}.`
+            : "Verify sitemap.xml lists at least 10–15 high-value pages.",
+          "Use Link & Structure Architect to ensure sitemap, JSON-LD, and author bio are live.",
+          "Rerun Live Footprint Check to advance to Level 3 (AdSense Ready).",
+        ]
+      : [
+          missingPages.length > 0
+            ? `Buat dan tautkan di footer halaman wajib: ${missingPages.join(", ")}.`
+            : "Verifikasi sitemap.xml berisi minimal 10–15 halaman bernilai tinggi.",
+          "Gunakan Arsitek Link & Struktur untuk memastikan sitemap, JSON-LD, dan profil penulis aktif.",
+          "Jalankan Cek Footprint Live kembali untuk naik ke Level 3 (Siap Daftar AdSense).",
+        ];
   } else if (effectiveLevel === 3) {
     recommendedMinutes = 25;
     dailyTaskCategory = "Kejar Approval AdSense";
-    dailyTaskTitle = `Finalisasi Pendaftaran AdSense & Verifikasi ads.txt`;
-    technicalAndSerpReason = `Fondasi & 4 halaman wajib sudah lengkap (Level 3). Cek SERP: ${serpStatus}. Selangkah lagi menuju monetisasi aktif!`;
-    actionChecklist = [
-      "Daftarkan domain di dashboard Google AdSense dan pasang kode verifikasi <head> / ads.txt.",
-      "Pastikan tidak ada tautan rusak dan menu navigasi mobile rapi.",
-      "Setelah kode terpasang, klik Cek Footprint Live untuk naik otomatis ke Level 4.",
-    ];
+    dailyTaskTitle = tr(
+      `Finalisasi Pendaftaran AdSense & Verifikasi ads.txt`,
+      `Finalize AdSense Submission & Verify ads.txt`
+    );
+    technicalAndSerpReason = tr(
+      `Fondasi & 4 halaman wajib sudah lengkap (Level 3). Cek SERP: ${serpStatus}. Selangkah lagi menuju monetisasi aktif!`,
+      `Foundation & 4 mandatory pages are complete (Level 3). SERP: ${serpStatus}. One step from active monetization!`
+    );
+    actionChecklist = isEn
+      ? [
+          "Add domain inside Google AdSense dashboard and place verification <head> code / ads.txt.",
+          "Check for broken links and clean mobile navigation.",
+          "Once installed, rerun Live Footprint Check to advance automatically to Level 4.",
+        ]
+      : [
+          "Daftarkan domain di dashboard Google AdSense dan pasang kode verifikasi <head> / ads.txt.",
+          "Pastikan tidak ada tautan rusak dan menu navigasi mobile rapi.",
+          "Setelah kode terpasang, klik Cek Footprint Live untuk naik otomatis ke Level 4.",
+        ];
   } else if (serpStatus === "Sinyal Momentum") {
     recommendedMinutes = 45;
     dailyTaskCategory = "Optimasi Momentum & Skala";
-    dailyTaskTitle = `Dorong Keyword Momentum (Posisi 11–25) Masuk Halaman 1`;
-    technicalAndSerpReason = `Terdeteksi sinyal momentum SERP (${
-      serp.momentumNotes || `Posisi brand #${serp.brandedPosition}`
-    }). Peningkatan CTR & internal link berpeluang melipatgandakan RPM.`;
-    actionChecklist = [
-      "Tambahkan 2–3 artikel Spoke pendukung dan tautkan dengan anchor deskriptif ke halaman momentum.",
-      "Perbarui judul (CTR), tambah FAQ JSON-LD & micro-tool kalkulator interaktif.",
-      "Pantau posisi dan penempatan unit iklan AdSense above-the-fold secara aman.",
-    ];
+    dailyTaskTitle = tr(
+      `Dorong Keyword Momentum (Posisi 11–25) Masuk Halaman 1`,
+      `Push Momentum Keywords (Pos 11–25) onto Page 1`
+    );
+    technicalAndSerpReason = tr(
+      `Terdeteksi sinyal momentum SERP (${
+        serp.momentumNotes || `Posisi brand #${serp.brandedPosition}`
+      }). Peningkatan CTR & internal link berpeluang melipatgandakan RPM.`,
+      `SERP momentum detected (${
+        serp.momentumNotes || `Branded rank #${serp.brandedPosition}`
+      }). Improving CTR & internal links can multiply RPM.`
+    );
+    actionChecklist = isEn
+      ? [
+          "Publish 2–3 supporting spoke posts with descriptive internal links to the momentum page.",
+          "Refresh headline CTR, add JSON-LD schema & an interactive micro-tool.",
+          "Review above-the-fold AdSense unit placement safely.",
+        ]
+      : [
+          "Tambahkan 2–3 artikel Spoke pendukung dan tautkan dengan anchor deskriptif ke halaman momentum.",
+          "Perbarui judul (CTR), tambah FAQ JSON-LD & micro-tool kalkulator interaktif.",
+          "Pantau posisi dan penempatan unit iklan AdSense above-the-fold secara aman.",
+        ];
   } else if (serpStatus === "Risiko AI Overview") {
     recommendedMinutes = 40;
     dailyTaskCategory = "Optimasi Momentum & Skala";
-    dailyTaskTitle = `Suntik Micro-Tool / Data Unik untuk Melawan AI Overview`;
-    technicalAndSerpReason = `AI Overview muncul pada keyword utama (${
-      serp.mainKeyword || item.domain
-    }) sedangkan skor ketahanan AI saat ini ${item.aiResilience.score}/10.`;
-    actionChecklist = [
-      item.aiResilience.survivalPlaybook,
-      "Sematkan tabel data uji coba pribadi atau kalkulator interaktif agar AI Overview tidak mencuri semua klik.",
-      "Catat ulang pergerakan posisi SERP setelah pembaruan konten.",
-    ];
+    dailyTaskTitle = tr(
+      `Suntik Micro-Tool / Data Unik untuk Melawan AI Overview`,
+      `Add Micro-Tool / Unique Data to Counter AI Overview`
+    );
+    technicalAndSerpReason = tr(
+      `AI Overview muncul pada keyword utama (${
+        serp.mainKeyword || item.domain
+      }) sedangkan skor ketahanan AI saat ini ${item.aiResilience.score}/10.`,
+      `AI Overview appears on primary keyword (${
+        serp.mainKeyword || item.domain
+      }) while current AI resilience score is ${item.aiResilience.score}/10.`
+    );
+    actionChecklist = isEn
+      ? [
+          item.aiResilience.survivalPlaybook,
+          "Embed original benchmark tables or an interactive calculator so AI Overview doesn't absorb all clicks.",
+          "Recheck SERP movement after updating the page.",
+        ]
+      : [
+          item.aiResilience.survivalPlaybook,
+          "Sematkan tabel data uji coba pribadi atau kalkulator interaktif agar AI Overview tidak mencuri semua klik.",
+          "Catat ulang pergerakan posisi SERP setelah pembaruan konten.",
+        ];
   } else {
     recommendedMinutes = 25;
     dailyTaskCategory =
       effectiveLevel >= 4 ? "Optimasi Momentum & Skala" : "Validasi SERP Berkala";
     dailyTaskTitle =
       effectiveLevel >= 4
-        ? `Skalakan Kluster Topik & Audit RPM AdSense`
-        : `Perbarui Cek SERP & Tambah Artikel Pilar`;
+        ? tr(
+            `Skalakan Kluster Topik & Audit RPM AdSense`,
+            `Scale Topic Clusters & Audit AdSense RPM`
+          )
+        : tr(
+            `Perbarui Cek SERP & Tambah Artikel Pilar`,
+            `Refresh SERP Check & Add Pillar Article`
+          );
     technicalAndSerpReason = isStale
-      ? `Data terakhir sudah berumur ${daysSinceLastUpdate ?? ">14"} hari (Stale Alert). Perlu validasi SERP terbaru.`
-      : `Domain sehat (${CHECKPOINT_META[effectiveLevel].shortLabel}, SERP: ${serpStatus}).`;
-    actionChecklist = [
-      "Buka tombol pintas Google (site:domain & keyword utama) untuk mencatat indeks & posisi terbaru.",
-      "Tambahkan internal link antar-artikel dalam kluster niche yang sama.",
-      "Simpan pembaruan SERP agar skor urgensi tetap akurat.",
-    ];
+      ? tr(
+          `Data terakhir sudah berumur ${daysSinceLastUpdate ?? ">14"} hari (Stale Alert). Perlu validasi SERP terbaru.`,
+          `Last update is ${daysSinceLastUpdate ?? ">14"} days old (Stale Alert). Fresh SERP check recommended.`
+        )
+      : tr(
+          `Domain sehat (${CHECKPOINT_META[effectiveLevel].shortLabel}, SERP: ${serpStatus}).`,
+          `Domain is healthy (${CHECKPOINT_META[effectiveLevel].shortLabel}, SERP: ${serpStatus}).`
+        );
+    actionChecklist = isEn
+      ? [
+          "Use Google quick links (site:domain & primary keyword) to log fresh index & rank data.",
+          "Add contextual internal links between pages inside the same topic cluster.",
+          "Save updated SERP metrics so urgency scoring stays accurate.",
+        ]
+      : [
+          "Buka tombol pintas Google (site:domain & keyword utama) untuk mencatat indeks & posisi terbaru.",
+          "Tambahkan internal link antar-artikel dalam kluster niche yang sama.",
+          "Simpan pembaruan SERP agar skor urgensi tetap akurat.",
+        ];
   }
 
   return {

@@ -10,6 +10,11 @@ import {
 import type { ArticleAuditResult, BlogArticle } from "../types/blogger";
 import { AiPromptBridgeBox } from "./AiPromptBridgeBox";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
+import {
+  displayInputToIdr,
+  formatRpm,
+  idrToDisplayInput,
+} from "../utils/currency";
 
 interface TrafficRescueLabProps {
   articles: BlogArticle[];
@@ -31,6 +36,15 @@ export const TrafficRescueLab: React.FC<TrafficRescueLabProps> = ({
   onGoToBrief,
 }) => {
   const { isEn, tr } = useUiLanguage();
+
+  const fmtLevel = (val: string) => {
+    if (!isEn) return val;
+    if (val === "Kritis") return "Critical";
+    if (val === "Tinggi") return "High";
+    if (val === "Sedang") return "Medium";
+    if (val === "Rendah") return "Low";
+    return val;
+  };
 
   const [title, setTitle] = useState(selectedArticle?.title ?? "");
   const [url, setUrl] = useState(selectedArticle?.url ?? "");
@@ -105,6 +119,7 @@ export const TrafficRescueLab: React.FC<TrafficRescueLabProps> = ({
           monthlyViews: Number(monthlyViews) || 10,
           currentRpmIdr: Number(currentRpmIdr) || 12000,
           language,
+          uiLanguage: isEn ? "en" : "id",
           contentSnippet: contentSnippet.trim(),
         }),
       });
@@ -159,7 +174,7 @@ STAGNANT ARTICLE DATA:
 - Niche: ${niche}
 - Target Language: ${language === "en" ? "English (Global)" : "Indonesian"}
 - Current Monthly Views: ${monthlyViews} views/month
-- Estimated RPM: IDR ${Number(currentRpmIdr || 0).toLocaleString("en-US")} / 1k PV
+- Estimated RPM: ${formatRpm(Number(currentRpmIdr || 0), true)} / 1k PV
 - Snippet / Subheadings: ${contentSnippet.trim() || "(none provided)"}
 ${auditNotes}
 
@@ -315,14 +330,23 @@ TUGAS ANDA:
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                {tr("Estimasi RPM (Rp)", "Estimated RPM (IDR)")}
+                {tr("Estimasi RPM (Rp)", "Estimated RPM ($)")}
               </label>
               <input
                 type="number"
-                min={1000}
-                step={1000}
-                value={currentRpmIdr}
-                onChange={(e) => setCurrentRpmIdr(e.target.value)}
+                min={isEn ? 0.1 : 1000}
+                step={isEn ? 0.1 : 1000}
+                value={idrToDisplayInput(Number(currentRpmIdr) || 0, isEn, undefined, 2)}
+                onChange={(e) =>
+                  setCurrentRpmIdr(
+                    String(
+                      displayInputToIdr(
+                        Math.max(0, Number(e.target.value) || 0),
+                        isEn
+                      )
+                    )
+                  )
+                }
                 className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
               />
             </div>
@@ -415,7 +439,7 @@ TUGAS ANDA:
                             : "text-emerald-700"
                         }`}
                       >
-                        {result.zeroClickRisk}
+                        {fmtLevel(result.zeroClickRisk)}
                       </span>
                     </p>
                     <h3 className="text-lg font-semibold text-slate-900 mt-1">
@@ -477,7 +501,7 @@ TUGAS ANDA:
                                 : "text-slate-600"
                             }
                           >
-                            {tr("Tingkat:", "Severity:")} {cause.severity}
+                            {tr("Tingkat:", "Severity:")} {fmtLevel(cause.severity)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-1">
@@ -567,7 +591,7 @@ TUGAS ANDA:
                             {up.actionTitle}
                           </span>
                           <span className="text-xs text-emerald-700 font-medium shrink-0">
-                            {tr("Dampak", "Impact")} {up.impactLevel}
+                            {tr("Dampak", "Impact")} {fmtLevel(up.impactLevel)}
                           </span>
                         </div>
                         <p className="text-xs text-slate-600 mt-1">

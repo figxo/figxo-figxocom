@@ -386,8 +386,11 @@ export function computeLiveDaysToExpiry(
 
 export function classifyDomainEntry(
   rawDomain: string,
-  meta: RawCsvMeta = {}
+  meta: RawCsvMeta = {},
+  lang: "id" | "en" = "id"
 ): DomainStockItem {
+  const isEn = lang === "en";
+  const t = (idText: string, enText: string) => (isEn ? enText : idText);
   const domain = rawDomain.trim().toLowerCase();
   const sld = domain.split(".")[0] || "";
 
@@ -415,16 +418,29 @@ export function classifyDomainEntry(
   const expiredDropPenalty = archivedBefore === "yes" ? 1 : 0;
 
   // Helper for base deindex risk factoring Wayback pre-registration drops
-  const buildDropDeindexNote = (baseReason: string): { level: RiskLevel; reason: string } => {
+  const buildDropDeindexNote = (
+    baseReason: string,
+    enReason: string,
+    forcedLevel?: RiskLevel
+  ): { level: RiskLevel; reason: string } => {
+    const inferredLevel: RiskLevel =
+      forcedLevel ??
+      (baseReason.includes("Tinggi")
+        ? "Tinggi"
+        : baseReason.includes("Sedang")
+        ? "Sedang"
+        : "Rendah");
     if (archivedBefore === "yes") {
       return {
-        level: baseReason.includes("Tinggi") ? "Tinggi" : "Sedang",
-        reason: `${baseReason} Selain itu domain terarsip sejak ${firstArchived || "sebelum registrasi"} (dropped domain) — wajib cek riwayat spam/deindex lama sebelum dipakai.`,
+        level: inferredLevel === "Tinggi" ? "Tinggi" : "Sedang",
+        reason: isEn
+          ? `${enReason} Also archived since ${firstArchived || "prior to registration"} (dropped domain) — check historical spam/deindex issues before deploying.`
+          : `${baseReason} Selain itu domain terarsip sejak ${firstArchived || "sebelum registrasi"} (dropped domain) — wajib cek riwayat spam/deindex lama sebelum dipakai.`,
       };
     }
     return {
-      level: baseReason.includes("Tinggi") ? "Tinggi" : baseReason.includes("Sedang") ? "Sedang" : "Rendah",
-      reason: baseReason,
+      level: inferredLevel,
+      reason: isEn ? enReason : baseReason,
     };
   };
 
@@ -447,8 +463,10 @@ export function classifyDomainEntry(
       niche: "Gaya Hidup, Bisnis & Umum",
       strategyType: "Waspada Merek / Kebijakan",
       status: "risk-skip",
-      suggestedConcept:
+      suggestedConcept: t(
         "Mengandung nama merek dagang/band/aplikasi terdaftar. Disarankan skip atau jangan dijadikan aset utama AdSense.",
+        "Contains a registered trademark, band, or platform name. Skip or avoid using as a primary AdSense asset."
+      ),
       scores: {
         buildSpeed: 5,
         buildEase: 5,
@@ -458,28 +476,43 @@ export function classifyDomainEntry(
       risks: {
         demonetization: {
           level: "Tinggi",
-          reason:
+          reason: t(
             "Rawan ditolak atau di-suspend karena kebijakan Hak Cipta / Impersonasi Merek di Google AdSense.",
+            "Prone to rejection or suspension under Google AdSense Copyright / Brand Impersonation policies."
+          ),
         },
         deindex: buildDropDeindexNote(
-          "Risiko Sedang-Tinggi terkena penghapusan DMCA / keluhan pemilik merek."
+          "Risiko Sedang-Tinggi terkena penghapusan DMCA / keluhan pemilik merek.",
+          "Medium-High risk of DMCA takedowns or trademark owner complaints.",
+          "Tinggi"
         ),
         legal: {
           level: "Tinggi",
-          reason:
+          reason: t(
             "Pelanggaran merek dagang terdaftar (risiko sengketa UDRP/PPND PANDI dan somasi pemilik merek).",
+            "Registered trademark infringement risk (UDRP/PPND PANDI dispute or cease-and-desist exposure)."
+          ),
         },
       },
       aiResilience: {
         level: "Rentan / Tergerus AI",
         score: 2,
-        headlineAlert: "Tergerus merek resmi & AI Chat langsung rujuk sumber asli.",
-        aiAnswerThreat:
+        headlineAlert: t(
+          "Tergerus merek resmi & AI Chat langsung rujuk sumber asli.",
+          "Overshadowed by official brands; AI Chat links straight to official sources."
+        ),
+        aiAnswerThreat: t(
           "AI Answer selalu memprioritaskan entitas merek/band resmi sehingga domain pihak ketiga nyaris tidak mendapat klik.",
-        aiChatShiftThreat:
+          "AI Answers always prioritize official brand/band entities, leaving third-party domains with near-zero clicks."
+        ),
+        aiChatShiftThreat: t(
           "Pengguna yang menanyakan info band, aplikasi, atau layanan langsung dijawab AI Chat beserta tautan resminya.",
-        survivalPlaybook:
+          "Users asking about bands, apps, or platforms get direct AI Chat answers with official links."
+        ),
+        survivalPlaybook: t(
           "Tidak disarankan dikembangkan untuk mengejar trafik organik; risiko merek dan penyaringan AI terlalu tinggi.",
+          "Not recommended for organic search growth; trademark and AI-filtering risks are too high."
+        ),
       },
     };
   }
@@ -505,8 +538,14 @@ export function classifyDomainEntry(
       strategyType: "Waspada Merek / Kebijakan",
       status: "risk-skip",
       suggestedConcept: isCentralGov
-        ? "Nama mirip kementerian/pusat asesmen resmi; sangat berisiko dianggap meniru lembaga negara."
-        : "Portal informasi umum sekolah/alumni (wajib disclaimer tegas bukan situs resmi instansi pemerintah).",
+        ? t(
+            "Nama mirip kementerian/pusat asesmen resmi; sangat berisiko dianggap meniru lembaga negara.",
+            "Resembles an official ministry/assessment body; very high risk of government impersonation flags."
+          )
+        : t(
+            "Portal informasi umum sekolah/alumni (wajib disclaimer tegas bukan situs resmi instansi pemerintah).",
+            "General school/alumni information portal (must carry a clear non-official disclaimer)."
+          ),
       scores: {
         buildSpeed: 6,
         buildEase: 6,
@@ -516,30 +555,47 @@ export function classifyDomainEntry(
       risks: {
         demonetization: {
           level: isCentralGov ? "Tinggi" : "Sedang",
-          reason:
+          reason: t(
             "Kebijakan AdSense 'Misrepresentation / Impersonation' menolak situs yang menyerupai situs resmi pemerintah.",
+            "AdSense 'Misrepresentation / Impersonation' policy rejects sites resembling official government portals."
+          ),
         },
         deindex: buildDropDeindexNote(
           isCentralGov
             ? "Risiko Tinggi deindex manual jika laporan publik menganggap situs meniru portal kementerian."
-            : "Risiko Sedang jika konten hanya menyalin pengumuman PPDB/info resmi tanpa nilai tambah."
+            : "Risiko Sedang jika konten hanya menyalin pengumuman PPDB/info resmi tanpa nilai tambah.",
+          isCentralGov
+            ? "High risk of manual deindexing if public reports flag ministry portal impersonation."
+            : "Medium risk if content only republishes official school announcements without added value.",
+          isCentralGov ? "Tinggi" : "Sedang"
         ),
         legal: {
           level: "Tinggi",
-          reason:
+          reason: t(
             "Potensi pelanggaran tata kelola domain instansi pemerintahan (.go.id/.sch.id) & penyalahgunaan identitas publik.",
+            "Potential violation of official government/school domain governance (.go.id/.sch.id) and public identity rules."
+          ),
         },
       },
       aiResilience: {
         level: "Rentan / Tergerus AI",
         score: 3,
-        headlineAlert: "Info resmi sekolah/instansi langsung diringkas AI Answer.",
-        aiAnswerThreat:
+        headlineAlert: t(
+          "Info resmi sekolah/instansi langsung diringkas AI Answer.",
+          "Official school/agency details are summarized directly by AI Answers."
+        ),
+        aiAnswerThreat: t(
           "Jadwal, syarat PPDB, dan info kementerian langsung ditampilkan di AI Overviews dari portal resmi .go.id/.sch.id.",
-        aiChatShiftThreat:
+          "Admission schedules, requirements, and agency policies appear right inside AI Overviews citing official .go.id/.sch.id portals."
+        ),
+        aiChatShiftThreat: t(
           "Masyarakat semakin sering bertanya prosedur administrasi publik langsung ke AI Chat ketimbang membuka blog pihak ketiga.",
-        survivalPlaybook:
+          "Users increasingly ask AI Chat about public administrative procedures instead of browsing third-party blogs."
+        ),
+        survivalPlaybook: t(
           "Hindari domain mirip instansi pusat; bila tetap memakai domain alumni, fokus pada kalkulator skor zonasi/rapor + disclaimer tegas.",
+          "Avoid ministry lookalike domains; if using an alumni domain, focus on score/grade calculators with a prominent disclaimer."
+        ),
       },
     };
   }
@@ -563,8 +619,10 @@ export function classifyDomainEntry(
       niche: "Kesehatan & Medis",
       strategyType: "Waspada Merek / Kebijakan",
       status: "risk-skip",
-      suggestedConcept:
+      suggestedConcept: t(
         "Kata kunci sangat sensitif bagi sistem filter iklan otomatis AdSense (risiko pembatasan tayangan).",
+        "Highly sensitive keyword for automated AdSense ad filters (high risk of ad-serving limits)."
+      ),
       scores: {
         buildSpeed: 5,
         buildEase: 4,
@@ -574,28 +632,43 @@ export function classifyDomainEntry(
       risks: {
         demonetization: {
           level: "Tinggi",
-          reason:
+          reason: t(
             "Filter otomatis AdSense sangat sering memberi label 'Adult / Sexual Content' atau membatasi iklan sepenuhnya.",
+            "Automated AdSense filters frequently flag this as 'Adult / Sexual Content' or severely restrict ad serving."
+          ),
         },
         deindex: buildDropDeindexNote(
-          "Risiko Sedang (YMYL medis ketat + potensi SafeSearch filtering bila topik dianggap dewasa)."
+          "Risiko Sedang (YMYL medis ketat + potensi SafeSearch filtering bila topik dianggap dewasa).",
+          "Medium risk (strict medical YMYL scrutiny plus potential SafeSearch filtering for adult-adjacent topics).",
+          "Sedang"
         ),
         legal: {
           level: "Sedang",
-          reason:
+          reason: t(
             "Wajib disclaimer medis ketat dan larangan keras mempromosikan obat kuat ilegal tanpa izin BPOM.",
+            "Requires a strict medical disclaimer and prohibits promoting unapproved/unlicensed medications."
+          ),
         },
       },
       aiResilience: {
         level: "Rentan / Tergerus AI",
         score: 2,
-        headlineAlert: "Topik privat sensitif kini jauh lebih sering ditanya ke AI Chat.",
-        aiAnswerThreat:
+        headlineAlert: t(
+          "Topik privat sensitif kini jauh lebih sering ditanya ke AI Chat.",
+          "Private/sensitive topics are increasingly asked privately inside AI Chat."
+        ),
+        aiAnswerThreat: t(
           "Penjelasan medis dasar di SERP disaring ketat dan dijawab ringkas oleh panel informasi kesehatan resmi.",
-        aiChatShiftThreat:
+          "Basic medical explanations in SERPs are heavily filtered and summarized by official health knowledge panels."
+        ),
+        aiChatShiftThreat: t(
           "Pengguna lebih nyaman berkonsultasi pertanyaan privat/sensitif secara anonim di AI Chat daripada menelusuri blog.",
-        survivalPlaybook:
+          "Users prefer asking sensitive personal questions anonymously in AI Chat rather than browsing public blogs."
+        ),
+        survivalPlaybook: t(
           "Bukan prioritas untuk model AdSense berbasis trafik pencarian di era AI.",
+          "Not a priority for search-traffic AdSense monetization in the AI era."
+        ),
       },
     };
   }
@@ -649,16 +722,34 @@ export function classifyDomainEntry(
       strategyType: "Micro-Tool Magnet",
       status: "priority",
       suggestedConcept: sld.includes("simulasikredit")
-        ? "Kalkulator Simulasi Cicilan KPR, Leasing Mobil & Kredit Produktif + perbandingan bunga bank"
+        ? t(
+            "Kalkulator Simulasi Cicilan KPR, Leasing Mobil & Kredit Produktif + perbandingan bunga bank",
+            "Mortgage, Auto Lease & Business Loan Payment Calculator + bank interest rate comparison"
+          )
         : sld.includes("struk") || sld.includes("teller")
-        ? "Generator Struk Transaksi UMKM, Kalkulator Kasir & Template Pembukuan Bisnis"
+        ? t(
+            "Generator Struk Transaksi UMKM, Kalkulator Kasir & Template Pembukuan Bisnis",
+            "Small-Business Receipt Generator, POS Change Calculator & Bookkeeping Templates"
+          )
         : sld.includes("xls")
-        ? "Generator Rumus Excel/Sheets, Template Keuangan UMKM & Konverter Tabel"
+        ? t(
+            "Generator Rumus Excel/Sheets, Template Keuangan UMKM & Konverter Tabel",
+            "Excel/Sheets Formula Generator, Finance Templates & Table Converters"
+          )
         : sld.includes("cekwa") || sld.includes("nowa")
-        ? "Generator Link WhatsApp Bisnis, Pembuat Template Follow-up & Validator Format Nomor"
+        ? t(
+            "Generator Link WhatsApp Bisnis, Pembuat Template Follow-up & Validator Format Nomor",
+            "WhatsApp Business Link Generator, Follow-Up Message Templates & Number Format Validator"
+          )
         : sld.includes("poll")
-        ? "Pembuat Polling Online Instan & Survei Cepat (repeat session tinggi)"
-        : "Portal Kalkulator & Konverter Interaktif Instan (tahan ringkasan AI Overview, tinggi bookmark)",
+        ? t(
+            "Pembuat Polling Online Instan & Survei Cepat (repeat session tinggi)",
+            "Instant Online Poll Maker & Quick Survey Tool (high repeat sessions)"
+          )
+        : t(
+            "Portal Kalkulator & Konverter Interaktif Instan (tahan ringkasan AI Overview, tinggi bookmark)",
+            "Instant Interactive Calculator & Converter Hub (AI Overview-resilient, high bookmark rate)"
+          ),
       scores: {
         buildSpeed: 9,
         buildEase: isFinanceTool ? 7 : 9,
@@ -669,36 +760,72 @@ export function classifyDomainEntry(
         demonetization: {
           level: isFinanceTool ? "Sedang" : "Rendah",
           reason: isFinanceTool
-            ? "Aman asalkan tidak mempromosikan pinjaman ilegal dan tidak menempel iklan terlalu dekat tombol 'Hitung'."
-            : "Konten utilitas sangat aman; jaga jarak tombol kalkulator agar tidak memicu klik iklan tidak sengaja (CLS/accidental click).",
+            ? t(
+                "Aman asalkan tidak mempromosikan pinjaman ilegal dan tidak menempel iklan terlalu dekat tombol 'Hitung'.",
+                "Safe as long as it avoids unlicensed loan promotions and keeps ads well spaced from the 'Calculate' button."
+              )
+            : t(
+                "Konten utilitas sangat aman; jaga jarak tombol kalkulator agar tidak memicu klik iklan tidak sengaja (CLS/accidental click).",
+                "Utility content is very safe; keep ample spacing around interactive buttons to prevent accidental ad clicks (CLS)."
+              ),
         },
         deindex: buildDropDeindexNote(
-          "Risiko Sedang bila halaman hanya berisi kalkulator tanpa teks panduan; wajib tambah 400–800 kata penjelasan rumus & FAQ."
+          "Risiko Sedang bila halaman hanya berisi kalkulator tanpa teks panduan; wajib tambah 400–800 kata penjelasan rumus & FAQ.",
+          "Medium risk if the page only embeds a bare tool with no text; add 400–800 words explaining formulas, assumptions & FAQs.",
+          "Sedang"
         ),
         legal: {
           level: isWaOrExcelTool ? "Sedang" : "Rendah",
           reason: sld.includes("xls")
-            ? "Tambahkan disclaimer independen (tidak berafiliasi dengan Microsoft Corporation)."
+            ? t(
+                "Tambahkan disclaimer independen (tidak berafiliasi dengan Microsoft Corporation).",
+                "Include an independent disclaimer (not affiliated with Microsoft Corporation)."
+              )
             : sld.includes("cekwa") || sld.includes("nowa")
-            ? "Jangan mengaku layanan resmi WhatsApp/Meta LLC dan patuhi privasi data (proses lokal di browser)."
+            ? t(
+                "Jangan mengaku layanan resmi WhatsApp/Meta LLC dan patuhi privasi data (proses lokal di browser).",
+                "Do not claim affiliation with WhatsApp/Meta LLC and process inputs locally in the browser for privacy."
+              )
             : isFinanceTool
-            ? "Sertakan disclaimer bahwa angka hanya simulasi matematis, bukan penawaran kredit resmi/jasa keuangan berizin OJK."
-            : "Nama generik fungsional, bebas risiko merek dagang.",
+            ? t(
+                "Sertakan disclaimer bahwa angka hanya simulasi matematis, bukan penawaran kredit resmi/jasa keuangan berizin OJK.",
+                "Include a disclaimer stating outputs are mathematical estimates only, not regulated financial advice or loan offers."
+              )
+            : t(
+                "Nama generik fungsional, bebas risiko merek dagang.",
+                "Generic functional name with minimal trademark risk."
+              ),
         },
       },
       aiResilience: {
-        level: sld.includes("xls") ? "Kebal / Tinggi" : "Kebal / Tinggi",
+        level: "Kebal / Tinggi",
         score: sld.includes("xls") ? 8 : 9,
         headlineAlert: sld.includes("xls")
-          ? "Tahan AI jika berisi template & konverter siap unduh (bukan rumus teks)."
-          : "Sangat tahan AI Answer & AI Chat karena butuh UI hitung/alat 1-klik.",
-        aiAnswerThreat:
+          ? t(
+              "Tahan AI jika berisi template & konverter siap unduh (bukan rumus teks).",
+              "AI-resilient when offering downloadable templates & converters (not plain formula text)."
+            )
+          : t(
+              "Sangat tahan AI Answer & AI Chat karena butuh UI hitung/alat 1-klik.",
+              "Highly resilient to AI Answers & AI Chat because users need a 1-click interactive tool UI."
+            ),
+        aiAnswerThreat: t(
           "AI Overview hanya memberi teks penjelasan atau rumus statis; user tetap harus mengklik halaman web untuk memakai kalkulator/konverter interaktif.",
+          "AI Overviews only return static text or formulas; users still must click through to use an interactive calculator or converter."
+        ),
         aiChatShiftThreat: sld.includes("xls")
-          ? "AI Chat bisa menulis rumus Excel, sehingga artikel rumus saja akan turun — namun template .xlsx siap pakai & konverter web tetap dicari."
-          : "Menghitung berulang atau membuat link WA/struk/polling jauh lebih cepat lewat antarmuka web instan daripada mengetik prompt berulang di AI Chat.",
-        survivalPlaybook:
+          ? t(
+              "AI Chat bisa menulis rumus Excel, sehingga artikel rumus saja akan turun — namun template .xlsx siap pakai & konverter web tetap dicari.",
+              "AI Chat can write Excel formulas, reducing traffic to formula-only posts — but ready-made .xlsx templates and web converters stay in demand."
+            )
+          : t(
+              "Menghitung berulang atau membuat link WA/struk/polling jauh lebih cepat lewat antarmuka web instan daripada mengetik prompt berulang di AI Chat.",
+              "Running repeated calculations or creating polls/receipts/links is far faster in a 1-click web UI than prompting AI Chat every time."
+            ),
+        survivalPlaybook: t(
           "Utamakan UI interaktif di atas lipatan (above the fold), tombol salin/ekspor hasil instan, dan simpan riwayat lokal agar pengunjung mem-bookmark situs.",
+          "Place the interactive tool above the fold, include 1-click copy/export actions, and save local history to drive repeat bookmarks."
+        ),
       },
     };
   }
@@ -743,12 +870,24 @@ export function classifyDomainEntry(
       strategyType: "High-CPC Komersial",
       status: "priority",
       suggestedConcept: sld.includes("asuransi") || sld.includes("polis")
-        ? "Kalkulator Estimasi Premi Asuransi & Panduan Klaim (CPC Pengiklan Sangat Tinggi)"
+        ? t(
+            "Kalkulator Estimasi Premi Asuransi & Panduan Klaim (CPC Pengiklan Sangat Tinggi)",
+            "Insurance Premium Estimator & Claims Guide (Very High Advertiser CPC)"
+          )
         : sld.includes("pinjaman") || sld.includes("lend") || sld.includes("leas")
-        ? "Komparasi Bunga Leasing/Kredit Resmi & Kalkulator Rasio Utang Sehat"
+        ? t(
+            "Komparasi Bunga Leasing/Kredit Resmi & Kalkulator Rasio Utang Sehat",
+            "Loan/Lease Interest Comparison & Debt-to-Income Calculator"
+          )
         : sld.includes("gold") || sld.includes("eur")
-        ? "Simulasi Nilai Tukar & Investasi Aset Riil + Kalkulator Break-Even"
-        : "Portal Komparasi Harga, Simulasi Biaya & Panduan Transaksi Aman",
+        ? t(
+            "Simulasi Nilai Tukar & Investasi Aset Riil + Kalkulator Break-Even",
+            "Exchange Rate & Real-Asset Investment Simulator + Break-Even Calculator"
+          )
+        : t(
+            "Portal Komparasi Harga, Simulasi Biaya & Panduan Transaksi Aman",
+            "Price Comparison Hub, Cost Estimator & Safe Transaction Guide"
+          ),
       scores: {
         buildSpeed: 6,
         buildEase: 5,
@@ -759,30 +898,52 @@ export function classifyDomainEntry(
         demonetization: {
           level: isRegulatedFinance ? "Sedang" : "Rendah",
           reason: isRegulatedFinance
-            ? "Produk finansial diawasi ketat kebijakan AdSense (hindari janji kredit cepat cair atau afiliasi pinjol ilegal)."
-            : "Aman untuk konten komparasi produk komersial yang jujur.",
+            ? t(
+                "Produk finansial diawasi ketat kebijakan AdSense (hindari janji kredit cepat cair atau afiliasi pinjol ilegal).",
+                "Financial products face strict AdSense scrutiny (avoid guaranteed-approval claims or predatory lenders)."
+              )
+            : t(
+                "Aman untuk konten komparasi produk komersial yang jujur.",
+                "Safe for honest commercial product comparison content."
+              ),
         },
         deindex: buildDropDeindexNote(
-          "Niche YMYL Keuangan: tanpa penulis jelas, tabel perhitungan akurat & sitasi otoritatif, artikel review generik sulit menembus halaman 1."
+          "Niche YMYL Keuangan: tanpa penulis jelas, tabel perhitungan akurat & sitasi otoritatif, artikel review generik sulit menembus halaman 1.",
+          "Finance YMYL niche: without clear author credentials, accurate calculation tables & authoritative citations, generic reviews struggle to rank.",
+          "Rendah"
         ),
         legal: {
           level: isRegulatedFinance ? "Sedang" : "Rendah",
           reason: isRegulatedFinance
-            ? "Wajib disclaimer edukatif & transparansi bunga (jangan beroperasi seperti lembaga keuangan/pinjaman tanpa izin OJK)."
-            : "Aman; cantumkan sumber referensi harga/kurs resmi.",
+            ? t(
+                "Wajib disclaimer edukatif & transparansi bunga (jangan beroperasi seperti lembaga keuangan/pinjaman tanpa izin OJK).",
+                "Requires an educational disclaimer and rate transparency (do not pose as a licensed lender/insurer)."
+              )
+            : t(
+                "Aman; cantumkan sumber referensi harga/kurs resmi.",
+                "Low risk; cite official price or FX rate references."
+              ),
         },
       },
       aiResilience: {
         level: "Sedang (Perlu Pivot)",
         score: isRegulatedFinance ? 7 : 6,
-        headlineAlert:
+        headlineAlert: t(
           "Definisi produk dimakan AI; wajib alat simulasi & tabel kurs/biaya lokal.",
-        aiAnswerThreat:
+          "Basic definitions are eaten by AI; requires live rate tables & interactive calculators."
+        ),
+        aiAnswerThreat: t(
           "Artikel definisi ('apa itu polis asuransi', 'cara kerja leasing') 100% langsung dirangkum oleh AI Overviews tanpa perlu diklik.",
-        aiChatShiftThreat:
+          "Basic explainer posts ('what is auto insurance', 'how leasing works') are fully summarized by AI Overviews with zero clicks."
+        ),
+        aiChatShiftThreat: t(
           "User sering meminta AI Chat menjelaskan klausul atau membandingkan teori investasi, tetapi AI Chat tidak memiliki kalkulator simulasi visual & data tarif lokal terbaru.",
-        survivalPlaybook:
+          "Users ask AI Chat to explain clauses or compare theories, but AI Chat lacks visual simulators and up-to-date local rate tables."
+        ),
+        survivalPlaybook: t(
           "Hapus artikel teori dasar; fokus pada kalkulator premi/angsuran interaktif, tabel perbandingan bunga bank/dealer Indonesia terkini, dan simulasi skenario biaya.",
+          "Cut generic definition posts; focus on interactive premium/payment calculators, live rate comparison tables, and cost scenario modeling."
+        ),
       },
     };
   }
@@ -827,8 +988,14 @@ export function classifyDomainEntry(
       strategyType: "High-CPC Komersial",
       status: "priority",
       suggestedConcept: isJobBoard
-        ? "Generator CV ATS, Kalkulator Take-Home Pay & Panduan Karier/Lowongan Terkurasi (Jangan sekadar copas lowongan)"
-        : "Portal Workflow Otomasi AI Kerja, Benchmark Tools SaaS & Studi Kasus Produktivitas",
+        ? t(
+            "Generator CV ATS, Kalkulator Take-Home Pay & Panduan Karier/Lowongan Terkurasi (Jangan sekadar copas lowongan)",
+            "ATS Resume Builder, Take-Home Pay Calculator & Curated Career/Job Guides (Do not copy-paste job listings)"
+          )
+        : t(
+            "Portal Workflow Otomasi AI Kerja, Benchmark Tools SaaS & Studi Kasus Produktivitas",
+            "AI Work Automation Workflows, SaaS Tool Benchmarks & Productivity Case Studies"
+          ),
       scores: {
         buildSpeed: 8,
         buildEase: 8,
@@ -839,36 +1006,76 @@ export function classifyDomainEntry(
         demonetization: {
           level: isJobBoard ? "Sedang" : "Rendah",
           reason: isJobBoard
-            ? "Situs lowongan kerja mudah ditolak AdSense jika isinya hanya menyalin daftar loker singkat (Low Value Content)."
-            : "Topik workflow AI & B2B SaaS sangat disukai pengiklan teknologi.",
+            ? t(
+                "Situs lowongan kerja mudah ditolak AdSense jika isinya hanya menyalin daftar loker singkat (Low Value Content).",
+                "Job boards are frequently rejected by AdSense as Low Value Content if they only repost thin job listings."
+              )
+            : t(
+                "Topik workflow AI & B2B SaaS sangat disukai pengiklan teknologi.",
+                "AI workflow and B2B SaaS content attracts high-value tech advertisers."
+              ),
         },
         deindex: buildDropDeindexNote(
           isJobBoard
             ? "Hindari scraping lowongan otomatis; kombinasikan dengan kalkulator gaji, review wawancara & generator surat lamaran."
-            : "Topik AI generik ('Apa itu AI') rentan Zero-Click; fokuskan pada studi kasus, prompt teruji & perbandingan biaya."
+            : "Topik AI generik ('Apa itu AI') rentan Zero-Click; fokuskan pada studi kasus, prompt teruji & perbandingan biaya.",
+          isJobBoard
+            ? "Avoid automated job scraping; pair curated roles with salary calculators, interview guides & cover-letter tools."
+            : "Generic AI explainers ('What is AI') lose to Zero-Click answers; focus on case studies, tested prompts & cost comparisons.",
+          "Rendah"
         ),
         legal: {
           level: isJobBoard ? "Sedang" : "Rendah",
           reason: isJobBoard
-            ? "Waspadai penipuan lowongan kerja palsu; jangan cantumkan kontak perekrut ilegal atau logo perusahaan tanpa izin."
-            : "Aman secara hukum dengan sitasi sumber resmi tools terkait.",
+            ? t(
+                "Waspadai penipuan lowongan kerja palsu; jangan cantumkan kontak perekrut ilegal atau logo perusahaan tanpa izin.",
+                "Watch for fake job scams; never publish unverified recruiter contacts or unauthorized company logos."
+              )
+            : t(
+                "Aman secara hukum dengan sitasi sumber resmi tools terkait.",
+                "Low legal risk when citing official product documentation."
+              ),
         },
       },
       aiResilience: {
         level: "Sedang (Perlu Pivot)",
         score: isJobBoard ? 7 : 5,
         headlineAlert: isJobBoard
-          ? "Tips CV umum dimakan AI Chat; loker terkurasi & kalkulator gaji tetap dicari."
-          : "Tutorial AI dasar ditelan AI Chat sendiri; wajib direktori/template ROI nyata.",
+          ? t(
+              "Tips CV umum dimakan AI Chat; loker terkurasi & kalkulator gaji tetap dicari.",
+              "Generic resume tips are eaten by AI Chat; curated jobs & salary calculators keep demand."
+            )
+          : t(
+              "Tutorial AI dasar ditelan AI Chat sendiri; wajib direktori/template ROI nyata.",
+              "Basic AI tutorials are absorbed by AI Chat; requires real ROI calculators & directories."
+            ),
         aiAnswerThreat: isJobBoard
-          ? "Pertanyaan standar ('contoh surat lamaran kerja') langsung dijawab penuh oleh AI Answer dan generator teks."
-          : "Artikel pengenalan AI ('apa itu AI untuk kerja') hampir 0 klik karena langsung dirangkum di puncak hasil pencarian.",
+          ? t(
+              "Pertanyaan standar ('contoh surat lamaran kerja') langsung dijawab penuh oleh AI Answer dan generator teks.",
+              "Standard queries ('cover letter example') are answered completely by AI Answers and text generators."
+            )
+          : t(
+              "Artikel pengenalan AI ('apa itu AI untuk kerja') hampir 0 klik karena langsung dirangkum di puncak hasil pencarian.",
+              "Introductory AI posts ('what is AI at work') get near-zero clicks because they are summarized directly at the top of SERPs."
+            ),
         aiChatShiftThreat: isJobBoard
-          ? "Pencari kerja memakai AI Chat untuk menulis ulang CV, tetapi tetap membutuhkan portal lowongan aktif, kalkulator Take-Home Pay PPh 21, dan builder CV ATS siap unduh."
-          : "Risiko kanibalisasi tertinggi: user yang ingin belajar prompt atau otomasi kerja langsung mempraktikkannya di dalam ChatGPT/Gemini daripada membaca blog.",
+          ? t(
+              "Pencari kerja memakai AI Chat untuk menulis ulang CV, tetapi tetap membutuhkan portal lowongan aktif, kalkulator Take-Home Pay PPh 21, dan builder CV ATS siap unduh.",
+              "Job seekers use AI Chat to rewrite bullets, yet still need active curated roles, net take-home pay calculators, and downloadable ATS resume builders."
+            )
+          : t(
+              "Risiko kanibalisasi tertinggi: user yang ingin belajar prompt atau otomasi kerja langsung mempraktikkannya di dalam ChatGPT/Gemini daripada membaca blog.",
+              "Highest cannibalization risk: users testing prompts or automations go straight to ChatGPT/Gemini instead of reading blog posts."
+            ),
         survivalPlaybook: isJobBoard
-          ? "Sediakan generator CV ATS ekspor PDF, kalkulator gaji bersih PPh 21 TER, dan kurasi lowongan terverifikasi."
-          : "Jangan tulis tutorial pengantar AI; bangun direktori perbandingan harga SaaS AI, kalkulator hemat biaya tim, dan template workflow yang bisa langsung diunduh.",
+          ? t(
+              "Sediakan generator CV ATS ekspor PDF, kalkulator gaji bersih PPh 21 TER, dan kurasi lowongan terverifikasi.",
+              "Offer a PDF-export ATS resume builder, net-salary tax calculator, and verified curated job openings."
+            )
+          : t(
+              "Jangan tulis tutorial pengantar AI; bangun direktori perbandingan harga SaaS AI, kalkulator hemat biaya tim, dan template workflow yang bisa langsung diunduh.",
+              "Skip intro AI tutorials; build AI SaaS pricing comparison directories, team-savings calculators, and downloadable workflow templates."
+            ),
       },
     };
   }
@@ -917,8 +1124,14 @@ export function classifyDomainEntry(
       strategyType: "Evergreen Edukasi",
       status: "available",
       suggestedConcept: sld.includes("treadmill") || sld.includes("gizi")
-        ? "Kalkulator Kalori/BMI/Detak Jantung Olahraga + Panduan Nutrisi Praktis"
-        : "Direktori Edukasi Kesehatan Berbasis Jurnal Medis + Alat Screening Gejala Awal (Non-Diagnostik)",
+        ? t(
+            "Kalkulator Kalori/BMI/Detak Jantung Olahraga + Panduan Nutrisi Praktis",
+            "Calorie / BMI / Target Heart-Rate Calculator + Practical Nutrition Guides"
+          )
+        : t(
+            "Direktori Edukasi Kesehatan Berbasis Jurnal Medis + Alat Screening Gejala Awal (Non-Diagnostik)",
+            "Evidence-Based Health Education Hub + Non-Diagnostic Symptom Screening Checklists"
+          ),
       scores: {
         buildSpeed: 4,
         buildEase: isHeavyYmyl ? 3 : 6,
@@ -928,18 +1141,26 @@ export function classifyDomainEntry(
       risks: {
         demonetization: {
           level: isHeavyYmyl || sld.includes("testes") ? "Sedang" : "Rendah",
-          reason:
+          reason: t(
             "AdSense melarang keras klaim 'sembuh instan/obat ajaib' serta topik kesehatan sensitif tanpa konteks edukasi klinis.",
+            "AdSense strictly prohibits 'miracle cure' claims and sensitive health topics lacking clinical educational framing."
+          ),
         },
         deindex: buildDropDeindexNote(
           isHeavyYmyl
             ? "Risiko Tinggi YMYL Medis: Google memprioritaskan situs rumah sakit/dokter terverifikasi; artikel AI mentah hampir pasti gagal naik."
-            : "Gunakan referensi jurnal medis (PubMed/WHO/Kemenkes) dan tambahkan profil penulis yang jelas."
+            : "Gunakan referensi jurnal medis (PubMed/WHO/Kemenkes) dan tambahkan profil penulis yang jelas.",
+          isHeavyYmyl
+            ? "High Medical YMYL risk: Google prioritizes verified hospitals/physicians; raw AI articles rarely rank."
+            : "Cite peer-reviewed medical sources (PubMed/WHO/CDC) and display clear author/reviewer credentials.",
+          isHeavyYmyl ? "Tinggi" : "Rendah"
         ),
         legal: {
           level: isHeavyYmyl ? "Sedang" : "Rendah",
-          reason:
+          reason: t(
             "Wajib disclaimer medis tegas ('bukan pengganti konsultasi dokter') dan hindari promosi obat keras/suplemen tanpa izin edar BPOM.",
+            "Requires a clear medical disclaimer ('not a substitute for professional medical advice') and prohibits promoting unapproved drugs."
+          ),
         },
       },
       aiResilience: {
@@ -950,16 +1171,32 @@ export function classifyDomainEntry(
         score: sld.includes("treadmill") || sld.includes("gizi") ? 6 : 4,
         headlineAlert:
           sld.includes("treadmill") || sld.includes("gizi")
-            ? "Info diet dimakan AI; kalkulator kalori/detak jantung tetap bertahan."
-            : "Info gejala penyakit sangat rentan diserap AI Answer & konsultasi AI Chat.",
-        aiAnswerThreat:
+            ? t(
+                "Info diet dimakan AI; kalkulator kalori/detak jantung tetap bertahan.",
+                "Diet basics are eaten by AI; calorie & heart-rate calculators hold strong."
+              )
+            : t(
+                "Info gejala penyakit sangat rentan diserap AI Answer & konsultasi AI Chat.",
+                "Symptom explainers are heavily absorbed by AI Answers & private AI Chat queries."
+              ),
+        aiAnswerThreat: t(
           "Pertanyaan gejala, definisi penyakit, dan pantangan makanan langsung dirangkum oleh AI Overviews yang mengutip situs rumah sakit raksasa.",
-        aiChatShiftThreat:
+          "Symptom definitions, condition overviews, and food lists are summarized directly in AI Overviews citing major hospital sites."
+        ),
+        aiChatShiftThreat: t(
           "Pengguna semakin terbiasa menanyakan keluhan kesehatan atau hasil lab secara personal ke AI Chat sehingga trafik artikel medis informasional turun tajam.",
+          "Users increasingly ask AI Chat personal health questions or lab interpretations, cutting traffic to informational medical articles."
+        ),
         survivalPlaybook:
           sld.includes("treadmill") || sld.includes("gizi")
-            ? "Tonjolkan kalkulator kalori lari, zona detak jantung, dan perencana menu harian interaktif."
-            : "Hindari artikel gejala generik; bangun alat screening gaya hidup non-diagnostik, tracker pemantauan harian, dan pengalaman nyata pasien terkurasi.",
+            ? t(
+                "Tonjolkan kalkulator kalori lari, zona detak jantung, dan perencana menu harian interaktif.",
+                "Lead with interactive running calorie burners, heart-rate zone calculators, and daily meal planners."
+              )
+            : t(
+                "Hindari artikel gejala generik; bangun alat screening gaya hidup non-diagnostik, tracker pemantauan harian, dan pengalaman nyata pasien terkurasi.",
+                "Avoid generic symptom posts; build non-diagnostic lifestyle screeners, daily tracking logs, and curated patient stories."
+              ),
       },
     };
   }
@@ -1013,8 +1250,14 @@ export function classifyDomainEntry(
       strategyType: isInteractiveTryout ? "Micro-Tool Magnet" : "Evergreen Edukasi",
       status: isInteractiveTryout ? "priority" : "available",
       suggestedConcept: isInteractiveTryout
-        ? "Aplikasi Kuis Tryout SNBT/CPNS/Sekolah dengan Timer & Pembahasan Interaktif (Pageviews/Sesi Sangat Tinggi)"
-        : "Portal Perangkat Ajar, Direktori Belajar & Panduan Parenting Praktis",
+        ? t(
+            "Aplikasi Kuis Tryout SNBT/CPNS/Sekolah dengan Timer & Pembahasan Interaktif (Pageviews/Sesi Sangat Tinggi)",
+            "Timed Practice-Exam & Quiz App with Step-by-Step Explanations (Very High Pageviews/Session)"
+          )
+        : t(
+            "Portal Perangkat Ajar, Direktori Belajar & Panduan Parenting Praktis",
+            "Printable Teaching Kits, Study Directory & Practical Parenting Guides"
+          ),
       scores: {
         buildSpeed: isInteractiveTryout ? 7 : 8,
         buildEase: 8,
@@ -1024,18 +1267,26 @@ export function classifyDomainEntry(
       risks: {
         demonetization: {
           level: "Rendah",
-          reason:
+          reason: t(
             "Konten pendidikan aman dan disukai pengiklan edtech; pastikan iklan vignette tidak mengganggu pengerjaan soal anak-anak (COPPA compliance jika target anak).",
+            "Education content is brand-safe and attracts edtech advertisers; keep vignette ads from disrupting exams (COPPA compliance if targeting kids)."
+          ),
         },
         deindex: buildDropDeindexNote(
           isInteractiveTryout
             ? "Jangan menyalin soal dan kunci jawaban persis dari situs lain (duplicate content); tulis pembahasan langkah demi langkah orisinal."
-            : "Tambahkan studi kasus nyata agar materi ajar tidak tergeser oleh rangkuman AI."
+            : "Tambahkan studi kasus nyata agar materi ajar tidak tergeser oleh rangkuman AI.",
+          isInteractiveTryout
+            ? "Avoid copying exact questions and answer keys from other sites (duplicate content); write original step-by-step explanations."
+            : "Include real classroom examples so teaching guides aren't displaced by AI summaries.",
+          "Rendah"
         ),
         legal: {
           level: "Rendah",
-          reason:
+          reason: t(
             "Hindari menyebarluaskan soal ujian berhak cipta/rahasia negara yang masih berlangsung atau PDF buku berhak cipta tanpa izin.",
+            "Avoid republishing copyrighted exam papers, live restricted tests, or unlicensed textbook PDFs."
+          ),
         },
       },
       aiResilience: {
@@ -1044,17 +1295,41 @@ export function classifyDomainEntry(
           : "Rentan / Tergerus AI",
         score: isInteractiveTryout ? 8 : 4,
         headlineAlert: isInteractiveTryout
-          ? "Tahan AI: siswa butuh simulasi CAT ber-timer & skor, bukan chat teks."
-          : "Ringkasan materi ajar & tips belajar mudah digantikan AI Chat.",
+          ? t(
+              "Tahan AI: siswa butuh simulasi CAT ber-timer & skor, bukan chat teks.",
+              "AI-resilient: students need timed exam simulators & scoring, not plain chat."
+            )
+          : t(
+              "Ringkasan materi ajar & tips belajar mudah digantikan AI Chat.",
+              "Lesson summaries & general study tips are easily replaced by AI Chat."
+            ),
         aiAnswerThreat: isInteractiveTryout
-          ? "Pembahasan 1 soal statis mudah dijawab AI, tetapi paket tryout multi-soal dengan timer dan skor akhir tidak bisa digantikan SERP."
-          : "Definisi materi sekolah dan panduan belajar umum langsung dijawab tuntas oleh AI Answer di halaman pencarian.",
+          ? t(
+              "Pembahasan 1 soal statis mudah dijawab AI, tetapi paket tryout multi-soal dengan timer dan skor akhir tidak bisa digantikan SERP.",
+              "Single static answers are easy for AI, but full multi-question timed mock exams with live scoring cannot be replaced in SERPs."
+            )
+          : t(
+              "Definisi materi sekolah dan panduan belajar umum langsung dijawab tuntas oleh AI Answer di halaman pencarian.",
+              "School definitions and general study guides are fully answered inside AI Overviews."
+            ),
         aiChatShiftThreat: isInteractiveTryout
-          ? "Siswa memakai AI Chat untuk tanya jawab PR, namun saat latihan ujian tetap mencari simulator layar penuh dengan pembatasan waktu & riwayat nilai."
-          : "Pelajar dan orang tua kini meminta AI Chat merangkum bab pelajaran atau membuatkan rencana belajar secara langsung.",
+          ? t(
+              "Siswa memakai AI Chat untuk tanya jawab PR, namun saat latihan ujian tetap mencari simulator layar penuh dengan pembatasan waktu & riwayat nilai.",
+              "Students use AI Chat for homework help, but still seek full-screen timed exam simulators with score history for test prep."
+            )
+          : t(
+              "Pelajar dan orang tua kini meminta AI Chat merangkum bab pelajaran atau membuatkan rencana belajar secara langsung.",
+              "Students and parents now ask AI Chat directly to summarize chapters or build custom study plans."
+            ),
         survivalPlaybook: isInteractiveTryout
-          ? "Fokus pada pengalaman simulasi CAT ber-timer, skor passing grade real-time, dan bank soal terstruktur multi-halaman."
-          : "Pivot dari artikel teks ke repository perangkat ajar siap cetak (Word/PDF), kuis interaktif, atau direktori biaya/jadwal pendaftaran lokal.",
+          ? t(
+              "Fokus pada pengalaman simulasi CAT ber-timer, skor passing grade real-time, dan bank soal terstruktur multi-halaman.",
+              "Focus on timed exam simulations, real-time passing-score feedback, and structured multi-page question banks."
+            )
+          : t(
+              "Pivot dari artikel teks ke repository perangkat ajar siap cetak (Word/PDF), kuis interaktif, atau direktori biaya/jadwal pendaftaran lokal.",
+              "Pivot from text posts to printable lesson kits (Word/PDF), interactive quizzes, or local tuition/admission directories."
+            ),
       },
     };
   }
@@ -1096,10 +1371,19 @@ export function classifyDomainEntry(
       strategyType: "High-CPC Komersial",
       status: "priority",
       suggestedConcept: sld.includes("caddy")
-        ? "Panduan Konfigurasi Web Server Caddyfile, HTTPS Otomatis & Benchmark Reverse Proxy"
+        ? t(
+            "Panduan Konfigurasi Web Server Caddyfile, HTTPS Otomatis & Benchmark Reverse Proxy",
+            "Caddyfile Web Server Config Guides, Auto-HTTPS & Reverse Proxy Benchmarks"
+          )
         : sld.includes("hosting") || sld.includes("domain")
-        ? "Benchmark Kecepatan Cloud/VPS Hosting, WHOIS Check Utility & Komparasi Harga Domain"
-        : "Portal Tutorial Arsitektur Web, Generator Konfigurasi & Micro-Tools Developer",
+        ? t(
+            "Benchmark Kecepatan Cloud/VPS Hosting, WHOIS Check Utility & Komparasi Harga Domain",
+            "Cloud/VPS Hosting Speed Benchmarks, Live WHOIS Checker & Domain Price Comparisons"
+          )
+        : t(
+            "Portal Tutorial Arsitektur Web, Generator Konfigurasi & Micro-Tools Developer",
+            "Web Architecture Guides, Config Generators & Developer Micro-Tools"
+          ),
       scores: {
         buildSpeed: 8,
         buildEase: 7,
@@ -1109,16 +1393,27 @@ export function classifyDomainEntry(
       risks: {
         demonetization: {
           level: "Rendah",
-          reason: "Niche B2B & developer punya CPC iklan cloud/SaaS tinggi dan kebijakan sangat bersih.",
+          reason: t(
+            "Niche B2B & developer punya CPC iklan cloud/SaaS tinggi dan kebijakan sangat bersih.",
+            "B2B & developer niches attract high cloud/SaaS CPCs with very clean ad policies."
+          ),
         },
         deindex: buildDropDeindexNote(
-          "Tutorial sintaks dasar sudah disedot AI Overview; wajib isi dengan benchmark angka nyata, error log asli & generator konfigurasi."
+          "Tutorial sintaks dasar sudah disedot AI Overview; wajib isi dengan benchmark angka nyata, error log asli & generator konfigurasi.",
+          "Basic syntax tutorials are absorbed by AI Overviews; differentiate with real benchmarks, raw error logs & config generators.",
+          "Rendah"
         ),
         legal: {
           level: isCaddy ? "Sedang" : "Rendah",
           reason: isCaddy
-            ? "Jika membahas Caddy Server, tambahkan disclaimer sebagai panduan komunitas independen (bukan situs resmi Caddy Web Server)."
-            : "Aman secara hukum selama kode contoh tidak melanggar lisensi pihak ketiga.",
+            ? t(
+                "Jika membahas Caddy Server, tambahkan disclaimer sebagai panduan komunitas independen (bukan situs resmi Caddy Web Server).",
+                "When covering Caddy Server, include an independent community disclaimer (not the official Caddy project site)."
+              )
+            : t(
+                "Aman secara hukum selama kode contoh tidak melanggar lisensi pihak ketiga.",
+                "Low legal risk as long as code snippets respect third-party licenses."
+              ),
         },
       },
       aiResilience: {
@@ -1138,18 +1433,34 @@ export function classifyDomainEntry(
           sld.includes("hosting") ||
           sld.includes("domain") ||
           sld.includes("logs")
-            ? "Cek domain/WHOIS & benchmark server live tetap kebal; artikel teori turun."
-            : "Tutorial koding & config server paling cepat ditinggalkan user ke AI Chat.",
-        aiAnswerThreat:
+            ? t(
+                "Cek domain/WHOIS & benchmark server live tetap kebal; artikel teori turun.",
+                "Live domain/WHOIS checkers & server benchmarks stay strong; theory posts decline."
+              )
+            : t(
+                "Tutorial koding & config server paling cepat ditinggalkan user ke AI Chat.",
+                "Basic coding & server-config tutorials lose traffic fastest to AI Chat."
+              ),
+        aiAnswerThreat: t(
           "Sintaks dasar, penjelasan error umum, dan cara setup awal hampir seluruhnya sudah dijawab langsung oleh AI Overviews.",
-        aiChatShiftThreat:
+          "Basic syntax, common error messages, and starter setups are almost entirely answered inside AI Overviews."
+        ),
+        aiChatShiftThreat: t(
           "Developer dan kreator konten adalah kelompok tercepat yang beralih menanyakan debugging, skrip, dan draf tulisan langsung ke AI Chat.",
+          "Developers and writers are the fastest group shifting debugging, scripting, and drafting directly to AI Chat."
+        ),
         survivalPlaybook:
           sld.includes("hosting") ||
           sld.includes("domain") ||
           sld.includes("logs")
-            ? "Bangun utilitas cek WHOIS/DNS/SSL live, log parser di browser, dan tabel benchmark latensi server nyata."
-            : "Berhenti menulis tutorial sintaks dasar; ubah menjadi generator konfigurasi visual (mis. Caddyfile/JSON generator) atau laporan benchmark eksperimen nyata.",
+            ? t(
+                "Bangun utilitas cek WHOIS/DNS/SSL live, log parser di browser, dan tabel benchmark latensi server nyata.",
+                "Build live WHOIS/DNS/SSL lookup tools, browser-based log parsers, and real server latency benchmark tables."
+              )
+            : t(
+                "Berhenti menulis tutorial sintaks dasar; ubah menjadi generator konfigurasi visual (mis. Caddyfile/JSON generator) atau laporan benchmark eksperimen nyata.",
+                "Skip basic syntax tutorials; build visual config generators (e.g., Caddyfile/JSON) or publish reproducible benchmark experiments."
+              ),
       },
     };
   }
@@ -1180,10 +1491,19 @@ export function classifyDomainEntry(
     strategyType: isShortGeneric ? "Evergreen Edukasi" : "Brandable / Portal",
     status: "available",
     suggestedConcept: isNewsOrPortal
-      ? "Buletin Kurasi Tren Niche Spesifik (Fokuskan pada 1 kluster agar tidak kalah dari portal berita besar)"
+      ? t(
+          "Buletin Kurasi Tren Niche Spesifik (Fokuskan pada 1 kluster agar tidak kalah dari portal berita besar)",
+          "Niche-Curated Trends Bulletin (Focus on 1 tight cluster instead of competing with major news outlets)"
+        )
       : isShortGeneric
-      ? "Domain pendek berotoritas untuk Hub Panduan / Ensiklopedia Interaktif ('How-To' berbasis tools)"
-      : "Domain brandable pendek untuk blog tematik, kurasi produk, atau media jaringan multi-blog",
+      ? t(
+          "Domain pendek berotoritas untuk Hub Panduan / Ensiklopedia Interaktif ('How-To' berbasis tools)",
+          "Short authoritative domain for an interactive how-to guide or tool-backed encyclopedia hub"
+        )
+      : t(
+          "Domain brandable pendek untuk blog tematik, kurasi produk, atau media jaringan multi-blog",
+          "Short brandable domain for a focused niche site, curated directory, or portfolio hub"
+        ),
     scores: {
       buildSpeed: 8,
       buildEase: 8,
@@ -1194,18 +1514,30 @@ export function classifyDomainEntry(
       demonetization: {
         level: isNewsOrPortal ? "Sedang" : "Rendah",
         reason: isNewsOrPortal
-          ? "Portal berita/buletin rentan terkena aturan 'Low Value Content' atau klik-umpan jika menulis ulang berita viral yang sudah diulas media raksasa."
-          : "Aman bila memiliki topik terfokus serta halaman About, Contact, dan Privacy Policy lengkap.",
+          ? t(
+              "Portal berita/buletin rentan terkena aturan 'Low Value Content' atau klik-umpan jika menulis ulang berita viral yang sudah diulas media raksasa.",
+              "News/digest sites risk 'Low Value Content' flags if they rewrite viral stories already covered by major media."
+            )
+          : t(
+              "Aman bila memiliki topik terfokus serta halaman About, Contact, dan Privacy Policy lengkap.",
+              "Safe when focused on a clear topic with complete About, Contact, and Privacy Policy pages."
+            ),
       },
       deindex: buildDropDeindexNote(
         isShortGeneric
           ? "Topik tanya-jawab pendek ('apa itu...') sangat mudah terkanibal Zero-Click AI Overview jika hanya berisi teori umum."
-          : "Jaga konsistensi kluster topik agar Google tetap mengenali Topical Authority blog Anda."
+          : "Jaga konsistensi kluster topik agar Google tetap mengenali Topical Authority blog Anda.",
+        isShortGeneric
+          ? "Short Q&A queries ('what is...') are easily cannibalized by Zero-Click AI Overviews when filled with generic theory."
+          : "Maintain tight topical clusters so Google clearly recognizes your site's Topical Authority.",
+        "Rendah"
       ),
       legal: {
         level: "Rendah",
-        reason:
+        reason: t(
           "Kata/nama generik atau personal brand; tetap pastikan gambar dan konten bebas pelanggaran hak cipta.",
+          "Generic word or personal brand; ensure all images and copy remain copyright-compliant."
+        ),
       },
     },
     aiResilience: {
@@ -1215,23 +1547,129 @@ export function classifyDomainEntry(
           : "Sedang (Perlu Pivot)",
       score: isNewsOrPortal || isShortGeneric ? 3 : 5,
       headlineAlert: isNewsOrPortal
-        ? "Berita ulang & digest ringkas sangat mudah dirangkum AI Answer/AI Chat."
+        ? t(
+            "Berita ulang & digest ringkas sangat mudah dirangkum AI Answer/AI Chat.",
+            "Rewritten news & short digests are easily summarized by AI Answers/Chat."
+          )
         : isShortGeneric
-        ? "Query 'Apa itu/How-to' adalah korban #1 Zero-Click AI Answer."
-        : "Blog umum tergerus AI; aman bila dipivot ke direktori/tool niche spesifik.",
+        ? t(
+            "Query 'Apa itu/How-to' adalah korban #1 Zero-Click AI Answer.",
+            "'What is / How-to' queries are the #1 victim of Zero-Click AI Answers."
+          )
+        : t(
+            "Blog umum tergerus AI; aman bila dipivot ke direktori/tool niche spesifik.",
+            "General blogs lose to AI; viable when pivoted into a specific directory or micro-tool."
+          ),
       aiAnswerThreat: isNewsOrPortal
-        ? "AI Overview dan feed berita langsung merangkum poin utama berita sehingga pengguna tidak lagi mengklik portal agregator."
+        ? t(
+            "AI Overview dan feed berita langsung merangkum poin utama berita sehingga pengguna tidak lagi mengklik portal agregator.",
+            "AI Overviews and news feeds summarize top headlines immediately so users skip aggregator sites."
+          )
         : isShortGeneric
-        ? "Pertanyaan definisi pendek ('apa...', 'cara...') langsung terjawab tuntas di kotak AI Answer paling atas."
-        : "Artikel gaya hidup atau opini umum tanpa sudut pandang unik sulit bersaing melawan ringkasan instan AI di halaman hasil pencarian.",
+        ? t(
+            "Pertanyaan definisi pendek ('apa...', 'cara...') langsung terjawab tuntas di kotak AI Answer paling atas.",
+            "Short definition queries ('what...', 'how to...') are answered completely in the top AI Answer box."
+          )
+        : t(
+            "Artikel gaya hidup atau opini umum tanpa sudut pandang unik sulit bersaing melawan ringkasan instan AI di halaman hasil pencarian.",
+            "Generic lifestyle or opinion posts without original angles struggle against instant AI summaries in SERPs."
+          ),
       aiChatShiftThreat: isNewsOrPortal
-        ? "Banyak pembaca kini meminta AI Chat merangkum isu harian atau topik tertentu dalam satu ringkasan bebas iklan."
-        : "Pengguna lebih sering bertanya rekomendasi awal dan ide umum langsung ke AI Chat daripada membuka beberapa tab blog.",
+        ? t(
+            "Banyak pembaca kini meminta AI Chat merangkum isu harian atau topik tertentu dalam satu ringkasan bebas iklan.",
+            "Many readers now ask AI Chat for an ad-free daily briefing on specific topics."
+          )
+        : t(
+            "Pengguna lebih sering bertanya rekomendasi awal dan ide umum langsung ke AI Chat daripada membuka beberapa tab blog.",
+            "Users increasingly ask AI Chat for initial recommendations and ideas rather than opening multiple blog tabs."
+          ),
       survivalPlaybook: isNewsOrPortal
-        ? "Fokus pada kurasi data lokal eksklusif, wawancara/opini asli, dan newsletter komunitas yang punya pembaca langsung."
+        ? t(
+            "Fokus pada kurasi data lokal eksklusif, wawancara/opini asli, dan newsletter komunitas yang punya pembaca langsung.",
+            "Focus on exclusive local data curation, original interviews/commentary, and direct-reader newsletters."
+          )
         : isShortGeneric
-        ? "Ubah konsep dari blog tanya-jawab teks menjadi direktori interaktif, checklist siap pakai, atau kalkulator cepat."
-        : "Manfaatkan sifat brandable domain untuk membangun micro-tool spesifik, direktori kurasi visual, atau traffic dari Pinterest/komunitas.",
+        ? t(
+            "Ubah konsep dari blog tanya-jawab teks menjadi direktori interaktif, checklist siap pakai, atau kalkulator cepat.",
+            "Pivot from text Q&A posts into an interactive directory, actionable checklists, or quick calculators."
+          )
+        : t(
+            "Manfaatkan sifat brandable domain untuk membangun micro-tool spesifik, direktori kurasi visual, atau traffic dari Pinterest/komunitas.",
+            "Use the brandable name for a focused micro-tool, visual directory, or Pinterest/community-driven traffic."
+          ),
+    },
+  };
+}
+
+export function localizeDomainStockItem(
+  item: DomainStockItem,
+  isEn: boolean
+): DomainStockItem {
+  if (!isEn) return item;
+  const meta: RawCsvMeta = {
+    domainStatus: item.domainStatus,
+    registered: item.registered,
+    ageDays: item.ageDays,
+    ageYears: item.ageYears,
+    expires: item.expires,
+    daysToExpiry: item.daysToExpiry,
+    registrar: item.registrar,
+    ianaId: item.ianaId,
+    firstArchived: item.firstArchived,
+    archivedBeforeRegistration: item.archivedBeforeRegistration,
+  };
+  const baseId = classifyDomainEntry(item.domain, meta, "id");
+  const baseEn = classifyDomainEntry(item.domain, meta, "en");
+
+  return {
+    ...item,
+    suggestedConcept:
+      item.suggestedConcept === baseId.suggestedConcept
+        ? baseEn.suggestedConcept
+        : item.suggestedConcept,
+    risks: {
+      demonetization: {
+        level: item.risks.demonetization.level,
+        reason:
+          item.risks.demonetization.reason === baseId.risks.demonetization.reason
+            ? baseEn.risks.demonetization.reason
+            : item.risks.demonetization.reason,
+      },
+      deindex: {
+        level: item.risks.deindex.level,
+        reason:
+          item.risks.deindex.reason === baseId.risks.deindex.reason
+            ? baseEn.risks.deindex.reason
+            : item.risks.deindex.reason,
+      },
+      legal: {
+        level: item.risks.legal.level,
+        reason:
+          item.risks.legal.reason === baseId.risks.legal.reason
+            ? baseEn.risks.legal.reason
+            : item.risks.legal.reason,
+      },
+    },
+    aiResilience: {
+      ...item.aiResilience,
+      headlineAlert:
+        item.aiResilience.headlineAlert === baseId.aiResilience.headlineAlert
+          ? baseEn.aiResilience.headlineAlert
+          : item.aiResilience.headlineAlert,
+      aiAnswerThreat:
+        item.aiResilience.aiAnswerThreat === baseId.aiResilience.aiAnswerThreat
+          ? baseEn.aiResilience.aiAnswerThreat
+          : item.aiResilience.aiAnswerThreat,
+      aiChatShiftThreat:
+        item.aiResilience.aiChatShiftThreat ===
+        baseId.aiResilience.aiChatShiftThreat
+          ? baseEn.aiResilience.aiChatShiftThreat
+          : item.aiResilience.aiChatShiftThreat,
+      survivalPlaybook:
+        item.aiResilience.survivalPlaybook ===
+        baseId.aiResilience.survivalPlaybook
+          ? baseEn.aiResilience.survivalPlaybook
+          : item.aiResilience.survivalPlaybook,
     },
   };
 }

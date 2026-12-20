@@ -19,6 +19,7 @@ import type {
 import { SYSTEM_INTEGRATOR_CHECKLIST } from "../data/presets";
 import { AiPromptBridgeBox } from "./AiPromptBridgeBox";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
+import { formatMoney } from "../utils/currency";
 
 interface AdSenseMonetizationLabProps {
   monthlyTargetIdr: number;
@@ -65,6 +66,36 @@ const CHECKLIST_EN_MAP: Record<
     title: "Group multi-niche articles into cross-topic Silos / Hubs",
     category: "SEO Architecture",
     impact: "Eliminates unfocussed blog footprint and funnels authority to high-RPM pages.",
+  },
+  "original-visuals-proof": {
+    title: "Use original field photos/screenshots & hyper-local details (avoid generic stock)",
+    category: "Anti-AI E-E-A-T",
+    impact: "Proves to Google & readers a real human runs the site (exact ticket counters, cash fees, harbor landmarks, official contacts).",
+  },
+  "local-expert-bio": {
+    title: "Display a clear Author Bio as a real hands-on practitioner/local expert",
+    category: "Trust & E-E-A-T",
+    impact: "Outperforms generic AI sites because Tier-1 readers trust firsthand local experience.",
+  },
+  "traffic-diversification": {
+    title: "Activate non-Google distribution: Pinterest, Reddit/forums, Discover & 15–30s Shorts/TikTok",
+    category: "Traffic Diversification",
+    impact: "Protects traffic from AI Overviews & algorithm updates (route pins, helpful answers in niche subreddits).",
+  },
+  "layered-monetization": {
+    title: "Stack layered monetization: high-ticket affiliates + premium ad ladder + $7–$19 digital products",
+    category: "High-Yield Monetization",
+    impact: "1 affiliate booking ($15–$50) or own PDF/spreadsheet equals hundreds of AdSense clicks; prepare upgrade path to Mediavine/Raptive.",
+  },
+  "email-lead-magnet": {
+    title: "Offer a free lead magnet (PDF timetable/checklist/template) to capture an Email List",
+    category: "Owned Audience",
+    impact: "Algorithm-proof audience asset to send curated recommendations & affiliate offers straight to inboxes.",
+  },
+  "sg-cdn-speed": {
+    title: "Use Singapore/Global hosting + Cloudflare CDN (target < 1.5s load time)",
+    category: "Global Technical Speed",
+    impact: "Prevents Tier-1 readers (US, EU, AU) from bouncing before content, tables & interactive widgets render.",
   },
   "one-url-tool-guide": {
     title: "Combine micro-tool & concise guide on 1 URL (tool above the fold)",
@@ -178,6 +209,8 @@ export const AdSenseMonetizationLab: React.FC<AdSenseMonetizationLabProps> = ({
           niches,
           primaryLanguage,
           monthlyTargetIdr,
+          currency: isEn ? "USD" : "IDR",
+          language: isEn ? "en" : "id",
         }),
       });
       const data = await response.json();
@@ -226,6 +259,7 @@ export const AdSenseMonetizationLab: React.FC<AdSenseMonetizationLabProps> = ({
           widgetIdea,
           niche: widgetNiche,
           language: widgetLang,
+          uiLanguage: isEn ? "en" : "id",
         }),
       });
       const data = await response.json();
@@ -360,7 +394,7 @@ TUGAS ANDA:
 MY MULTI-NICHE BLOG PROFILE:
 - Current Niche List: ${niches}
 - Target Language Strategy: ${primaryLanguage === "bilingual" ? "Bilingual (Indonesian + English Subfolder)" : primaryLanguage === "en" ? "Global Focus (English)" : "Indonesian Focus"}
-- Monthly AdSense Income Target: Rp ${monthlyTargetIdr.toLocaleString("id-ID")}
+- Monthly AdSense Income Target: ${formatMoney(monthlyTargetIdr, true)}
 ${auditSummary}
 
 YOUR TASKS:

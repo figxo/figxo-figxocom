@@ -14,6 +14,12 @@ import {
 } from "../data/glossaryTerms";
 import { AiPromptBridgeBox } from "./AiPromptBridgeBox";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
+import {
+  displayInputToIdr,
+  formatLocaleNumber,
+  formatMoneyPrecise,
+  idrToDisplayInput,
+} from "../utils/currency";
 
 interface GlossaryPageProps {
   onNavigateModule: (
@@ -29,31 +35,21 @@ interface GlossaryPageProps {
   ) => void;
 }
 
-function formatIdr(value: number): string {
-  return new Intl.NumberFormat("id-ID", {
-    style: "currency",
-    currency: "IDR",
-    maximumFractionDigits: value < 100 && value > 0 ? 2 : 0,
-  }).format(value);
-}
-
-function formatNumber(value: number, isEn: boolean): string {
-  return new Intl.NumberFormat(isEn ? "en-US" : "id-ID").format(
-    Math.round(value)
-  );
-}
-
 export const GlossaryPage: React.FC<GlossaryPageProps> = ({
   onNavigateModule,
 }) => {
   const { isEn, tr } = useUiLanguage();
 
-  // Interactive CPM/RPM/CPC Simulator state
+  // Interactive CPM/RPM/CPC Simulator state (stored internally in IDR)
   const [simPageviews, setSimPageviews] = useState<number>(250);
   const [simAdSlotsPerPage, setSimAdSlotsPerPage] = useState<number>(3);
-  const [simImpressionCpmIdr, setSimImpressionCpmIdr] = useState<number>(4500);
+  const [simImpressionCpmIdr, setSimImpressionCpmIdr] = useState<number>(() =>
+    isEn ? 64000 : 4500
+  );
   const [simClicks, setSimClicks] = useState<number>(2);
-  const [simCpcIdr, setSimCpcIdr] = useState<number>(1800);
+  const [simCpcIdr, setSimCpcIdr] = useState<number>(() =>
+    isEn ? 8000 : 1800
+  );
 
   // Dictionary Filter & Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -165,8 +161,8 @@ MY CURRENT CONTEXT IN THE GLOSSARY:
 MY LIVE SIMULATOR NUMBERS:
 - Pageviews: ${simMath.safeViews} views
 - Visible Ad Slots/Page: ${simAdSlotsPerPage} units (${simMath.totalAdImpressions} ad impressions)
-- Ad Clicks: ${simClicks} clicks | CPC: ${formatIdr(simCpcIdr)} | eCPM: ${formatIdr(simImpressionCpmIdr)}
-- Credited Earnings: ${formatIdr(simMath.totalEarnings)} | Page RPM: ${formatIdr(simMath.calculatedPageRpm)}
+- Ad Clicks: ${simClicks} clicks | CPC: ${formatMoneyPrecise(simCpcIdr, true)} | eCPM: ${formatMoneyPrecise(simImpressionCpmIdr, true)}
+- Credited Earnings: ${formatMoneyPrecise(simMath.totalEarnings, true)} | Page RPM: ${formatMoneyPrecise(simMath.calculatedPageRpm, true)}
 
 RELATED TERMS IN VIEW:
 ${visibleTerms || "- CPM, RPM, CPC, Active View, CTR, AI Overview"}
@@ -185,8 +181,8 @@ KONTEKS YANG SEDANG SAYA PELAJARI DI KAMUS ISTILAH:
 ANGKA SIMULASI PRIBADI SAYA SAAT INI:
 - Tayangan Halaman (Pageviews): ${simMath.safeViews} views
 - Slot Iklan Terlihat per Halaman: ${simAdSlotsPerPage} unit (${simMath.totalAdImpressions} impresi iklan)
-- Klik Iklan: ${simClicks} klik | CPC: ${formatIdr(simCpcIdr)} | eCPM Impresi: ${formatIdr(simImpressionCpmIdr)}
-- Taksiran Masuk Saldo: ${formatIdr(simMath.totalEarnings)} | Page RPM Tercatat: ${formatIdr(simMath.calculatedPageRpm)}
+- Klik Iklan: ${simClicks} klik | CPC: ${formatMoneyPrecise(simCpcIdr, false)} | eCPM Impresi: ${formatMoneyPrecise(simImpressionCpmIdr, false)}
+- Taksiran Masuk Saldo: ${formatMoneyPrecise(simMath.totalEarnings, false)} | Page RPM Tercatat: ${formatMoneyPrecise(simMath.calculatedPageRpm, false)}
 
 DAFTAR ISTILAH TERKAIT YANG SEDANG SAYA BACA:
 ${visibleTerms || "- CPM, RPM, CPC, Active View, CTR, dan AI Overview"}
@@ -338,14 +334,22 @@ TUGAS ANDA:
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => applyPreset(10, 2, 3000, 0, 1500)}
+              onClick={() =>
+                isEn
+                  ? applyPreset(10, 2, 48000, 0, 8000)
+                  : applyPreset(10, 2, 3000, 0, 1500)
+              }
               className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors whitespace-nowrap"
             >
               {tr("Skenario: 10 Views (0 Klik)", "Preset: 10 Views (0 Clicks)")}
             </button>
             <button
               type="button"
-              onClick={() => applyPreset(250, 3, 4500, 2, 1800)}
+              onClick={() =>
+                isEn
+                  ? applyPreset(250, 3, 64000, 2, 8000)
+                  : applyPreset(250, 3, 4500, 2, 1800)
+              }
               className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors whitespace-nowrap"
             >
               {tr(
@@ -355,7 +359,11 @@ TUGAS ANDA:
             </button>
             <button
               type="button"
-              onClick={() => applyPreset(1000, 3, 5000, 0, 1800)}
+              onClick={() =>
+                isEn
+                  ? applyPreset(1000, 3, 80000, 0, 8000)
+                  : applyPreset(1000, 3, 5000, 0, 1800)
+              }
               className="px-2.5 py-1.5 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded transition-colors whitespace-nowrap"
             >
               {tr(
@@ -407,16 +415,21 @@ TUGAS ANDA:
               <label className="block text-xs font-medium text-slate-700 mb-1.5">
                 {tr(
                   "eCPM Impresi (Rp / 1.000 Iklan)",
-                  "Impression eCPM (Rp / 1k Ads)"
+                  "Impression eCPM ($ / 1k Ads)"
                 )}
               </label>
               <input
                 type="number"
                 min={0}
-                step={500}
-                value={simImpressionCpmIdr}
+                step={isEn ? 0.1 : 500}
+                value={idrToDisplayInput(simImpressionCpmIdr, isEn, undefined, 2)}
                 onChange={(e) =>
-                  setSimImpressionCpmIdr(Math.max(0, Number(e.target.value) || 0))
+                  setSimImpressionCpmIdr(
+                    displayInputToIdr(
+                      Math.max(0, Number(e.target.value) || 0),
+                      isEn
+                    )
+                  )
                 }
                 className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
               />
@@ -439,15 +452,20 @@ TUGAS ANDA:
 
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                {tr("Rata-rata CPC per Klik (Rp)", "Avg CPC per Click (Rp)")}
+                {tr("Rata-rata CPC per Klik (Rp)", "Avg CPC per Click ($)")}
               </label>
               <input
                 type="number"
                 min={0}
-                step={200}
-                value={simCpcIdr}
+                step={isEn ? 0.05 : 200}
+                value={idrToDisplayInput(simCpcIdr, isEn, undefined, 2)}
                 onChange={(e) =>
-                  setSimCpcIdr(Math.max(0, Number(e.target.value) || 0))
+                  setSimCpcIdr(
+                    displayInputToIdr(
+                      Math.max(0, Number(e.target.value) || 0),
+                      isEn
+                    )
+                  )
                 }
                 className="w-full px-3 py-2 text-sm font-mono tabular-nums bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
               />
@@ -462,12 +480,13 @@ TUGAS ANDA:
                   {tr("Pendapatan Riil Masuk Saldo", "Actual Credited Balance")}
                 </span>
                 <span className="mt-1.5 block text-xl font-bold font-mono tabular-nums text-slate-900">
-                  {formatIdr(simMath.totalEarnings)}
+                  {formatMoneyPrecise(simMath.totalEarnings, isEn)}
                 </span>
                 <span className="mt-1 block text-xs text-slate-600 tabular-nums">
                   {tr("Impresi:", "Impressions:")}{" "}
-                  {formatIdr(simMath.revenueFromImpressions)} +{" "}
-                  {tr("Klik:", "Clicks:")} {formatIdr(simMath.revenueFromClicks)}
+                  {formatMoneyPrecise(simMath.revenueFromImpressions, isEn)} +{" "}
+                  {tr("Klik:", "Clicks:")}{" "}
+                  {formatMoneyPrecise(simMath.revenueFromClicks, isEn)}
                 </span>
               </div>
 
@@ -476,7 +495,7 @@ TUGAS ANDA:
                   {tr("Page RPM Tercatat", "Reported Page RPM")}
                 </span>
                 <span className="mt-1.5 block text-xl font-bold font-mono tabular-nums text-slate-900">
-                  {formatIdr(simMath.calculatedPageRpm)}
+                  {formatMoneyPrecise(simMath.calculatedPageRpm, isEn)}
                 </span>
                 <span className="mt-1 block text-xs text-slate-500 tabular-nums">
                   {tr("Skala per 1.000 pageviews", "Scaled per 1,000 pageviews")}
@@ -488,10 +507,10 @@ TUGAS ANDA:
                   Impression RPM &amp; CTR
                 </span>
                 <span className="mt-1.5 block text-xl font-bold font-mono tabular-nums text-slate-900">
-                  {formatIdr(simMath.calculatedImpressionRpm)}
+                  {formatMoneyPrecise(simMath.calculatedImpressionRpm, isEn)}
                 </span>
                 <span className="mt-1 block text-xs text-slate-500 tabular-nums">
-                  {formatNumber(simMath.totalAdImpressions, isEn)}{" "}
+                  {formatLocaleNumber(simMath.totalAdImpressions, isEn)}{" "}
                   {tr("impresi iklan", "ad impressions")}{" "}
                   <span aria-hidden="true">·</span> CTR{" "}
                   {simMath.calculatedCtr.toFixed(2)}%
@@ -509,12 +528,12 @@ TUGAS ANDA:
                     </strong>{" "}
                     The earned amount of{" "}
                     <strong className="font-mono text-slate-900">
-                      {formatIdr(simMath.totalEarnings)}
+                      {formatMoneyPrecise(simMath.totalEarnings, true)}
                     </strong>{" "}
                     <strong>still goes into your AdSense balance</strong> and is
                     never lost.{" "}
                     <strong className="font-mono text-slate-900">
-                      {formatIdr(simMath.calculatedPageRpm)}
+                      {formatMoneyPrecise(simMath.calculatedPageRpm, true)}
                     </strong>{" "}
                     (Page RPM) is just a standardized rate (like miles per hour—your
                     distance still counts even before traveling a full hour).
@@ -538,12 +557,12 @@ TUGAS ANDA:
                     </strong>{" "}
                     Uang sebesar{" "}
                     <strong className="font-mono text-slate-900">
-                      {formatIdr(simMath.totalEarnings)}
+                      {formatMoneyPrecise(simMath.totalEarnings, false)}
                     </strong>{" "}
                     <strong>TETAP masuk ke saldo AdSense Anda</strong> dan tidak
                     hangus. Angka{" "}
                     <strong className="font-mono text-slate-900">
-                      {formatIdr(simMath.calculatedPageRpm)}
+                      {formatMoneyPrecise(simMath.calculatedPageRpm, false)}
                     </strong>{" "}
                     (Page RPM) hanyalah taksiran pembanding jika laju performa
                     tersebut dijalankan sampai 1.000 views—sama seperti kecepatan
