@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Network,
   Check,
@@ -21,12 +21,16 @@ interface LinkArchitectLabProps {
   articles: BlogArticle[];
   checkedBlogKitIds: string[];
   onToggleBlogKit: (id: string) => void;
+  activeSubNav?: { id: string; nonce: number } | null;
+  onSubNavChange?: (subId: string) => void;
 }
 
 export const LinkArchitectLab: React.FC<LinkArchitectLabProps> = ({
   articles,
   checkedBlogKitIds,
   onToggleBlogKit,
+  activeSubNav,
+  onSubNavChange,
 }) => {
   const { isEn, tr } = useUiLanguage();
 
@@ -159,6 +163,21 @@ export const LinkArchitectLab: React.FC<LinkArchitectLabProps> = ({
   const [subTab, setSubTab] = useState<"internal" | "blogkit" | "network">(
     "internal"
   );
+
+  useEffect(() => {
+    if (!activeSubNav) return;
+    if (
+      activeSubNav.id === "internal" ||
+      activeSubNav.id === "blogkit" ||
+      activeSubNav.id === "network"
+    ) {
+      setSubTab(activeSubNav.id);
+    }
+  }, [activeSubNav]);
+
+  useEffect(() => {
+    onSubNavChange?.(subTab);
+  }, [subTab, onSubNavChange]);
 
   // Tab 1: Internal Linking State
   const [architectureModel, setArchitectureModel] = useState(

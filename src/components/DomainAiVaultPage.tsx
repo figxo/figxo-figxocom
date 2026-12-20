@@ -61,6 +61,8 @@ interface DomainAiVaultPageProps {
   domains: DomainStockItem[];
   focusedDomain?: string | null;
   onClearFocusedDomain?: () => void;
+  activeSubNav?: { id: string; nonce: number } | null;
+  onSubNavChange?: (subId: string) => void;
 }
 
 const AI_PROVIDER_TABS: Array<{
@@ -1270,6 +1272,8 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
   domains,
   focusedDomain,
   onClearFocusedDomain,
+  activeSubNav,
+  onSubNavChange,
 }) => {
   const { lang, isEn, tr } = useUiLanguage();
 
@@ -1343,6 +1347,25 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
       // ignore storage errors
     }
   }, [collapsedBoxes]);
+
+  useEffect(() => {
+    if (!activeSubNav) return;
+    const id = activeSubNav.id;
+    onSubNavChange?.(id);
+    if (
+      id === "prompt" ||
+      id === "answers" ||
+      id === "synthesis" ||
+      id === "consult"
+    ) {
+      setCollapsedBoxes((prev) => ({ ...prev, [id]: false }));
+      requestAnimationFrame(() => {
+        document
+          .getElementById(`vault-section-${id}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }, [activeSubNav, onSubNavChange]);
 
   useEffect(() => {
     const handleScrollOrResize = () => {
@@ -2674,7 +2697,10 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
           </section>
 
           {/* Prompt & Quick AI Launcher */}
-          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <section
+            id="vault-section-prompt"
+            className="bg-white border border-slate-200 rounded-lg overflow-hidden scroll-mt-20"
+          >
             <div
               onClick={() => toggleBox("prompt")}
               className={`px-5 ${
@@ -2770,7 +2796,10 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
           </section>
 
           {/* Multi-AI Response Slots */}
-          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <section
+            id="vault-section-answers"
+            className="bg-white border border-slate-200 rounded-lg overflow-hidden scroll-mt-20"
+          >
             <div
               onClick={() => toggleBox("answers")}
               className={`px-5 ${
@@ -2876,7 +2905,10 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
           </section>
 
           {/* Gemini Synthesis & Personal Reflection */}
-          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <section
+            id="vault-section-synthesis"
+            className="bg-white border border-slate-200 rounded-lg overflow-hidden scroll-mt-20"
+          >
             <div
               onClick={() => toggleBox("synthesis")}
               className={`px-5 ${
@@ -3360,7 +3392,10 @@ export const DomainAiVaultPage: React.FC<DomainAiVaultPageProps> = ({
           </section>
 
           {/* Follow-up Consultation Thread with Gemini */}
-          <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <section
+            id="vault-section-consult"
+            className="bg-white border border-slate-200 rounded-lg overflow-hidden scroll-mt-20"
+          >
             <div
               onClick={() => toggleBox("consult")}
               className={`px-5 ${

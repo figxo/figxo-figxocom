@@ -3294,6 +3294,382 @@ Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip doma
     }
   });
 
+  // 10. Cetak Biru Masa Depan Domain & Strategi Anti-AI Overview (6 Bagian)
+  app.post(
+    "/api/domains/future-blueprint",
+    async (req: Request, res: Response) => {
+      try {
+        const body = req.body as {
+          domain?: string;
+          marketOverride?: "auto" | "id" | "en";
+          nicheHint?: string;
+          extraContext?: string;
+        };
+
+        const rawDomain = (body.domain || "")
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, "")
+          .replace(/^www\./, "")
+          .split("/")[0]
+          .split("?")[0]
+          .split("#")[0]
+          .trim();
+
+        if (
+          !rawDomain ||
+          rawDomain.length < 4 ||
+          rawDomain.length > 253 ||
+          !rawDomain.includes(".") ||
+          !/^[a-z0-9.-]+$/.test(rawDomain)
+        ) {
+          return res.status(400).json({
+            error:
+              "Masukkan nama domain yang valid (contoh: islands.web.id atau example.com).",
+          });
+        }
+
+        const marketOverride =
+          body.marketOverride === "id" || body.marketOverride === "en"
+            ? body.marketOverride
+            : "auto";
+        const nicheHint = (body.nicheHint || "").trim().slice(0, 220);
+        const extraContext = (body.extraContext || "").trim().slice(0, 600);
+
+        const isIdCcTld =
+          rawDomain.endsWith(".web.id") ||
+          rawDomain.endsWith(".my.id") ||
+          rawDomain.endsWith(".biz.id") ||
+          rawDomain.endsWith(".co.id") ||
+          rawDomain.endsWith(".or.id") ||
+          rawDomain.endsWith(".ac.id") ||
+          rawDomain.endsWith(".sch.id") ||
+          rawDomain.endsWith(".id");
+
+        const marketInstruction =
+          marketOverride === "id"
+            ? "Pengguna memaksa target: Pasar Lokal Indonesia (Bahasa Indonesia)."
+            : marketOverride === "en"
+            ? "Pengguna memaksa target: Pasar Global / Internasional (Bahasa Inggris Tier-1)."
+            : `Tentukan target pasar paling realistis berdasarkan ekstensi (${
+                isIdCcTld ? "ccTLD Indonesia" : "gTLD / Netral Geografis"
+              }) dan relevansi geografis kata kunci pada nama domain "${rawDomain}".`;
+
+        const ai = getAiClient();
+
+        const researchPrompt = `Lakukan riset web terkini (2026-2027) untuk analisis potensi masa depan domain "${rawDomain}".
+- Ekstensi: ${isIdCcTld ? "ccTLD Indonesia" : "gTLD / Global"}
+- Arahan target pasar: ${marketInstruction}
+${nicheHint ? `- Niche/Konsep awal: ${nicheHint}` : ""}
+${extraContext ? `- Catatan tambahan: ${extraContext}` : ""}
+
+Cari tahu:
+1. Kondisi SERP & tekanan Google AI Overview (zero-click) di niche kata kunci domain tersebut saat ini.
+2. Topik/kueri apa yang masih menghasilkan klik nyata, niat transaksi/booking, pengalaman lapangan, dan kalkulasi lokal dinamis.
+3. Program afiliasi nyata (lokal maupun global) yang relevan, aktif, dan realistis disetujui untuk situs baru di niche ini beserta kisaran komisi umumnya.
+4. Ide produk digital kecil ($5-$19 / Rp 25.000-Rp 99.000) yang laris dibeli audiens niche ini.`;
+
+        const research = await runGroundedResearch(ai, researchPrompt, false);
+
+        const { result, modelUsed } = await executeGeminiWithFallback(
+          async (model) => {
+            return await ai.interactions.create({
+              model,
+              system_instruction:
+                "Anda adalah Senior SEO Strategist, Niche Site Architect, dan Spesialis Monetisasi Media Digital (Google AdSense & Affiliate Marketing) di era Google AI Overview (2026-2027). Jawaban Anda WAJIB tajam, konkret, no fluff, 100% spesifik pada nama domain yang diberikan (hindari saran klise). Penjelasan strategis ditulis dalam Bahasa Indonesia yang profesional. PENTING: Jika recommendedLanguage adalah 'en' (pasar global/internasional), tuliskan seluruh ide judul artikel, contoh target keyword, rekomendasi nama kategori/pilar, dan insiderOpeningExample dalam Bahasa Inggris yang natural, sementara penjelasan strategi tetap Bahasa Indonesia.\n\n" +
+                SIX_PILLAR_GUIDANCE_ID,
+              input: `Susun cetak biru (blueprint) 6 bagian yang lengkap untuk masa depan domain "${rawDomain}".
+
+Parameter Input:
+- Nama Domain: ${rawDomain}
+- Jenis TLD: ${isIdCcTld ? "ccTLD Indonesia" : "gTLD / Global"}
+- Target Pasar: ${marketInstruction}
+${nicheHint ? `- Petunjuk Niche: ${nicheHint}` : ""}
+${extraContext ? `- Konteks Tambahan: ${extraContext}` : ""}
+
+Data Riset Web Terkini (Google Search Grounding):
+${research.text}
+
+Ketentuan jumlah item wajib:
+- section1Geotargeting.topicalPillars: tepat 3 sampai 4 pilar utama.
+- section2EatenByAi: 5 sampai 7 contoh topik/keyword zero-click yang sudah dimakan AI Overview di niche ${rawDomain}.
+- section3SafeOpportunities: TOTAL 12 sampai 15 ide judul artikel High Intent (clusterATransactional: 4-5, clusterBFieldExperience: 4-5, clusterCCostAndModular: 4-5). Setiap judul wajib menyertakan whyAiFails yang spesifik.
+- section4AntiAiWriting2026: 4-5 detail bukti lokal konkret, 3-4 widget/konversi above the fold, dan 1 insiderOpeningExample nyata.
+- section5DualMonetization.affiliates: 3 sampai 5 program afiliasi relevan lengkap dengan scope, commissionNote, whyRelevant, dan articlePlacement.
+- section5DualMonetization.digitalProducts: 1 sampai 2 ide produk digital murah ($5–$19 atau Rp 25.000–Rp 99.000).
+- section6AdSenseReadiness: 3 kelompok checklist (Standar Bahasa & Format Visual, Halaman Wajib AdSense, Target Tayang Awal 20–25 artikel 1.000–1.500 kata + internal linking).`,
+              store: false,
+              response_format: {
+                type: "text",
+                mime_type: "application/json",
+                schema: {
+                  type: "object",
+                  properties: {
+                    recommendedMarket: {
+                      type: "string",
+                      enum: ["Indonesia (Lokal)", "Global (Bahasa Inggris)"],
+                    },
+                    recommendedLanguage: {
+                      type: "string",
+                      enum: ["id", "en"],
+                    },
+                    tldType: {
+                      type: "string",
+                      enum: ["ccTLD", "gTLD", "Lainnya"],
+                    },
+                    nicheDetected: { type: "string" },
+                    futureOutlookVerdict: {
+                      type: "string",
+                      enum: [
+                        "Sangat Potensial",
+                        "Potensial dengan Pivot",
+                        "Berisiko Tinggi",
+                      ],
+                    },
+                    futureOutlookSummary: { type: "string" },
+                    section1Geotargeting: {
+                      type: "object",
+                      properties: {
+                        nameAndExtensionEvaluation: { type: "string" },
+                        targetAudienceAndLanguage: { type: "string" },
+                        topicalPillars: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              name: { type: "string" },
+                              focus: { type: "string" },
+                              exampleAngles: {
+                                type: "array",
+                                items: { type: "string" },
+                              },
+                            },
+                            required: ["name", "focus", "exampleAngles"],
+                          },
+                        },
+                      },
+                      required: [
+                        "nameAndExtensionEvaluation",
+                        "targetAudienceAndLanguage",
+                        "topicalPillars",
+                      ],
+                    },
+                    section2EatenByAi: {
+                      type: "array",
+                      items: {
+                        type: "object",
+                        properties: {
+                          topicOrKeyword: { type: "string" },
+                          category: { type: "string" },
+                          whyZeroClick: { type: "string" },
+                        },
+                        required: [
+                          "topicOrKeyword",
+                          "category",
+                          "whyZeroClick",
+                        ],
+                      },
+                    },
+                    section3SafeOpportunities: {
+                      type: "object",
+                      properties: {
+                        clusterATransactional: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              title: { type: "string" },
+                              targetKeyword: { type: "string" },
+                              intentType: { type: "string" },
+                              whyAiFails: { type: "string" },
+                            },
+                            required: [
+                              "title",
+                              "targetKeyword",
+                              "intentType",
+                              "whyAiFails",
+                            ],
+                          },
+                        },
+                        clusterBFieldExperience: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              title: { type: "string" },
+                              targetKeyword: { type: "string" },
+                              intentType: { type: "string" },
+                              whyAiFails: { type: "string" },
+                            },
+                            required: [
+                              "title",
+                              "targetKeyword",
+                              "intentType",
+                              "whyAiFails",
+                            ],
+                          },
+                        },
+                        clusterCCostAndModular: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              title: { type: "string" },
+                              targetKeyword: { type: "string" },
+                              intentType: { type: "string" },
+                              whyAiFails: { type: "string" },
+                            },
+                            required: [
+                              "title",
+                              "targetKeyword",
+                              "intentType",
+                              "whyAiFails",
+                            ],
+                          },
+                        },
+                      },
+                      required: [
+                        "clusterATransactional",
+                        "clusterBFieldExperience",
+                        "clusterCCostAndModular",
+                      ],
+                    },
+                    section4AntiAiWriting2026: {
+                      type: "object",
+                      properties: {
+                        localProofDetails: {
+                          type: "array",
+                          items: { type: "string" },
+                        },
+                        aboveTheFoldWidgets: {
+                          type: "array",
+                          items: { type: "string" },
+                        },
+                        insiderOpeningExample: { type: "string" },
+                        insiderStyleNotes: { type: "string" },
+                      },
+                      required: [
+                        "localProofDetails",
+                        "aboveTheFoldWidgets",
+                        "insiderOpeningExample",
+                        "insiderStyleNotes",
+                      ],
+                    },
+                    section5DualMonetization: {
+                      type: "object",
+                      properties: {
+                        affiliates: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              platform: { type: "string" },
+                              scope: {
+                                type: "string",
+                                enum: ["Lokal", "Global", "Lokal & Global"],
+                              },
+                              commissionNote: { type: "string" },
+                              whyRelevant: { type: "string" },
+                              articlePlacement: { type: "string" },
+                            },
+                            required: [
+                              "platform",
+                              "scope",
+                              "commissionNote",
+                              "whyRelevant",
+                              "articlePlacement",
+                            ],
+                          },
+                        },
+                        digitalProducts: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              name: { type: "string" },
+                              priceRange: { type: "string" },
+                              format: { type: "string" },
+                              buyerTrigger: { type: "string" },
+                            },
+                            required: [
+                              "name",
+                              "priceRange",
+                              "format",
+                              "buyerTrigger",
+                            ],
+                          },
+                        },
+                      },
+                      required: ["affiliates", "digitalProducts"],
+                    },
+                    section6AdSenseReadiness: {
+                      type: "object",
+                      properties: {
+                        languageAndVisualStandards: {
+                          type: "array",
+                          items: { type: "string" },
+                        },
+                        mandatoryPagesNote: { type: "string" },
+                        initialArticleTargetNote: { type: "string" },
+                        checklistGroups: {
+                          type: "array",
+                          items: {
+                            type: "object",
+                            properties: {
+                              groupTitle: { type: "string" },
+                              items: {
+                                type: "array",
+                                items: { type: "string" },
+                              },
+                            },
+                            required: ["groupTitle", "items"],
+                          },
+                        },
+                      },
+                      required: [
+                        "languageAndVisualStandards",
+                        "mandatoryPagesNote",
+                        "initialArticleTargetNote",
+                        "checklistGroups",
+                      ],
+                    },
+                  },
+                  required: [
+                    "recommendedMarket",
+                    "recommendedLanguage",
+                    "tldType",
+                    "nicheDetected",
+                    "futureOutlookVerdict",
+                    "futureOutlookSummary",
+                    "section1Geotargeting",
+                    "section2EatenByAi",
+                    "section3SafeOpportunities",
+                    "section4AntiAiWriting2026",
+                    "section5DualMonetization",
+                    "section6AdSenseReadiness",
+                  ],
+                },
+              },
+            });
+          },
+          MODEL_ID
+        );
+
+        const parsed = JSON.parse(result.output_text || "{}");
+        return res.json({
+          domain: rawDomain,
+          marketOverride,
+          ...parsed,
+          sources: research.sources,
+          generatedAt: new Date().toISOString(),
+          modelUsed,
+        });
+      } catch (err) {
+        return handleGeminiError(err, res);
+      }
+    }
+  );
+
   if (process.env.NODE_ENV !== "production") {
     const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
@@ -3310,7 +3686,7 @@ Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip doma
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`WRITING TOOL server listening on http://0.0.0.0:${PORT}`);
+    console.log(`AI SHIELD COMMANDER server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

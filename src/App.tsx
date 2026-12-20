@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Activity,
@@ -23,6 +23,10 @@ import {
   Contrast,
   Menu,
   X,
+  Rocket,
+  ChevronDown,
+  ChevronRight,
+  Mountain,
 } from "lucide-react";
 import {
   UiLanguageContext,
@@ -67,6 +71,7 @@ import { AdSenseMonetizationLab } from "./components/AdSenseMonetizationLab";
 import { ContentBriefStudio } from "./components/ContentBriefStudio";
 import { LinkArchitectLab } from "./components/LinkArchitectLab";
 import { DomainStockPage } from "./components/DomainStockPage";
+import { DomainFutureBlueprintLab } from "./components/DomainFutureBlueprintLab";
 import { DailyInstructionsPage } from "./components/DailyInstructionsPage";
 import { DomainAiVaultPage } from "./components/DomainAiVaultPage";
 import { UseCaseQuizPage, type QuizNavigationTarget } from "./components/UseCaseQuizPage";
@@ -74,6 +79,7 @@ import { MicroToolOpportunityLab } from "./components/MicroToolOpportunityLab";
 import { GlossaryPage } from "./components/GlossaryPage";
 import { DocumentationPage } from "./components/DocumentationPage";
 import { GlobalWpBoxToggles } from "./components/GlobalWpBoxToggles";
+import { BrandLogo } from "./components/BrandLogo";
 import {
   applyFontContrastToDocument,
   clampContrastValue,
@@ -91,6 +97,7 @@ type ActiveModule =
   | "brief"
   | "links"
   | "domains"
+  | "blueprint"
   | "daily"
   | "vault"
   | "glossary"
@@ -101,8 +108,9 @@ const STORAGE_CONFIG_KEY = "penarevenue_config_v1";
 const STORAGE_CHECKLIST_KEY = "penarevenue_checklist_v1";
 const STORAGE_BLOGKIT_KEY = "writing_tool_blogkit_v1";
 const STORAGE_UI_PREFS_KEY = "writing_tool_ui_prefs_v1";
+const STORAGE_SIDEBAR_EXPANDED_KEY = "writing_tool_sidebar_expanded_v1";
 
-type ThemePalette = "pale-white" | "dark-navy" | "dark-green";
+type ThemePalette = "pale-white" | "desert-storm" | "dark-navy" | "dark-green";
 type FontScaleMode = "normal" | "senior" | "xlarge";
 
 interface UiPreferences {
@@ -121,6 +129,12 @@ const DEFAULT_UI_PREFS: UiPreferences = {
   language: "id",
 };
 
+interface NavSubItem {
+  id: string;
+  label: string;
+  labelEn: string;
+}
+
 const NAV_ITEMS: Array<{
   id: ActiveModule;
   label: string;
@@ -128,6 +142,7 @@ const NAV_ITEMS: Array<{
   breadcrumb: string;
   breadcrumbEn: string;
   icon: React.ComponentType<{ className?: string }>;
+  subItems?: NavSubItem[];
 }> = [
   {
     id: "dashboard",
@@ -168,6 +183,18 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Google Trends / Rekomendasi & Validasi Ide",
     breadcrumbEn: "Google Trends / Topic Validation & Balance",
     icon: TrendingUp,
+    subItems: [
+      {
+        id: "validator",
+        label: "01. Otomatisasi & Validator Ide",
+        labelEn: "01. Trend Ideas & Batch Validator",
+      },
+      {
+        id: "balance",
+        label: "02. Spike Harian vs Evergreen",
+        labelEn: "02. Spike vs Evergreen Balancer",
+      },
+    ],
   },
   {
     id: "trends",
@@ -184,6 +211,23 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Monetisasi / Niche Bridging & Micro-Tools",
     breadcrumbEn: "Monetization / Niche Bridging & Micro-Tools",
     icon: DollarSign,
+    subItems: [
+      {
+        id: "monetization",
+        label: "01. Optimasi Niche & CPC AdSense",
+        labelEn: "01. Niche & AdSense CPC Optimizer",
+      },
+      {
+        id: "widget",
+        label: "02. Generator Micro-Tool Blog",
+        labelEn: "02. Blog Micro-Tool Generator",
+      },
+      {
+        id: "checklist",
+        label: "03. Arsitektur & Teknis AdSense",
+        labelEn: "03. AdSense Tech & Architecture",
+      },
+    ],
   },
   {
     id: "toolideas",
@@ -208,6 +252,23 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Link & Struktur / Silo, Kelengkapan & Jaringan Blog",
     breadcrumbEn: "Links & Structure / Silos, Blog Kit & Network",
     icon: Network,
+    subItems: [
+      {
+        id: "internal",
+        label: "01. Struktur Link & Silo Artikel",
+        labelEn: "01. Internal Links & Content Silos",
+      },
+      {
+        id: "blogkit",
+        label: "02. Kelengkapan Blog & Generator Kode",
+        labelEn: "02. Site Readiness & Code Generators",
+      },
+      {
+        id: "network",
+        label: "03. Strategi Multi-Blog & Kerjasama",
+        labelEn: "03. Multi-Site & Partner Outreach",
+      },
+    ],
   },
   {
     id: "domains",
@@ -216,6 +277,68 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Stok Domain / Inventaris & Audit Footprint",
     breadcrumbEn: "Domain Stock / Inventory & Footprint Audit",
     icon: Globe,
+    subItems: [
+      {
+        id: "inventory",
+        label: "01. Daftar & Audit Stok Domain",
+        labelEn: "01. Domain List & Footprint Audit",
+      },
+      {
+        id: "expiring",
+        label: "02. Peringatan Segera Expired",
+        labelEn: "02. Expiring Soon Alert (≤60d)",
+      },
+      {
+        id: "ai-alert",
+        label: "03. Alert Daya Tahan Era AI",
+        labelEn: "03. AI-Era Resilience Alerts",
+      },
+      {
+        id: "import",
+        label: "04. Impor CSV / Domain Baru",
+        labelEn: "04. Import CSV / New Domains",
+      },
+      {
+        id: "gsc",
+        label: "05. Impor Metrik GSC",
+        labelEn: "05. Import GSC Metrics",
+      },
+    ],
+  },
+  {
+    id: "blueprint",
+    label: "Cetak Biru Domain",
+    labelEn: "Domain Blueprint",
+    breadcrumb: "Cetak Biru Domain / Strategi Anti-AI 2026–2027",
+    breadcrumbEn: "Domain Blueprint / 2026–2027 Anti-AI Strategy",
+    icon: Rocket,
+    subItems: [
+      {
+        id: "form",
+        label: "01. Input & Geotargeting",
+        labelEn: "01. Input & Geotargeting",
+      },
+      {
+        id: "s1",
+        label: "02. Potensi & Pilar Topikal",
+        labelEn: "02. Potential & Topical Pillars",
+      },
+      {
+        id: "s3",
+        label: "03. Judul Tambang Klik (A/B/C)",
+        labelEn: "03. High-Intent Titles (A/B/C)",
+      },
+      {
+        id: "s5",
+        label: "04. Monetisasi Ganda & Produk",
+        labelEn: "04. Dual Monetization & Products",
+      },
+      {
+        id: "s6",
+        label: "05. Checklist Lolos AdSense",
+        labelEn: "05. AdSense Readiness Checklist",
+      },
+    ],
   },
   {
     id: "daily",
@@ -224,6 +347,33 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Instruksi Harian / Action Plan & Tracker Domain",
     breadcrumbEn: "Daily Instructions / Action Plan & SERP Tracker",
     icon: ListChecks,
+    subItems: [
+      {
+        id: "all",
+        label: "01. Semua Antrean Domain",
+        labelEn: "01. All Domain Queue",
+      },
+      {
+        id: "near-adsense",
+        label: "02. Hampir Siap AdSense",
+        labelEn: "02. Near AdSense Ready",
+      },
+      {
+        id: "expiring-60",
+        label: "03. Segera Expired (≤60 hr)",
+        labelEn: "03. Expiring Soon (≤60d)",
+      },
+      {
+        id: "serp-issues",
+        label: "04. Kendala SERP & Indeks",
+        labelEn: "04. SERP & Index Issues",
+      },
+      {
+        id: "do-not-renew",
+        label: "05. Evaluasi Jangan Perpanjang",
+        labelEn: "05. Do Not Renew Review",
+      },
+    ],
   },
   {
     id: "vault",
@@ -232,6 +382,28 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Brankas Riset AI / Arsip Diskusi Multi-AI per Domain",
     breadcrumbEn: "AI Research Vault / Per-Domain Multi-AI Archives",
     icon: FolderSearch,
+    subItems: [
+      {
+        id: "prompt",
+        label: "01. Arsip & Prompt Riset",
+        labelEn: "01. Archives & Research Prompt",
+      },
+      {
+        id: "answers",
+        label: "02. Tab Jawaban Multi-AI",
+        labelEn: "02. Multi-AI Answer Tabs",
+      },
+      {
+        id: "synthesis",
+        label: "03. Sintesis & Perbandingan AI",
+        labelEn: "03. AI Synthesis & Comparison",
+      },
+      {
+        id: "consult",
+        label: "04. Tanya-Jawab Lanjutan",
+        labelEn: "04. Follow-Up Consultation",
+      },
+    ],
   },
   {
     id: "glossary",
@@ -248,16 +420,69 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Panduan / Teknis, Asumsi & Deploy",
     breadcrumbEn: "Guide / Specs, Limits & Deployment",
     icon: BookOpen,
+    subItems: [
+      {
+        id: "all",
+        label: "Semua Bagian",
+        labelEn: "All Sections",
+      },
+      {
+        id: "usage",
+        label: "01. Cara Pakai & Kasus",
+        labelEn: "01. Usage & Workflows",
+      },
+      {
+        id: "specs",
+        label: "02. Teknis & Batasan",
+        labelEn: "02. Specs & Limits",
+      },
+      {
+        id: "deploy",
+        label: "03. Panduan Deploy",
+        labelEn: "03. Deployment Guide",
+      },
+    ],
   },
 ];
 
 export default function App() {
   const [activeModule, setActiveModule] = useState<ActiveModule>("dashboard");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [hoveredNavTooltip, setHoveredNavTooltip] = useState<{
+  const [hoveredFlyout, setHoveredFlyout] = useState<{
+    moduleId: ActiveModule;
     label: string;
     top: number;
     left: number;
+    subItems?: NavSubItem[];
+  } | null>(null);
+  const flyoutCloseTimerRef = useRef<number | null>(null);
+  const [expandedNavGroups, setExpandedNavGroups] = useState<
+    Partial<Record<ActiveModule, boolean>>
+  >(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_SIDEBAR_EXPANDED_KEY);
+      if (raw) return JSON.parse(raw) as Partial<Record<ActiveModule, boolean>>;
+    } catch {
+      // ignore storage errors
+    }
+    return { links: true };
+  });
+  const [activeSubByModule, setActiveSubByModule] = useState<
+    Partial<Record<ActiveModule, string>>
+  >({
+    gtrends: "validator",
+    adsense: "monetization",
+    links: "internal",
+    domains: "inventory",
+    blueprint: "form",
+    daily: "all",
+    vault: "prompt",
+    docs: "all",
+  });
+  const [subNavRequest, setSubNavRequest] = useState<{
+    module: ActiveModule;
+    id: string;
+    nonce: number;
   } | null>(null);
   const [contrastPopoverOpen, setContrastPopoverOpen] = useState(false);
   const contrastPopoverRef = useRef<HTMLDivElement | null>(null);
@@ -347,6 +572,10 @@ export default function App() {
   const [focusedVaultDomain, setFocusedVaultDomain] = useState<string | null>(
     null
   );
+  const [blueprintDraft, setBlueprintDraft] = useState<{
+    domain?: string;
+    niche?: string;
+  }>({});
 
   const [uiPrefs, setUiPrefs] = useState<UiPreferences>(() => {
     try {
@@ -355,6 +584,7 @@ export default function App() {
         const parsed = JSON.parse(raw) as Partial<UiPreferences>;
         return {
           themePalette:
+            parsed.themePalette === "desert-storm" ||
             parsed.themePalette === "dark-navy" ||
             parsed.themePalette === "dark-green" ||
             parsed.themePalette === "pale-white"
@@ -391,6 +621,25 @@ export default function App() {
       // ignore
     }
   }, [uiPrefs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_SIDEBAR_EXPANDED_KEY,
+        JSON.stringify(expandedNavGroups)
+      );
+    } catch {
+      // ignore
+    }
+  }, [expandedNavGroups]);
+
+  useEffect(() => {
+    return () => {
+      if (flyoutCloseTimerRef.current !== null) {
+        window.clearTimeout(flyoutCloseTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!contrastPopoverOpen) return;
@@ -986,6 +1235,52 @@ export default function App() {
     setMobileMenuOpen(false);
   };
 
+  const clearFlyoutTimer = () => {
+    if (flyoutCloseTimerRef.current !== null) {
+      window.clearTimeout(flyoutCloseTimerRef.current);
+      flyoutCloseTimerRef.current = null;
+    }
+  };
+
+  const scheduleFlyoutClose = () => {
+    clearFlyoutTimer();
+    flyoutCloseTimerRef.current = window.setTimeout(() => {
+      setHoveredFlyout(null);
+    }, 180);
+  };
+
+  const toggleNavGroup = (moduleId: ActiveModule) => {
+    setExpandedNavGroups((prev) => ({ ...prev, [moduleId]: !prev[moduleId] }));
+  };
+
+  const handleSelectSubNav = (moduleId: ActiveModule, subId: string) => {
+    clearFlyoutTimer();
+    setHoveredFlyout(null);
+    setActiveModule(moduleId);
+    setActiveSubByModule((prev) => ({ ...prev, [moduleId]: subId }));
+    setExpandedNavGroups((prev) => ({ ...prev, [moduleId]: true }));
+    setSubNavRequest({ module: moduleId, id: subId, nonce: Date.now() });
+    setMobileMenuOpen(false);
+  };
+
+  const subNavCallbacks = useMemo(() => {
+    const make = (mod: ActiveModule) => (subId: string) => {
+      setActiveSubByModule((prev) =>
+        prev[mod] === subId ? prev : { ...prev, [mod]: subId }
+      );
+    };
+    return {
+      gtrends: make("gtrends"),
+      adsense: make("adsense"),
+      links: make("links"),
+      domains: make("domains"),
+      blueprint: make("blueprint"),
+      daily: make("daily"),
+      vault: make("vault"),
+      docs: make("docs"),
+    };
+  }, []);
+
   const currentNav =
     NAV_ITEMS.find((n) => n.id === activeModule) ?? NAV_ITEMS[0];
 
@@ -1014,11 +1309,7 @@ export default function App() {
             uiPrefs.sidebarCollapsed ? "px-2 justify-center" : "px-5 justify-between"
           }`}
         >
-          {!uiPrefs.sidebarCollapsed && (
-            <span className="font-display text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap truncate">
-              WRITING TOOL
-            </span>
-          )}
+          {!uiPrefs.sidebarCollapsed && <BrandLogo />}
           <button
             type="button"
             onClick={() =>
@@ -1037,10 +1328,14 @@ export default function App() {
                 ? tr("Lebarkan Menu Kiri", "Expand Left Menu")
                 : tr("Ciutkan Menu ke Ikon Saja", "Collapse Menu to Icons")
             }
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors shrink-0"
+            className={`rounded-md transition-all shrink-0 ${
+              uiPrefs.sidebarCollapsed
+                ? "p-1.5 hover:bg-slate-100 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+                : "p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
           >
             {uiPrefs.sidebarCollapsed ? (
-              <PanelLeftOpen className="w-4 h-4" />
+              <BrandLogo compact />
             ) : (
               <PanelLeftClose className="w-4 h-4" />
             )}
@@ -1048,7 +1343,10 @@ export default function App() {
         </div>
 
         <nav
-          onScroll={() => setHoveredNavTooltip(null)}
+          onScroll={() => {
+            clearFlyoutTimer();
+            setHoveredFlyout(null);
+          }}
           className={`sidebar-scroll flex-1 min-h-0 px-2 overflow-y-auto overflow-x-hidden overscroll-contain ${
             uiPrefs.sidebarCollapsed ? "py-2 space-y-0.5" : "py-4 space-y-1"
           }`}
@@ -1057,65 +1355,187 @@ export default function App() {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
             const navLabel = isEn ? item.labelEn : item.label;
+            const hasSub = Boolean(item.subItems && item.subItems.length > 0);
+            const isExpanded = Boolean(expandedNavGroups[item.id]);
+            const activeSubId = activeSubByModule[item.id];
+
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setHoveredNavTooltip(null);
-                  setActiveModule(item.id);
-                }}
-                onMouseEnter={(e) => {
-                  if (!uiPrefs.sidebarCollapsed) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setHoveredNavTooltip({
-                    label: navLabel,
-                    top: rect.top + rect.height / 2,
-                    left: rect.right + 10,
-                  });
-                }}
-                onMouseLeave={() => setHoveredNavTooltip(null)}
-                onFocus={(e) => {
-                  if (!uiPrefs.sidebarCollapsed) return;
-                  const rect = e.currentTarget.getBoundingClientRect();
-                  setHoveredNavTooltip({
-                    label: navLabel,
-                    top: rect.top + rect.height / 2,
-                    left: rect.right + 10,
-                  });
-                }}
-                onBlur={() => setHoveredNavTooltip(null)}
-                title={navLabel}
-                aria-label={navLabel}
-                className={`relative w-full flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                  uiPrefs.sidebarCollapsed
-                    ? "justify-center px-0 py-2"
-                    : "gap-3 px-3 py-2.5"
-                } ${
-                  isActive
-                    ? "btn-cta-accent"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                }`}
-              >
-                <Icon className="w-4 h-4 shrink-0" />
-                {!uiPrefs.sidebarCollapsed && (
-                  <span className="truncate">{navLabel}</span>
+              <div key={item.id} className="space-y-0.5">
+                <div className="flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearFlyoutTimer();
+                      setHoveredFlyout(null);
+                      setActiveModule(item.id);
+                      if (hasSub && !uiPrefs.sidebarCollapsed) {
+                        setExpandedNavGroups((prev) => ({
+                          ...prev,
+                          [item.id]: true,
+                        }));
+                      }
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!uiPrefs.sidebarCollapsed) return;
+                      clearFlyoutTimer();
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const estHeight = hasSub
+                        ? 44 + (item.subItems?.length ?? 0) * 32
+                        : 36;
+                      const safeTop = Math.min(
+                        Math.max(8, rect.top - 4),
+                        Math.max(8, window.innerHeight - estHeight - 12)
+                      );
+                      setHoveredFlyout({
+                        moduleId: item.id,
+                        label: navLabel,
+                        top: safeTop,
+                        left: rect.right + 10,
+                        subItems: item.subItems,
+                      });
+                    }}
+                    onMouseLeave={() => {
+                      if (!uiPrefs.sidebarCollapsed) return;
+                      scheduleFlyoutClose();
+                    }}
+                    title={uiPrefs.sidebarCollapsed ? undefined : navLabel}
+                    aria-label={navLabel}
+                    aria-expanded={hasSub ? isExpanded : undefined}
+                    className={`relative flex-1 min-w-0 flex items-center text-sm font-medium rounded-md transition-colors whitespace-nowrap ${
+                      uiPrefs.sidebarCollapsed
+                        ? "justify-center px-0 py-2"
+                        : "gap-2.5 px-3 py-2"
+                    } ${
+                      isActive
+                        ? hasSub && !uiPrefs.sidebarCollapsed
+                          ? "nav-parent-active border"
+                          : "btn-cta-accent"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                    }`}
+                  >
+                    <Icon className="w-4 h-4 shrink-0" />
+                    {!uiPrefs.sidebarCollapsed && (
+                      <span className="truncate flex-1 text-left">
+                        {navLabel}
+                      </span>
+                    )}
+                  </button>
+
+                  {!uiPrefs.sidebarCollapsed && hasSub && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleNavGroup(item.id);
+                      }}
+                      aria-label={
+                        isExpanded
+                          ? tr(`Tutup submenu ${navLabel}`, `Collapse ${navLabel} submenu`)
+                          : tr(`Buka submenu ${navLabel}`, `Expand ${navLabel} submenu`)
+                      }
+                      aria-expanded={isExpanded}
+                      className={`p-1.5 rounded-md transition-colors shrink-0 ${
+                        isActive
+                          ? "nav-parent-active border border-transparent"
+                          : "text-slate-400 hover:text-slate-800 hover:bg-slate-100"
+                      }`}
+                    >
+                      {isExpanded ? (
+                        <ChevronDown className="w-3.5 h-3.5" />
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </div>
+
+                {!uiPrefs.sidebarCollapsed && hasSub && isExpanded && (
+                  <div className="ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 py-0.5">
+                    {item.subItems!.map((sub) => {
+                      const subLabel = isEn ? sub.labelEn : sub.label;
+                      const isSubActive = isActive && activeSubId === sub.id;
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => handleSelectSubNav(item.id, sub.id)}
+                          title={subLabel}
+                          className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-xs rounded-md transition-colors text-left ${
+                            isSubActive
+                              ? "btn-cta-accent font-semibold"
+                              : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium"
+                          }`}
+                        >
+                          <span className="truncate">{subLabel}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 )}
-              </button>
+              </div>
             );
           })}
         </nav>
 
-        {uiPrefs.sidebarCollapsed && hoveredNavTooltip && (
+        {uiPrefs.sidebarCollapsed && hoveredFlyout && (
           <div
-            role="tooltip"
+            role={hoveredFlyout.subItems ? "menu" : "tooltip"}
+            onMouseEnter={clearFlyoutTimer}
+            onMouseLeave={scheduleFlyoutClose}
             style={{
-              top: `${hoveredNavTooltip.top}px`,
-              left: `${hoveredNavTooltip.left}px`,
+              top: `${hoveredFlyout.top}px`,
+              left: `${hoveredFlyout.left}px`,
             }}
-            className="hidden lg:block fixed -translate-y-1/2 px-2.5 py-1.5 text-xs font-medium bg-white text-slate-900 border border-slate-200 rounded-md shadow-lg whitespace-nowrap z-[60] pointer-events-none"
+            className="hidden lg:block fixed bg-white text-slate-900 border border-slate-200 rounded-lg shadow-xl z-[60] overflow-hidden min-w-[200px] max-w-[280px]"
           >
-            {hoveredNavTooltip.label}
+            <button
+              type="button"
+              onClick={() => {
+                clearFlyoutTimer();
+                setActiveModule(hoveredFlyout.moduleId);
+                setHoveredFlyout(null);
+              }}
+              className={`w-full text-left px-3 py-2 text-xs font-bold transition-colors flex items-center justify-between gap-2 ${
+                hoveredFlyout.subItems
+                  ? "border-b border-slate-100 bg-slate-50 hover:bg-slate-100 text-slate-900"
+                  : activeModule === hoveredFlyout.moduleId
+                  ? "btn-cta-accent"
+                  : "hover:bg-slate-50 text-slate-900"
+              }`}
+            >
+              <span className="truncate">{hoveredFlyout.label}</span>
+              {hoveredFlyout.subItems && (
+                <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              )}
+            </button>
+
+            {hoveredFlyout.subItems && (
+              <div className="p-1.5 space-y-0.5">
+                {hoveredFlyout.subItems.map((sub) => {
+                  const subLabel = isEn ? sub.labelEn : sub.label;
+                  const isSubActive =
+                    activeModule === hoveredFlyout.moduleId &&
+                    activeSubByModule[hoveredFlyout.moduleId] === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      role="menuitem"
+                      onClick={() =>
+                        handleSelectSubNav(hoveredFlyout.moduleId, sub.id)
+                      }
+                      className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md transition-colors truncate ${
+                        isSubActive
+                          ? "btn-cta-accent font-semibold"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium"
+                      }`}
+                    >
+                      {subLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
@@ -1171,9 +1591,7 @@ export default function App() {
           />
           <aside className="relative w-72 max-w-full bg-white h-full border-r border-slate-200 flex flex-col z-10 overflow-y-auto">
             <div className="h-16 px-5 flex items-center justify-between border-b border-slate-200 shrink-0">
-              <span className="font-display text-lg font-bold tracking-tight text-slate-900">
-                WRITING TOOL
-              </span>
+              <BrandLogo />
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -1187,23 +1605,75 @@ export default function App() {
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isActive = activeModule === item.id;
+                const navLabel = isEn ? item.labelEn : item.label;
+                const hasSub = Boolean(item.subItems && item.subItems.length > 0);
+                const isExpanded = Boolean(expandedNavGroups[item.id]);
+                const activeSubId = activeSubByModule[item.id];
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveModule(item.id);
-                      setMobileMenuOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
-                      isActive
-                        ? "btn-cta-accent"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    <span>{isEn ? item.labelEn : item.label}</span>
-                  </button>
+                  <div key={item.id} className="space-y-0.5">
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveModule(item.id);
+                          if (hasSub) {
+                            setExpandedNavGroups((prev) => ({
+                              ...prev,
+                              [item.id]: true,
+                            }));
+                          } else {
+                            setMobileMenuOpen(false);
+                          }
+                        }}
+                        className={`flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors ${
+                          isActive
+                            ? hasSub
+                              ? "nav-parent-active border"
+                              : "btn-cta-accent"
+                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                        }`}
+                      >
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{navLabel}</span>
+                      </button>
+                      {hasSub && (
+                        <button
+                          type="button"
+                          onClick={() => toggleNavGroup(item.id)}
+                          aria-expanded={isExpanded}
+                          className="p-2 rounded-md text-slate-400 hover:text-slate-800 hover:bg-slate-100 shrink-0"
+                        >
+                          {isExpanded ? (
+                            <ChevronDown className="w-4 h-4" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                    {hasSub && isExpanded && (
+                      <div className="ml-4 pl-2.5 border-l border-slate-200 space-y-0.5 py-0.5">
+                        {item.subItems!.map((sub) => {
+                          const subLabel = isEn ? sub.labelEn : sub.label;
+                          const isSubActive = isActive && activeSubId === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => handleSelectSubNav(item.id, sub.id)}
+                              className={`w-full text-left px-2.5 py-1.5 text-xs rounded-md transition-colors truncate ${
+                                isSubActive
+                                  ? "btn-cta-accent font-semibold"
+                                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 font-medium"
+                              }`}
+                            >
+                              {subLabel}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </nav>
@@ -1251,6 +1721,11 @@ export default function App() {
                     id: "pale-white",
                     label: "Normal Pale White",
                     Icon: Sun,
+                  },
+                  {
+                    id: "desert-storm",
+                    label: "Desert Storm",
+                    Icon: Mountain,
                   },
                   {
                     id: "dark-navy",
@@ -1594,7 +2069,13 @@ export default function App() {
           )}
 
           {activeModule === "gtrends" && (
-            <GoogleTrendsValidatorLab onGoToBrief={handleGoToBrief} />
+            <GoogleTrendsValidatorLab
+              onGoToBrief={handleGoToBrief}
+              activeSubNav={
+                subNavRequest?.module === "gtrends" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.gtrends}
+            />
           )}
 
           {activeModule === "trends" && (
@@ -1613,6 +2094,10 @@ export default function App() {
               checkedChecklistIds={checkedChecklistIds}
               onToggleChecklist={handleToggleChecklist}
               onGoToBrief={handleGoToBrief}
+              activeSubNav={
+                subNavRequest?.module === "adsense" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.adsense}
             />
           )}
 
@@ -1640,6 +2125,10 @@ export default function App() {
               articles={articles}
               checkedBlogKitIds={checkedBlogKitIds}
               onToggleBlogKit={handleToggleBlogKit}
+              activeSubNav={
+                subNavRequest?.module === "links" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.links}
             />
           )}
 
@@ -1660,6 +2149,11 @@ export default function App() {
                 setActiveModule("vault");
                 setMobileMenuOpen(false);
               }}
+              onOpenBlueprintForDomain={(domain, niche) => {
+                setBlueprintDraft({ domain, niche });
+                setActiveModule("blueprint");
+                setMobileMenuOpen(false);
+              }}
               onGoToBrief={handleGoToBrief}
               onGoToWidget={handleGoToWidget}
               onGoToToolIdeas={handleGoToToolIdeas}
@@ -1668,6 +2162,35 @@ export default function App() {
                 setActiveModule("aiguard");
                 setMobileMenuOpen(false);
               }}
+              activeSubNav={
+                subNavRequest?.module === "domains" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.domains}
+            />
+          )}
+
+          {activeModule === "blueprint" && (
+            <DomainFutureBlueprintLab
+              domains={domains}
+              initialDomain={blueprintDraft.domain}
+              initialNiche={blueprintDraft.niche}
+              onGoToBrief={handleGoToBrief}
+              onGoToWidget={handleGoToWidget}
+              onGoToToolIdeas={handleGoToToolIdeas}
+              onCheckAiRisk={(title, niche) => {
+                setAiGuardDraft({ title, niche, language: "id" });
+                setActiveModule("aiguard");
+                setMobileMenuOpen(false);
+              }}
+              onOpenVaultForDomain={(domain) => {
+                setFocusedVaultDomain(domain);
+                setActiveModule("vault");
+                setMobileMenuOpen(false);
+              }}
+              activeSubNav={
+                subNavRequest?.module === "blueprint" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.blueprint}
             />
           )}
 
@@ -1690,6 +2213,10 @@ export default function App() {
                 setActiveModule("domains");
                 setMobileMenuOpen(false);
               }}
+              activeSubNav={
+                subNavRequest?.module === "daily" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.daily}
             />
           )}
 
@@ -1698,6 +2225,10 @@ export default function App() {
               domains={domains}
               focusedDomain={focusedVaultDomain}
               onClearFocusedDomain={() => setFocusedVaultDomain(null)}
+              activeSubNav={
+                subNavRequest?.module === "vault" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.vault}
             />
           )}
 
@@ -1716,6 +2247,10 @@ export default function App() {
                 setActiveModule(mod);
                 setMobileMenuOpen(false);
               }}
+              activeSubNav={
+                subNavRequest?.module === "docs" ? subNavRequest : null
+              }
+              onSubNavChange={subNavCallbacks.docs}
             />
           )}
         </main>

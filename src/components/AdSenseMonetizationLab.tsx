@@ -24,6 +24,8 @@ interface AdSenseMonetizationLabProps {
   checkedChecklistIds: string[];
   onToggleChecklist: (id: string) => void;
   onGoToBrief: (topic: string, niche: string) => void;
+  activeSubNav?: { id: string; nonce: number } | null;
+  onSubNavChange?: (subId: string) => void;
 }
 
 const CHECKLIST_EN_MAP: Record<
@@ -70,12 +72,29 @@ export const AdSenseMonetizationLab: React.FC<AdSenseMonetizationLabProps> = ({
   checkedChecklistIds,
   onToggleChecklist,
   onGoToBrief,
+  activeSubNav,
+  onSubNavChange,
 }) => {
   const { isEn, tr } = useUiLanguage();
 
   const [subTab, setSubTab] = useState<"monetization" | "widget" | "checklist">(
     initialSubTab ?? "monetization"
   );
+
+  useEffect(() => {
+    if (!activeSubNav) return;
+    if (
+      activeSubNav.id === "monetization" ||
+      activeSubNav.id === "widget" ||
+      activeSubNav.id === "checklist"
+    ) {
+      setSubTab(activeSubNav.id);
+    }
+  }, [activeSubNav]);
+
+  useEffect(() => {
+    onSubNavChange?.(subTab);
+  }, [subTab, onSubNavChange]);
 
   // Monetization state
   const [niches, setNiches] = useState(() =>

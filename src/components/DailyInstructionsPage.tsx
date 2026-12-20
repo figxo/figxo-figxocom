@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
@@ -67,6 +67,8 @@ interface DailyInstructionsPageProps {
   onGoToBrief: (topic: string, niche: string) => void;
   onGoToWidget: (idea: string, niche: string) => void;
   onGoToDomainStock: () => void;
+  activeSubNav?: { id: string; nonce: number } | null;
+  onSubNavChange?: (subId: string) => void;
 }
 
 type QueueFocusMode =
@@ -147,11 +149,30 @@ export const DailyInstructionsPage: React.FC<DailyInstructionsPageProps> = ({
   onGoToBrief,
   onGoToWidget,
   onGoToDomainStock,
+  activeSubNav,
+  onSubNavChange,
 }) => {
   const { isEn, tr } = useUiLanguage();
 
   const [cardLimit, setCardLimit] = useState<3 | 5>(5);
   const [queueFocus, setQueueFocus] = useState<QueueFocusMode>("all");
+
+  useEffect(() => {
+    if (!activeSubNav) return;
+    if (
+      activeSubNav.id === "all" ||
+      activeSubNav.id === "near-adsense" ||
+      activeSubNav.id === "expiring-60" ||
+      activeSubNav.id === "serp-issues" ||
+      activeSubNav.id === "do-not-renew"
+    ) {
+      setQueueFocus(activeSubNav.id);
+    }
+  }, [activeSubNav]);
+
+  useEffect(() => {
+    onSubNavChange?.(queueFocus);
+  }, [queueFocus, onSubNavChange]);
   const [serpModalItem, setSerpModalItem] = useState<DomainStockItem | null>(
     null
   );

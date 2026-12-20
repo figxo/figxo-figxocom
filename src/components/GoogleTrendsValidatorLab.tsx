@@ -22,11 +22,13 @@ import { useUiLanguage } from "../i18n/UiLanguageContext";
 
 interface GoogleTrendsValidatorLabProps {
   onGoToBrief: (topic: string, niche: string) => void;
+  activeSubNav?: { id: string; nonce: number } | null;
+  onSubNavChange?: (subId: string) => void;
 }
 
 export const GoogleTrendsValidatorLab: React.FC<
   GoogleTrendsValidatorLabProps
-> = ({ onGoToBrief }) => {
+> = ({ onGoToBrief, activeSubNav, onSubNavChange }) => {
   const { isEn, tr } = useUiLanguage();
 
   const geoOptions = useMemo(
@@ -90,6 +92,17 @@ export const GoogleTrendsValidatorLab: React.FC<
   const [activeTab, setActiveTab] = useState<"validator" | "balance">(
     "validator"
   );
+
+  useEffect(() => {
+    if (!activeSubNav) return;
+    if (activeSubNav.id === "validator" || activeSubNav.id === "balance") {
+      setActiveTab(activeSubNav.id);
+    }
+  }, [activeSubNav]);
+
+  useEffect(() => {
+    onSubNavChange?.(activeTab);
+  }, [activeTab, onSubNavChange]);
   const [balanceNiche, setBalanceNiche] = useState(
     tr("Teknologi & AI", "Tech & AI")
   );

@@ -23,6 +23,7 @@ import {
   Sparkles,
   Upload,
   FolderSearch,
+  Rocket,
 } from "lucide-react";
 import {
   classifyDomainEntry,
@@ -80,10 +81,13 @@ interface DomainStockPageProps {
   ) => void;
   onOpenDailyForDomain: (domain: string) => void;
   onOpenVaultForDomain?: (domain: string) => void;
+  onOpenBlueprintForDomain?: (domain: string, niche?: string) => void;
   onGoToBrief: (topic: string, niche: string) => void;
   onGoToWidget: (idea: string, niche: string) => void;
   onGoToToolIdeas?: (domain?: string, topic?: string, title?: string) => void;
   onCheckAiRisk: (title: string, niche: string) => void;
+  activeSubNav?: { id: string; nonce: number } | null;
+  onSubNavChange?: (subId: string) => void;
 }
 
 const STATUS_META: Record<
@@ -284,10 +288,13 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
   onSaveSerp,
   onOpenDailyForDomain,
   onOpenVaultForDomain,
+  onOpenBlueprintForDomain,
   onGoToBrief,
   onGoToWidget,
   onGoToToolIdeas,
   onCheckAiRisk,
+  activeSubNav,
+  onSubNavChange,
 }) => {
   const { isEn, tr } = useUiLanguage();
   const formatNumber = useCallback(
@@ -346,6 +353,40 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
   const [syncedDomains, setSyncedDomains] = useState<Record<string, string>>(
     {}
   );
+
+  useEffect(() => {
+    if (!activeSubNav) return;
+    const id = activeSubNav.id;
+    onSubNavChange?.(id);
+    if (id === "expiring") {
+      setExpiryHistoryFilter("expiring-60");
+      requestAnimationFrame(() => {
+        document
+          .getElementById("domain-section-expiring")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } else if (id === "ai-alert") {
+      requestAnimationFrame(() => {
+        document
+          .getElementById("domain-section-ai-alert")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } else if (id === "import") {
+      setShowImportForm(true);
+      requestAnimationFrame(() => {
+        document
+          .getElementById("domain-section-toolbar")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } else if (id === "gsc") {
+      setShowGscModal(true);
+    } else if (id === "inventory") {
+      setExpiryHistoryFilter("all");
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+  }, [activeSubNav, onSubNavChange]);
 
   const evaluationMap = useMemo(() => {
     const map = new Map<string, DomainProgressEvaluation>();
@@ -959,7 +1000,10 @@ TUGAS ANDA:
     <div className="w-full space-y-7">
       {/* Urgent Expiry Alert Banner (<= 60 days / ~2 months) */}
       {expiringSoonDomains.length > 0 && (
-        <section className="expiry-alert-banner border rounded-lg p-5 sm:p-6 space-y-4">
+        <section
+          id="domain-section-expiring"
+          className="expiry-alert-banner border rounded-lg p-5 sm:p-6 space-y-4 scroll-mt-20"
+        >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="w-5 h-5 expiry-alert-text shrink-0 mt-0.5" />
@@ -1140,7 +1184,10 @@ TUGAS ANDA:
       </section>
 
       {/* AI Answer & AI Chat Shift Resilience Alert Strip across ALL Domains */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-4">
+      <section
+        id="domain-section-ai-alert"
+        className="bg-white border border-slate-200 rounded-lg p-5 sm:p-6 space-y-4 scroll-mt-20"
+      >
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-start gap-2.5">
             <Bot className="w-4 h-4 text-slate-500 shrink-0 mt-0.5" />
@@ -1468,7 +1515,10 @@ TUGAS ANDA:
       </section>
 
       {/* Main Inventory Table */}
-      <section className="bg-white border border-slate-200 rounded-lg">
+      <section
+        id="domain-section-toolbar"
+        className="bg-white border border-slate-200 rounded-lg scroll-mt-20"
+      >
         <div className="p-5 border-b border-slate-200 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
@@ -2709,6 +2759,24 @@ TUGAS ANDA:
                                       "Open in Daily Instructions"
                                     )}
                                   </button>
+                                  {onOpenBlueprintForDomain && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onOpenBlueprintForDomain(
+                                          item.domain,
+                                          `${item.niche} — ${item.suggestedConcept}`
+                                        )
+                                      }
+                                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded transition-colors btn-cta-accent"
+                                    >
+                                      <Rocket className="w-3 h-3" />
+                                      {tr(
+                                        "Cetak Biru 2026–2027",
+                                        "2026–2027 Blueprint"
+                                      )}
+                                    </button>
+                                  )}
                                   {onOpenVaultForDomain && (
                                     <button
                                       type="button"
