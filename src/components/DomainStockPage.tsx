@@ -1515,7 +1515,7 @@ TUGAS ANDA:
             onChange={(e) => setCheckDomainInput(e.target.value)}
             placeholder={tr(
               "Ketik domain apa saja, misal: test.com atau calculator.my.id",
-              "Enter any domain, e.g., test.com or calculator.my.id"
+              "Enter any domain, e.g., example.com or calculator.net"
             )}
             className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
           />

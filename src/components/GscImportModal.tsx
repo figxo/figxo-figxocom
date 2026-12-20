@@ -15,9 +15,13 @@ interface GscImportModalProps {
   ) => void;
 }
 
-const SAMPLE_GSC_CSV = `domain,indexed,submitted,clicks,impressions,position,query
+const SAMPLE_GSC_CSV_ID = `domain,indexed,submitted,clicks,impressions,position,query
 calculate.my.id,18,24,142,3890,14.2,kalkulator persentase online
 converts.web.id,42,45,610,12400,7.8,convert pdf ke word gratis`;
+
+const SAMPLE_GSC_CSV_EN = `domain,indexed,submitted,clicks,impressions,position,query
+calculate.com,18,24,142,3890,14.2,online percentage calculator
+converts.net,42,45,610,12400,7.8,free pdf to word converter`;
 
 export const GscImportModal: React.FC<GscImportModalProps> = ({
   open,
@@ -155,7 +159,7 @@ export const GscImportModal: React.FC<GscImportModalProps> = ({
               </label>
               <button
                 type="button"
-                onClick={() => setRawText(SAMPLE_GSC_CSV)}
+                onClick={() => setRawText(isEn ? SAMPLE_GSC_CSV_EN : SAMPLE_GSC_CSV_ID)}
                 className="text-emerald-700 hover:underline font-medium"
               >
                 {tr("Muat Contoh Format CSV", "Load Sample CSV Format")}
@@ -167,7 +171,7 @@ export const GscImportModal: React.FC<GscImportModalProps> = ({
               onChange={(e) => setRawText(e.target.value)}
               placeholder={tr(
                 `Contoh CSV:\ndomain,indexed,submitted,clicks,impressions,position,query\ncalculate.my.id,18,24,142,3890,14.2,kalkulator online\n\nAtau ekspor Top Pages / JSON: [{"domain":"calculate.my.id","indexed":18,"submitted":24}]`,
-                `CSV Example:\ndomain,indexed,submitted,clicks,impressions,position,query\ncalculate.my.id,18,24,142,3890,14.2,online calculator\n\nOr Top Pages / JSON export: [{"domain":"calculate.my.id","indexed":18,"submitted":24}]`
+                `CSV Example:\ndomain,indexed,submitted,clicks,impressions,position,query\ncalculate.com,18,24,142,3890,14.2,online calculator\n\nOr Top Pages / JSON export: [{"domain":"calculate.com","indexed":18,"submitted":24}]`
               )}
               className="w-full px-3 py-2 font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
             />

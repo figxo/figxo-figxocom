@@ -3445,7 +3445,7 @@ Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip doma
         ) {
           return res.status(400).json({
             error: isEn
-              ? "Enter a valid domain name (e.g., islands.web.id or example.com)."
+              ? "Enter a valid domain name (e.g., yoursite.com or example.org)."
               : "Masukkan nama domain yang valid (contoh: islands.web.id atau example.com).",
           });
         }

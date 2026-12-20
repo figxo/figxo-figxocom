@@ -194,7 +194,10 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
     }
   }, [checkedMap]);
 
-  const tldMeta = useMemo(() => detectDomainTldMeta(domainInput), [domainInput]);
+  const tldMeta = useMemo(
+    () => detectDomainTldMeta(domainInput, isEn),
+    [domainInput, isEn]
+  );
 
   const matchedInventoryItem = useMemo(() => {
     if (!tldMeta.cleanDomain) return null;
@@ -231,7 +234,7 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
       setErrorMsg(
         tr(
           "Masukkan nama domain yang valid (contoh: islands.web.id atau example.com).",
-          "Enter a valid domain name (e.g., islands.web.id or example.com)."
+          "Enter a valid domain name (e.g., yoursite.com or example.org)."
         )
       );
       return;
@@ -413,7 +416,7 @@ export const DomainFutureBlueprintLab: React.FC<DomainFutureBlueprintLabProps> =
                 list="inventory-domains-list"
                 value={domainInput}
                 onChange={(e) => handleSelectInventoryDomain(e.target.value)}
-                placeholder="islands.web.id"
+                placeholder={tr("islands.web.id", "example.com")}
                 className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-500"
               />
               <datalist id="inventory-domains-list">

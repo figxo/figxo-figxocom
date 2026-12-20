@@ -152,7 +152,7 @@ export const MicroToolOpportunityLab: React.FC<
     () => [
       {
         label: tr("Subdomain KPR & Properti", "Mortgage & Property Subdomain"),
-        domainOrSubdomain: "kpr.finansiaku.web.id",
+        domainOrSubdomain: tr("kpr.finansiaku.web.id", "mortgage.financeguide.com"),
         topicTheme: tr(
           "Simulasi cicilan kredit rumah dan biaya akad bank",
           "Home mortgage amortization & closing cost simulator"
@@ -164,7 +164,7 @@ export const MicroToolOpportunityLab: React.FC<
       },
       {
         label: tr("Domain Stok Utilitas", "Utility Stock Domain"),
-        domainOrSubdomain: "calculate.my.id",
+        domainOrSubdomain: tr("calculate.my.id", "calculate.tools"),
         topicTheme: tr(
           "Kalkulator praktis finansial, pajak & kebutuhan harian",
           "Practical finance, tax & daily utility calculators"
@@ -173,7 +173,7 @@ export const MicroToolOpportunityLab: React.FC<
       },
       {
         label: tr("Topik & Judul Kesehatan", "Health Topic & Title"),
-        domainOrSubdomain: "gizi.web.id",
+        domainOrSubdomain: tr("gizi.web.id", "nutrition.healthguide.com"),
         topicTheme: tr(
           "Kebutuhan kalori, protein & defisit berat badan aman",
           "Daily calorie, protein & safe weight-loss deficit"
@@ -480,7 +480,7 @@ TUGAS ANDA:
                 onChange={(e) => setDomainOrSubdomain(e.target.value)}
                 placeholder={tr(
                   "Contoh: calculate.my.id atau kpr.finansiaku.web.id",
-                  "Example: calculate.my.id or mortgage.yoursite.com"
+                  "Example: calculate.tools or mortgage.yoursite.com"
                 )}
                 className="w-full px-3 py-2 font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
               />

@@ -798,7 +798,7 @@ export const TOOL_THEORY_BY_ID: Record<SeoModuleId, ToolTheoryEntry> = {
     en: {
       headline: "Theory & Misconceptions: Strategic Geotargeting & Niche Roadmapping",
       foundation:
-        "A domain's TLD (.com/.net vs country-code ccTLD like .id), audience language, and monetization model determine its ceiling long before the first article goes live. High-yield publishers align market selection (Tier-1 vs local commercial intent), AI-safe topic clusters, interactive assets, and dual monetization (ads + commercial affiliates/digital goods) into one coherent blueprint.",
+        "A domain's TLD (global gTLD like .com/.net vs a regional country-code ccTLD), audience language, and monetization model determine its ceiling long before the first article goes live. High-yield publishers align market selection (Tier-1 vs local commercial intent), AI-safe topic clusters, interactive assets, and dual monetization (ads + commercial affiliates/digital goods) into one coherent blueprint.",
       misconceptionMyth:
         "\"I should just launch the blog first, write whatever feels inspiring, and figure out the language, market, and monetization later.\"",
       misconceptionReality:

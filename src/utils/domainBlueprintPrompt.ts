@@ -37,15 +37,17 @@ export function sanitizeDomainInput(raw: string): string {
     .trim();
 }
 
-export function detectDomainTldMeta(rawDomain: string): DomainTldMeta {
+export function detectDomainTldMeta(rawDomain: string, isEn = false): DomainTldMeta {
   const cleanDomain = sanitizeDomainInput(rawDomain);
   if (!cleanDomain || !cleanDomain.includes(".")) {
     return {
       cleanDomain,
       tld: "",
       isCcTldId: false,
-      label: "Menunggu domain",
-      hint: "Masukkan nama domain lengkap seperti islands.web.id atau example.com.",
+      label: isEn ? "Waiting for domain" : "Menunggu domain",
+      hint: isEn
+        ? "Enter a full domain name such as yoursite.com or example.org."
+        : "Masukkan nama domain lengkap seperti islands.web.id atau example.com.",
     };
   }
 
@@ -55,8 +57,10 @@ export function detectDomainTldMeta(rawDomain: string): DomainTldMeta {
       cleanDomain,
       tld: matchedId,
       isCcTldId: true,
-      label: `ccTLD Indonesia (${matchedId})`,
-      hint: `Ekstensi ${matchedId} memberi sinyal geografis kuat ke Indonesia. Bisa dipakai untuk pasar lokal (ID) atau niche Indonesia berbahasa Inggris (ekspatriat/turis) bila kata kunci domain relevan global.`,
+      label: isEn ? `Country-code ccTLD (${matchedId})` : `ccTLD Indonesia (${matchedId})`,
+      hint: isEn
+        ? `The ${matchedId} extension carries a strong regional geographic signal. Best for local audiences or region-specific English guides (expats, travelers, or niche tools).`
+        : `Ekstensi ${matchedId} memberi sinyal geografis kuat ke Indonesia. Bisa dipakai untuk pasar lokal (ID) atau niche Indonesia berbahasa Inggris (ekspatriat/turis) bila kata kunci domain relevan global.`,
     };
   }
 
@@ -67,7 +71,9 @@ export function detectDomainTldMeta(rawDomain: string): DomainTldMeta {
     tld,
     isCcTldId: false,
     label: `gTLD / Global (${tld})`,
-    hint: `Ekstensi ${tld} bersifat netral secara geografis — fleksibel membidik pasar global berbahasa Inggris (RPM Tier-1) maupun pasar lokal Indonesia.`,
+    hint: isEn
+      ? `The ${tld} extension is geographically neutral — flexible for targeting global English markets (Tier-1 RPM) or any regional audience.`
+      : `Ekstensi ${tld} bersifat netral secara geografis — fleksibel membidik pasar global berbahasa Inggris (RPM Tier-1) maupun pasar lokal Indonesia.`,
   };
 }
 

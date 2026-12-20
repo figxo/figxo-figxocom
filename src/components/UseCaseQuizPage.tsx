@@ -335,7 +335,7 @@ export const UseCaseQuizPage: React.FC<UseCaseQuizPageProps> = ({
           track: "domain",
           label: tr(
             "Mengelola stok banyak domain (.web.id / .my.id) & kerja harian",
-            "Manage domain stock (.web.id / .my.id) & daily webmaster tasks"
+            "Manage domain stock & daily webmaster tasks"
           ),
           hint: tr(
             "Urutan prioritas domain hari ini, audit DNS/SSL/AdSense, cek SERP, atau keputusan perpanjang.",
