@@ -3686,7 +3686,7 @@ Ketentuan jumlah item wajib:
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`AI SHIELD COMMANDER server listening on http://0.0.0.0:${PORT}`);
+    console.log(`ANTI AI BATTLE OPS server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

@@ -93,8 +93,8 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
         ),
         moduleId: "quiz",
         problemContext: tr(
-          "Saat lupa atau bingung harus membuka tool yang mana terlebih dahulu di antara berbagai skenario AI SHIELD COMMANDER.",
-          "When you're unsure which AI SHIELD COMMANDER module to open first for today's workflow."
+          "Saat lupa atau bingung harus membuka tool yang mana terlebih dahulu di antara berbagai skenario ANTI AI BATTLE OPS.",
+          "When you're unsure which ANTI AI BATTLE OPS module to open first for today's workflow."
         ),
         howToUse: tr(
           "Jawab 3 pertanyaan singkat sesuai fokus pekerjaan Anda hari ini (artikel, stok domain, monetisasi/micro-tool, atau struktur/kamus). Sistem langsung menyimpulkan tujuan Anda dan menyediakan tombol shortcut ke modul utama beserta langkah lanjutannya.",
@@ -315,7 +315,7 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
                 "Dokumentasi Resmi Project",
                 "Official Project Documentation"
               )}{" "}
-              <span aria-hidden="true">·</span> AI SHIELD COMMANDER
+              <span aria-hidden="true">·</span> ANTI AI BATTLE OPS
             </p>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 mt-1">
               {tr(
@@ -325,8 +325,8 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
             </h1>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
               {tr(
-                "Referensi lengkap untuk mengoperasikan AI SHIELD COMMANDER secara efektif dalam menjaga traffic organik dan pendapatan AdSense, memahami batasan kerjanya, serta menerapkan deploy produksi yang aman.",
-                "Complete reference for operating AI SHIELD COMMANDER effectively to protect organic traffic and AdSense revenue, understand system constraints, and deploy safely."
+                "Referensi lengkap untuk mengoperasikan ANTI AI BATTLE OPS secara efektif dalam menjaga traffic organik dan pendapatan AdSense, memahami batasan kerjanya, serta menerapkan deploy produksi yang aman.",
+                "Complete reference for operating ANTI AI BATTLE OPS effectively to protect organic traffic and AdSense revenue, understand system constraints, and deploy safely."
               )}
             </p>
           </div>
@@ -373,8 +373,8 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
             <div className="pb-3 border-b border-slate-100">
               <h2 className="text-lg font-semibold text-slate-900">
                 {tr(
-                  "01. Cara Menggunakan AI SHIELD COMMANDER & Konteks Masalah",
-                  "01. How to Use AI SHIELD COMMANDER & Core Workflows"
+                  "01. Cara Menggunakan ANTI AI BATTLE OPS & Konteks Masalah",
+                  "01. How to Use ANTI AI BATTLE OPS & Core Workflows"
                 )}
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
@@ -819,7 +819,7 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
                   )}
                 </p>
                 <p>
-                  {tr("Untuk itu AI SHIELD COMMANDER menyediakan proxy server", "AI SHIELD COMMANDER provides server route")}{" "}
+                  {tr("Untuk itu ANTI AI BATTLE OPS menyediakan proxy server", "ANTI AI BATTLE OPS provides server route")}{" "}
                   <code className="font-mono">/api/domains/footprint-audit</code>{" "}
                   {tr("di", "in")}{" "}
                   <code className="font-mono">server.ts</code>{" "}
@@ -899,8 +899,8 @@ export const DocumentationPage: React.FC<DocumentationPageProps> = ({
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
                 {tr(
-                  "AI SHIELD COMMANDER menggunakan arsitektur Full-Stack (React Frontend + Express Backend di server.ts) untuk melindungi GEMINI_API_KEY dan melewati batasan CORS.",
-                  "AI SHIELD COMMANDER runs a Full-Stack architecture (React Frontend + Express Backend in server.ts) to protect GEMINI_API_KEY and bypass CORS restrictions."
+                  "ANTI AI BATTLE OPS menggunakan arsitektur Full-Stack (React Frontend + Express Backend di server.ts) untuk melindungi GEMINI_API_KEY dan melewati batasan CORS.",
+                  "ANTI AI BATTLE OPS runs a Full-Stack architecture (React Frontend + Express Backend in server.ts) to protect GEMINI_API_KEY and bypass CORS restrictions."
                 )}
               </p>
             </div>
