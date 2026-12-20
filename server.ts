@@ -709,14 +709,26 @@ ${research.text}`,
 
       const interaction = await ai.interactions.create({
         model: MODEL_ID,
-        system_instruction:
-          "Kamu adalah Senior Web System Integrator. Buat kode micro-tool HTML+CSS+Vanilla JS yang 100% mandiri (tanpa library eksternal/CDN, tanpa alert/confirm), responsif, ringan (<10KB), aman untuk WordPress Custom HTML Block atau Blogger, dan memiliki desain bersih modern dengan prefix class CSS unik agar tidak bentrok dengan tema blog.",
-        input: `Buat widget kalkulator/utilitas interaktif untuk disematkan di artikel blog.
+        system_instruction: `Kamu adalah Senior Web System Integrator & Spesialis Engineering as Marketing (SEO Micro-Tools).
+Buat kode micro-tool HTML+CSS+Vanilla JS yang 100% mandiri (tanpa library eksternal/CDN, tanpa alert/confirm), responsif, ringan (<12KB), aman untuk WordPress Custom HTML Block, Blogger, maupun halaman HTML/SSR statis, dengan prefix class CSS unik (#pr-widget-root / .prw-*) agar tidak bentrok dengan tema blog.
+
+WAJIB patuhi SOP Do's & Don'ts Micro-Tool SEO (niche-agnostik):
+1. Pre-rendered Default Values: Tampilkan hasil hitungan default langsung di HTML (bukan kosong menunggu JS) sehingga Googlebot & view-source langsung membaca angka nyata.
+2. Single Source of Truth (SSOT): Simpan konstanta, tarif, atau angka acuan di atribut data-config='{...}' pada #pr-widget-root ATAU di dalam tabel HTML semantik (<table>) — lalu JS membacanya dari DOM. JANGAN menduplikasi angka/tarif di HTML dan JS secara terpisah.
+3. Semantik HTML & A11y: Setiap <input>/<select> wajib punya id, name, dan <label for="...">. Hasil dinamis wajib memakai <output aria-live="polite">. Data acuan/perbandingan wajib pakai <table> HTML asli (bukan gambar/canvas).
+4. CLS Protection: Berikan min-height yang wajar pada #pr-widget-root agar tata letak tidak bergeser saat skrip selesai dimuat.
+5. Share URL Parameter: JS membaca URLSearchParams saat load untuk mengisi input jika ada parameter share (mis. ?val=...) dan menyediakan tombol Salin Link Hasil aman (fallback tanpa alert).
+6. Kembalikan juga:
+   - externalJsCode: versi JavaScript bersih (tanpa tag <script>) siap disimpan sebagai file eksternal dengan <script src="..." defer></script> untuk situs statis/SSR.
+   - jsonLdSnippet: JSON-LD valid @type "WebApplication" atau "SoftwareApplication" (jangan mengandalkan rich result FAQPage karena sejak akhir 2023 Google membatasinya untuk situs pemerintah/kesehatan; sebutkan catatan ini bila relevan).
+   - canonicalNote: panduan tag <link rel="canonical"> ke URL bersih (tanpa parameter ?...) + pengingat update lastmod sitemap.
+   - pageStructureTip: panduan 1 URL = 1 intent (H1 -> intro 80–120 kata -> tool above the fold -> panduan Information Gain ringkas di bawah, tanpa memaksakan jumlah kata bertele-tele).`,
+        input: `Buat widget kalkulator/utilitas interaktif berstandar SEO Micro-Tool (Engineering as Marketing).
 - Ide Micro-Tool: ${widgetIdea}
 - Niche Blog: ${niche || "Umum"}
 - Bahasa UI Widget: ${langLabel}
 
-Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root">...<style>...</style><script>...</script></div> yang langsung berfungsi interaktif saat dirender di iframe atau ditempel ke blog.`,
+Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root" data-config='{...}' style="min-height:280px">...<style>...</style><script>...</script></div> yang langsung berfungsi interaktif saat dirender di iframe atau ditempel ke blog, serta menampilkan hasil default terhitung secara statis sejak HTML pertama dimuat.`,
         store: false,
         response_format: {
           type: "text",
@@ -727,9 +739,22 @@ Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root
               title: { type: "string" },
               description: { type: "string" },
               seoPlacementTip: { type: "string" },
+              pageStructureTip: { type: "string" },
+              canonicalNote: { type: "string" },
               htmlCode: { type: "string" },
+              externalJsCode: { type: "string" },
+              jsonLdSnippet: { type: "string" },
             },
-            required: ["title", "description", "seoPlacementTip", "htmlCode"],
+            required: [
+              "title",
+              "description",
+              "seoPlacementTip",
+              "pageStructureTip",
+              "canonicalNote",
+              "htmlCode",
+              "externalJsCode",
+              "jsonLdSnippet",
+            ],
           },
         },
       });
@@ -771,9 +796,9 @@ Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root
       const interaction = await ai.interactions.create({
         model: MODEL_ID,
         system_instruction:
-          "Kamu adalah Editor Kepala SEO & Arsitek Monetisasi Berlapis. Susun content brief berstandar EEAT tinggi, anti-AI-summary, plus JSON-LD FAQPage schema valid.\n\n" +
+          "Kamu adalah Editor Kepala SEO & Arsitek Monetisasi Berlapis. Susun content brief berstandar EEAT tinggi, anti-AI-summary, dengan prioritas Information Gain (bukan memaksakan panjang kata bertele-tele). Untuk JSON-LD: prioritaskan WebApplication/SoftwareApplication bila halaman memuat micro-tool; tetap boleh menyertakan JSON-LD FAQPage untuk pemahaman entitas/GEO, namun ingatkan secara jujur bahwa sejak akhir 2023 Google membatasi tampilan rich result FAQ hanya untuk situs pemerintah dan kesehatan.\n\n" +
           SIX_PILLAR_GUIDANCE_ID,
-        input: `Buat Content Brief siap tulis untuk topik berikut. Pastikan outline mencakup bukti fisik/hiper-lokal, arahan foto orisinal (bukan stok), tabel/checklist/widget interaktif di atas lipatan, penempatan afiliasi komersial & produk digital mandiri, ide lead magnet email, serta rencana distribusi Pinterest/Reddit/Shorts dan catatan Author Bio ahli lokal:
+        input: `Buat Content Brief siap tulis untuk topik berikut. Pastikan outline mencakup bukti fisik/hiper-lokal, arahan foto orisinal (bukan stok), penempatan tabel/checklist/widget interaktif di atas lipatan (1 URL = 1 search intent, anti-kanibalisasi tool vs artikel), penempatan afiliasi komersial & produk digital mandiri, ide lead magnet email, serta rencana distribusi Pinterest/Reddit/Shorts dan catatan Author Bio ahli lokal:
 - Topik: ${topic}
 - Niche: ${niche || "Multi-niche"}
 - Target Pembaca: ${targetAudience || "Praktisi & pencari solusi nyata"}
@@ -2934,7 +2959,7 @@ Cari kebutuhan praktis pengguna yang TIDAK cukup terjawab hanya oleh teks atau r
         const structured = await ai.interactions.create({
           model: MODEL_ID,
           system_instruction:
-            "Kamu adalah Product Strategist Micro-SaaS, Arsitek Web Utilitas & Analis Monetisasi AdSense. Tugasmu menganalisis kombinasi domain/subdomain, tema, dan judul artikel menjadi 4–5 peluang kalkulator atau micro-tool interaktif spesifik yang realistis dibuat dengan HTML+Vanilla JS ringan, tahan terhadap ringkasan AI Search, serta bernilai komersial AdSense tinggi.",
+            "Kamu adalah Product Strategist Micro-SaaS, Arsitek Web Utilitas & Analis Monetisasi AdSense (Engineering as Marketing). Tugasmu menganalisis kombinasi domain/subdomain, tema, dan judul artikel menjadi 4–5 peluang kalkulator atau micro-tool interaktif spesifik yang disatukan dengan panduan ringkas dalam 1 URL (tool above the fold, pre-rendered default values, konstanta via data-* atau tabel HTML, share ?param= dengan canonical bersih), realistis dibuat dengan HTML+Vanilla JS ringan, tahan terhadap ringkasan AI Search, serta bernilai komersial AdSense tinggi.",
           input: `Analisis peluang kalkulator / micro-tool untuk input pengguna berikut:
 - Nama Domain / Subdomain: ${domainOrSubdomain || "(kosong)"}
 - Topik / Tema: ${topicTheme || "(kosong)"}

@@ -198,4 +198,28 @@ export const SYSTEM_INTEGRATOR_CHECKLIST = [
     category: "Kecepatan Teknis Global",
     impact: "Menjaga pembaca Tier-1 (AS, Eropa, Australia) tidak menutup halaman sebelum konten, tabel & widget terbuka.",
   },
+  {
+    id: "one-url-tool-guide",
+    title: "Satukan micro-tool & panduan ringkas dalam 1 URL (tool above the fold)",
+    category: "Micro-Tool SEO (Anti-Kanibalisasi)",
+    impact: "Mencegah thin content & keyword cannibalization: H1 → intro 80–120 kata → tool langsung pakai → panduan Information Gain di bawah.",
+  },
+  {
+    id: "single-source-of-truth",
+    title: "Pre-render nilai default di HTML & simpan konstanta di atribut data-* / <table>",
+    category: "Micro-Tool SEO (SSOT & SSR)",
+    impact: "Googlebot langsung membaca angka default tanpa menunggu JS, dan tidak ada duplikasi harga/rumus antara HTML dan file JS eksternal (defer).",
+  },
+  {
+    id: "semantic-a11y-tool",
+    title: "Gunakan semantik HTML asli (<label for>, <output aria-live='polite'>, <table>) & min-height",
+    category: "Micro-Tool SEO (Semantik & A11y)",
+    impact: "Menjaga CLS tetap stabil, ramah pembaca layar & mobile, serta memastikan tabel referensi tidak berupa gambar/<canvas>.",
+  },
+  {
+    id: "canonical-params-jsonld",
+    title: "Kunci <link rel='canonical'> ke URL bersih, pasang JSON-LD WebApplication & perbarui lastmod sitemap",
+    category: "Micro-Tool SEO (Indeksasi & Schema)",
+    impact: "Mengizinkan fitur share parameter (?input=100) tanpa duplikasi indeks; catatan: rich result FAQPage dibatasi sejak akhir 2023 (pemerintah/kesehatan).",
+  },
 ];

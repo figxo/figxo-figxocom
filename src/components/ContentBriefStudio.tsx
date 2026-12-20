@@ -168,9 +168,9 @@ ${existingList || "- (No existing articles listed yet)"}
 ${outlineText}
 
 YOUR TASK:
-1. Write a full draft (1,300+ words) in natural human voice with zero fluff, delivering direct value from paragraph 1.
+1. Write a thorough draft in natural human voice focused on Information Gain (no forced filler word count—stop once formulas, assumptions, and real-world cases are complete).
 2. Include Information Gain blocks (comparison tables, real cost benchmarks, or step-by-step checklists) so AI Overviews cannot replace the click.
-3. Mark natural internal link anchors to my portfolio and non-intrusive AdSense slots, plus include valid FAQPage JSON-LD at the bottom.`
+3. Mark natural internal link anchors to my portfolio and non-intrusive AdSense slots. Include WebApplication/SoftwareApplication JSON-LD if this page embeds a tool, plus optional FAQPage JSON-LD for entity/GEO understanding (note: Google limits FAQ rich results to gov/health sites since late 2023).`
       : `Bertindaklah sebagai Penulis Senior EEAT, Editor SEO Anti-AI-Overview, dan Desainer Pengalaman Pembaca Blog.
 
 DETAIL BRIEF ARTIKEL YANG HARUS DIKERJAKAN:
@@ -184,9 +184,9 @@ ${existingList || "- (Belum ada daftar artikel tambahan)"}
 ${outlineText}
 
 TUGAS ANDA:
-1. Tulis draft artikel lengkap (minimal 1.300 kata) dengan gaya bahasa manusia yang autentik, tidak bertele-tele, dan langsung memberi nilai sejak paragraf pembuka.
+1. Tulis draft artikel lengkap dengan gaya bahasa manusia yang autentik, fokus pada Information Gain dan kelengkapan jawaban (jangan memaksakan jumlah kata bertele-tele jika topik selesai lebih ringkas).
 2. Wajib sisipkan elemen Information Gain (tabel perbandingan, studi kasus angka/biaya nyata, atau checklist eksekusi) agar artikel ini mustahil digantikan ringkasan AI Search.
-3. Tandai posisi penempatan natural untuk internal link ke artikel portofolio saya dan posisi slot iklan AdSense yang tidak mengganggu bacaan, serta sertakan FAQ Schema JSON-LD valid di bagian akhir.`;
+3. Tandai posisi penempatan natural untuk internal link ke artikel portofolio saya dan posisi slot iklan AdSense yang tidak mengganggu bacaan. Bila halaman menyertakan micro-tool, prioritaskan JSON-LD WebApplication/SoftwareApplication; FAQPage tetap boleh disertakan untuk pemahaman entitas/GEO (catatan: sejak akhir 2023 Google membatasi rich result FAQ hanya untuk situs pemerintah & kesehatan).`;
   }, [articles, brief, isEn, monetizationGoal, niche, targetAudience, topic, tr]);
 
   return (
@@ -427,9 +427,17 @@ TUGAS ANDA:
                 <div className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between">
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
-                      <h3 className="text-sm font-semibold text-slate-900">
-                        Schema Markup JSON-LD (FAQPage)
-                      </h3>
+                      <div>
+                        <h3 className="text-sm font-semibold text-slate-900">
+                          Schema Markup JSON-LD (FAQPage)
+                        </h3>
+                        <p className="text-[11px] text-slate-500 mt-0.5">
+                          {tr(
+                            "Untuk pemahaman entitas/GEO (sejak akhir 2023, dropdown rich result FAQ dibatasi untuk situs pemerintah & kesehatan; untuk halaman tool gunakan WebApplication).",
+                            "For entity/GEO understanding (since late 2023, FAQ rich results are restricted to gov/health sites; use WebApplication for tool pages)."
+                          )}
+                        </p>
+                      </div>
                       <button
                         type="button"
                         onClick={handleCopySchema}

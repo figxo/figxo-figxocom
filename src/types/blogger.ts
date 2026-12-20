@@ -107,6 +107,10 @@ export interface GeneratedWidgetResult {
   description: string;
   seoPlacementTip: string;
   htmlCode: string;
+  externalJsCode?: string;
+  jsonLdSnippet?: string;
+  canonicalNote?: string;
+  pageStructureTip?: string;
 }
 
 export interface ContentBriefResult {
