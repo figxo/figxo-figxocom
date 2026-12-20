@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Plus,
@@ -24,6 +24,7 @@ import {
   Upload,
   FolderSearch,
   Rocket,
+  X,
 } from "lucide-react";
 import {
   classifyDomainEntry,
@@ -305,6 +306,8 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
   );
 
   const [searchQuery, setSearchQuery] = useState("");
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
   const [extensionFilter, setExtensionFilter] = useState<string>("all");
   const [nicheFilter, setNicheFilter] = useState<"all" | DomainNicheCluster>(
     "all"
@@ -334,6 +337,9 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
 
   // Live domain age / RDAP + DNSRobot + Batch Footprint/Grounding state
   const [checkDomainInput, setCheckDomainInput] = useState("");
+  const [checkDropdownOpen, setCheckDropdownOpen] = useState(false);
+  const checkBoxRef = useRef<HTMLDivElement | null>(null);
+  const lastAutoCheckedRef = useRef<string>("");
   const [checkingDomain, setCheckingDomain] = useState<string | null>(null);
   const [liveCheckResult, setLiveCheckResult] =
     useState<LiveAgeCheckResult | null>(null);
@@ -586,7 +592,7 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     });
   }, [
     aiResilienceFilter,
-    domains,
+    displayDomains,
     evaluationMap,
     expiryHistoryFilter,
     extensionFilter,
@@ -597,6 +603,74 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     statusFilter,
     trackerFilter,
   ]);
+
+  const filteredIdSet = useMemo(
+    () => new Set(filteredDomains.map((d) => d.id)),
+    [filteredDomains]
+  );
+
+  const buildDomainSuggestions = useCallback(
+    (rawQuery: string, limit: number) => {
+      const q = rawQuery.trim().toLowerCase();
+      if (!q) return [];
+      const scored: Array<{ item: DomainStockItem; rank: number }> = [];
+      for (const item of displayDomains) {
+        const dLower = item.domain.toLowerCase();
+        const nLower = item.niche.toLowerCase();
+        const rLower = item.registrar.toLowerCase();
+        if (dLower === q) {
+          scored.push({ item, rank: 0 });
+        } else if (dLower.startsWith(q)) {
+          scored.push({ item, rank: 1 });
+        } else if (dLower.includes(q)) {
+          scored.push({ item, rank: 2 });
+        } else if (nLower.includes(q) || rLower.includes(q)) {
+          scored.push({ item, rank: 3 });
+        }
+      }
+      scored.sort((a, b) =>
+        a.rank !== b.rank
+          ? a.rank - b.rank
+          : a.item.domain.localeCompare(b.item.domain)
+      );
+      return scored.slice(0, limit).map((entry) => entry.item);
+    },
+    [displayDomains]
+  );
+
+  const searchSuggestions = useMemo(
+    () => buildDomainSuggestions(searchQuery, 8),
+    [buildDomainSuggestions, searchQuery]
+  );
+
+  const checkSuggestions = useMemo(
+    () => buildDomainSuggestions(checkDomainInput, 6),
+    [buildDomainSuggestions, checkDomainInput]
+  );
+
+  const isCompleteDomainQuery = useCallback((raw: string) => {
+    const cleaned = raw
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0];
+    return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(cleaned) && /\.[a-z]{2,}$/.test(cleaned);
+  }, []);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) {
+        setSearchDropdownOpen(false);
+      }
+      if (checkBoxRef.current && !checkBoxRef.current.contains(target)) {
+        setCheckDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
 
   const handleStatusChange = (id: string, nextStatus: DomainStockStatus) => {
     setDomains((prev) =>
@@ -767,30 +841,42 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
   );
 
   const runLiveDomainAgeCheck = useCallback(
-    async (targetDomain: string, silentBanner = false) => {
+    async (
+      targetDomain: string,
+      silentBanner = false,
+      signal?: AbortSignal
+    ) => {
       const trimmed = targetDomain.trim();
-      if (!trimmed) return;
-      setCheckingDomain(trimmed.toLowerCase());
+      if (!trimmed) return false;
+      const normalized = trimmed
+        .toLowerCase()
+        .replace(/^https?:\/\//, "")
+        .replace(/^www\./, "")
+        .split("/")[0];
+      lastAutoCheckedRef.current = normalized;
+      setCheckingDomain(normalized);
       if (!silentBanner) {
         setLiveCheckError(null);
       }
 
       try {
         const resp = await fetch(
-          `/api/domains/check-age?domain=${encodeURIComponent(trimmed)}`
+          `/api/domains/check-age?domain=${encodeURIComponent(normalized)}`,
+          { signal }
         );
         const payload = await resp.json();
+        if (signal?.aborted) return false;
         if (!resp.ok) {
           if (!silentBanner) {
             setLiveCheckError({
               message:
                 payload.error ||
                 tr(
-                  `Gagal mengambil data RDAP untuk ${trimmed}.`,
-                  `Failed to fetch RDAP data for ${trimmed}.`
+                  `Gagal mengambil data RDAP untuk ${normalized}.`,
+                  `Failed to fetch RDAP data for ${normalized}.`
                 ),
               dnsrobotUrl:
-                payload.dnsrobotUrl || buildDnsRobotUrl(trimmed),
+                payload.dnsrobotUrl || buildDnsRobotUrl(normalized),
             });
           }
           return false;
@@ -811,23 +897,54 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
           setCheckDomainInput(payload.domain);
         }
         return true;
-      } catch {
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return false;
         if (!silentBanner) {
           setLiveCheckError({
             message: tr(
-              `Tidak dapat terhubung ke endpoint RDAP saat memeriksa ${trimmed}. Gunakan tautan DNSRobot untuk cek manual.`,
-              `Unable to reach RDAP endpoint while checking ${trimmed}. Use the DNSRobot link for a manual lookup.`
+              `Tidak dapat terhubung ke endpoint RDAP saat memeriksa ${normalized}. Gunakan tautan DNSRobot untuk cek manual.`,
+              `Unable to reach RDAP endpoint while checking ${normalized}. Use the DNSRobot link for a manual lookup.`
             ),
-            dnsrobotUrl: buildDnsRobotUrl(trimmed),
+            dnsrobotUrl: buildDnsRobotUrl(normalized),
           });
         }
         return false;
       } finally {
-        setCheckingDomain(null);
+        if (!signal?.aborted) {
+          setCheckingDomain(null);
+        }
       }
     },
     [applyLiveRdapToStock, domains, tr]
   );
+
+  // Debounced live RDAP auto-lookup when user finishes typing a valid full domain
+  useEffect(() => {
+    const cleaned = checkDomainInput
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\//, "")
+      .replace(/^www\./, "")
+      .split("/")[0];
+    if (!cleaned || !isCompleteDomainQuery(cleaned)) return;
+    if (lastAutoCheckedRef.current === cleaned) return;
+    if (batchSyncProgress !== null) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      runLiveDomainAgeCheck(cleaned, false, controller.signal);
+    }, 650);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    batchSyncProgress,
+    checkDomainInput,
+    isCompleteDomainQuery,
+    runLiveDomainAgeCheck,
+  ]);
 
   const handleBatchSyncTopVisible = async () => {
     if (batchSyncProgress) return;
@@ -1473,7 +1590,10 @@ TUGAS ANDA:
       </section>
 
       {/* Live Domain Age Checker (RDAP + DNSRobot Shortcut) */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5 space-y-3">
+      <section
+        id="domain-section-age-checker"
+        className="bg-white border border-slate-200 rounded-lg p-5 space-y-3 scroll-mt-20"
+      >
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
@@ -1505,20 +1625,83 @@ TUGAS ANDA:
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            setCheckDropdownOpen(false);
             runLiveDomainAgeCheck(checkDomainInput);
           }}
           className="flex flex-col sm:flex-row gap-2.5"
         >
-          <input
-            type="text"
-            value={checkDomainInput}
-            onChange={(e) => setCheckDomainInput(e.target.value)}
-            placeholder={tr(
-              "Ketik domain apa saja, misal: test.com atau calculator.my.id",
-              "Enter any domain, e.g., example.com or calculator.net"
+          <div ref={checkBoxRef} className="relative flex-1 min-w-0">
+            <input
+              type="text"
+              value={checkDomainInput}
+              onFocus={() => setCheckDropdownOpen(true)}
+              onChange={(e) => {
+                const val = e.target.value;
+                setCheckDomainInput(val);
+                setCheckDropdownOpen(true);
+                if (!val.trim()) {
+                  lastAutoCheckedRef.current = "";
+                }
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setCheckDropdownOpen(false);
+              }}
+              placeholder={tr(
+                "Ketik domain apa saja, misal: test.com atau calculator.my.id",
+                "Enter any domain, e.g., example.com or calculator.net"
+              )}
+              autoComplete="off"
+              className="w-full px-3 pr-8 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+            />
+            {checkDomainInput && (
+              <button
+                type="button"
+                aria-label={tr("Hapus input domain", "Clear domain input")}
+                onClick={() => {
+                  setCheckDomainInput("");
+                  lastAutoCheckedRef.current = "";
+                  setCheckDropdownOpen(false);
+                }}
+                className="p-1 text-slate-400 hover:text-slate-700 absolute right-1.5 top-1/2 -translate-y-1/2"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             )}
-            className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
-          />
+            {checkDropdownOpen && checkDomainInput.trim() && checkSuggestions.length > 0 && (
+              <div
+                role="listbox"
+                aria-label={tr("Saran domain", "Domain suggestions")}
+                className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-slate-200 rounded-md shadow-lg overflow-hidden divide-y divide-slate-100"
+              >
+                {checkSuggestions.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    onClick={() => {
+                      setCheckDomainInput(s.domain);
+                      setCheckDropdownOpen(false);
+                      runLiveDomainAgeCheck(s.domain);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-center justify-between gap-2 transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <span className="font-mono text-xs font-semibold text-slate-900 block truncate">
+                        {s.domain}
+                      </span>
+                      <span className="text-[11px] text-slate-500 block truncate">
+                        {s.niche} · {s.registrar}
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono text-emerald-700 shrink-0">
+                      {tr("Cek RDAP", "Check RDAP")}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             type="submit"
             disabled={!checkDomainInput.trim() || checkingDomain !== null}
@@ -1795,18 +1978,129 @@ TUGAS ANDA:
 
           {/* Filters Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-            <div className="lg:col-span-3 relative">
+            <div ref={searchBoxRef} className="lg:col-span-3 relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchDropdownOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchDropdownOpen(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setSearchDropdownOpen(false);
+                  }
+                }}
                 placeholder={tr(
                   "Cari domain, registrar, atau risiko...",
                   "Search domain, registrar, or risk..."
                 )}
-                className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
+                autoComplete="off"
+                className="w-full pl-8 pr-8 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white"
               />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label={tr("Hapus pencarian domain", "Clear domain search")}
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSearchDropdownOpen(false);
+                  }}
+                  className="p-1 text-slate-400 hover:text-slate-700 absolute right-1.5 top-1/2 -translate-y-1/2"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {searchDropdownOpen && searchQuery.trim() && (
+                <div
+                  role="listbox"
+                  aria-label={tr("Hasil pencarian cepat domain", "Instant domain lookup results")}
+                  className="absolute left-0 right-0 sm:w-[340px] top-full mt-1 z-30 bg-white border border-slate-200 rounded-md shadow-lg overflow-hidden"
+                >
+                  {searchSuggestions.length > 0 ? (
+                    <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto">
+                      {searchSuggestions.map((s) => {
+                        const evalRes = evaluationMap.get(s.domain);
+                        const hiddenByFilter = !filteredIdSet.has(s.id);
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            role="option"
+                            aria-selected={false}
+                            onClick={() => {
+                              if (hiddenByFilter) {
+                                setExtensionFilter("all");
+                                setNicheFilter("all");
+                                setStatusFilter("all");
+                                setExpiryHistoryFilter("all");
+                                setRiskFilter("all");
+                                setAiResilienceFilter("all");
+                                setTrackerFilter("all");
+                              }
+                              setSearchQuery(s.domain);
+                              setExpandedDomainId(s.id);
+                              setSearchDropdownOpen(false);
+                            }}
+                            className="w-full px-3 py-2 text-left hover:bg-emerald-50 flex items-start justify-between gap-2 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <span className="font-mono text-xs font-semibold text-slate-900 block truncate">
+                                {s.domain}
+                              </span>
+                              <span className="text-[11px] text-slate-500 block truncate">
+                                {s.niche} · {tr("Sisa", "Exp")} {s.daysToExpiry}d
+                              </span>
+                              {hiddenByFilter && (
+                                <span className="text-[10px] font-medium text-amber-700 block">
+                                  {tr(
+                                    "Tersembunyi oleh filter aktif — klik untuk tampilkan",
+                                    "Hidden by active filter — click to show"
+                                  )}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] font-mono text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                              L{evalRes?.effectiveLevel ?? 0} · AdS {s.scores.adsenseApproval}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="px-3 py-2.5 text-xs text-slate-500">
+                      {tr(
+                        `Tidak ada domain cocok di stok untuk "${searchQuery.trim()}".`,
+                        `No stock domain matches "${searchQuery.trim()}".`
+                      )}
+                    </div>
+                  )}
+
+                  {isCompleteDomainQuery(searchQuery) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = searchQuery.trim();
+                        setSearchDropdownOpen(false);
+                        setCheckDomainInput(target);
+                        runLiveDomainAgeCheck(target);
+                        document
+                          .getElementById("domain-section-age-checker")
+                          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className="w-full px-3 py-2 text-left text-xs font-medium text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 border-t border-emerald-200 flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span className="truncate">
+                        {tr("Cek RDAP live:", "Live RDAP lookup:")}{" "}
+                        <strong className="font-mono">{searchQuery.trim().toLowerCase()}</strong>
+                      </span>
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-2">
