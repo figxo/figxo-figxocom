@@ -35,9 +35,10 @@ export interface PageSeoEntry {
   idLang: LocalizedPageSeo;
 }
 
-export const SITE_BRAND = "WRITING TOOL";
+export const SITE_BRAND = "FIGXO";
+export const SITE_TAGLINE = "Fight Zero-Click. Fix Your Traffic.";
 export const SITE_OG_IMAGE = "/og-image.jpg";
-export const SITE_DEFAULT_ORIGIN = "https://ais-pre-azkhdfee7ucsggbs7zn7ni-1009321382668.asia-east1.run.app";
+export const SITE_DEFAULT_ORIGIN = "https://figxo.com";
 
 export const PAGE_SEO_LIST: PageSeoEntry[] = [
   {
@@ -54,19 +55,19 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "CSV Portfolio Export",
     ],
     en: {
-      title: "WRITING TOOL – SEO, AdSense & Anti-AI Workbench",
+      title: "FIGXO – Fight Zero-Click. Fix Your Traffic.",
       description:
-        "Calculate AdSense RPM targets, track portfolio health, detect AI Overview risks, and build SEO micro-tools to grow organic traffic with WRITING TOOL.",
+        "Fight Zero-Click. Fix Your Traffic. Audit AI Overview risks, rescue drops, optimize AdSense RPM, track domains, and build SEO micro-tools with FIGXO.",
       keywords:
-        "AdSense RPM calculator, SEO workbench, AI Overview risk, blogging revenue tracker, micro-tool SEO, niche site portfolio",
+        "FIGXO, AdSense RPM calculator, SEO workbench, AI Overview risk, zero-click SEO, blogging revenue tracker, micro-tool SEO, niche site portfolio",
       breadcrumbName: "Content Advisors",
     },
     idLang: {
-      title: "WRITING TOOL – Workbench SEO, AdSense & Anti-AI",
+      title: "FIGXO – Fight Zero-Click. Fix Your Traffic.",
       description:
-        "Hitung target RPM AdSense, pantau kesehatan portofolio artikel, deteksi risiko AI Overview, dan bangun micro-tool SEO bersama WRITING TOOL.",
+        "Fight Zero-Click. Fix Your Traffic. Audit risiko AI Overview, selamatkan trafik, optimasi RPM AdSense, kelola domain, dan bangun micro-tool di FIGXO.",
       keywords:
-        "kalkulator RPM AdSense, workbench SEO blogger, risiko AI Overview, audit portofolio artikel, micro-tool SEO",
+        "FIGXO, kalkulator RPM AdSense, workbench SEO blogger, risiko AI Overview, audit portofolio artikel, micro-tool SEO",
       breadcrumbName: "Content Advisors",
     },
   },
@@ -82,17 +83,17 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Direct Workflow Shortcuts",
     ],
     en: {
-      title: "Tool Picker Quiz – WRITING TOOL",
+      title: "Tool Picker Quiz – FIGXO",
       description:
-        "Answer quick scenario questions to jump straight to the right SEO, AdSense, AI risk, or domain audit tool inside the WRITING TOOL publisher workbench.",
+        "Answer quick scenario questions to jump straight to the right SEO, AdSense, AI risk, or domain audit tool inside the FIGXO publisher workbench.",
       keywords:
         "SEO tool finder, publisher workflow quiz, AdSense tool chooser, blogging audit guide",
       breadcrumbName: "Tool Picker Quiz",
     },
     idLang: {
-      title: "Quiz Pilih Tool – WRITING TOOL",
+      title: "Quiz Pilih Tool – FIGXO",
       description:
-        "Jawab beberapa pertanyaan singkat untuk langsung menuju tool SEO, AdSense, risiko AI, atau audit domain paling tepat di WRITING TOOL.",
+        "Jawab beberapa pertanyaan singkat untuk langsung menuju tool SEO, AdSense, risiko AI, atau audit domain paling tepat di FIGXO.",
       keywords:
         "quiz pilih tool SEO, panduan alur blogger, alat audit AdSense",
       breadcrumbName: "Quiz Pilih Tool",
@@ -111,17 +112,17 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Anti-AI Pivot Angle Recommendations",
     ],
     en: {
-      title: "AI Replacement Guard – WRITING TOOL",
+      title: "AI Replacement Guard – FIGXO",
       description:
-        "Test article titles and keywords before writing to estimate AI Overview cannibalization, zero-click risk, and stronger anti-AI angles with WRITING TOOL.",
+        "Test article titles and keywords before writing to estimate AI Overview cannibalization, zero-click risk, and stronger anti-AI angles with FIGXO.",
       keywords:
         "AI Overview checker, zero-click SEO test, AI replacement warning, content viability guard",
       breadcrumbName: "AI Replacement Guard",
     },
     idLang: {
-      title: "Guard Penggantian AI – WRITING TOOL",
+      title: "Guard Penggantian AI – FIGXO",
       description:
-        "Uji judul artikel dan kata kunci sebelum menulis untuk mendeteksi risiko kanibalisasi AI Overview, zero-click, dan pivot anti-AI di WRITING TOOL.",
+        "Uji judul artikel dan kata kunci sebelum menulis untuk mendeteksi risiko kanibalisasi AI Overview, zero-click, dan pivot anti-AI di FIGXO.",
       keywords:
         "cek risiko AI Overview, deteksi zero-click SEO, peringatan konten AI, validasi topik blog",
       breadcrumbName: "AI Replacement Guard",
@@ -140,17 +141,17 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "AdSense RPM Optimization Checklist",
     ],
     en: {
-      title: "Traffic Rescue Lab – WRITING TOOL",
+      title: "Traffic Rescue Lab – FIGXO",
       description:
-        "Audit underperforming blog posts against live SERPs, uncover zero-click causes, and generate concrete Information Gain upgrades using WRITING TOOL.",
+        "Audit underperforming blog posts against live SERPs, uncover zero-click causes, and generate concrete Information Gain upgrades using FIGXO.",
       keywords:
         "blog traffic rescue, SERP audit tool, recover lost Google traffic, Information Gain SEO",
       breadcrumbName: "Traffic Rescue Lab",
     },
     idLang: {
-      title: "Lab Penyelamatan Trafik – WRITING TOOL",
+      title: "Lab Penyelamatan Trafik – FIGXO",
       description:
-        "Audit artikel sepi pembaca berdasarkan SERP terkini, temukan penyebab zero-click, dan susun upgrade Information Gain praktis di WRITING TOOL.",
+        "Audit artikel sepi pembaca berdasarkan SERP terkini, temukan penyebab zero-click, dan susun upgrade Information Gain praktis di FIGXO.",
       keywords:
         "penyelamatan trafik blog, audit artikel SERP, pulihkan trafik Google, Information Gain SEO",
       breadcrumbName: "Traffic Rescue Lab",
@@ -169,17 +170,17 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Spike vs Evergreen Balance Planner",
     ],
     en: {
-      title: "Google Trends Validator – WRITING TOOL",
+      title: "Google Trends Validator – FIGXO",
       description:
-        "Monitor live Google Trends feeds, batch-validate article ideas with autocomplete data, and balance spike vs evergreen topics inside WRITING TOOL.",
+        "Monitor live Google Trends feeds, batch-validate article ideas with autocomplete data, and balance spike vs evergreen topics inside FIGXO.",
       keywords:
         "Google Trends validator, live trend ideas, evergreen vs spike SEO, keyword autocomplete validator",
       breadcrumbName: "Google Trends Validator",
     },
     idLang: {
-      title: "Validator Google Trends – WRITING TOOL",
+      title: "Validator Google Trends – FIGXO",
       description:
-        "Pantau feed Google Trends live, validasi batch ide artikel dengan Autocomplete, dan atur rasio konten lonjakan vs evergreen di WRITING TOOL.",
+        "Pantau feed Google Trends live, validasi batch ide artikel dengan Autocomplete, dan atur rasio konten lonjakan vs evergreen di FIGXO.",
       keywords:
         "validator Google Trends, ide tren live, evergreen vs spike, riset keyword cepat",
       breadcrumbName: "Validator Google Trends",
@@ -198,17 +199,17 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Interactive Micro-Tool Opportunity Leads",
     ],
     en: {
-      title: "Trend Radar – WRITING TOOL",
+      title: "Trend Radar – FIGXO",
       description:
-        "Scan emerging reader behavior shifts, tech trends, and AI-resilient topic angles grounded in live web search results with WRITING TOOL Trend Radar.",
+        "Scan emerging reader behavior shifts, tech trends, and AI-resilient topic angles grounded in live web search results with FIGXO Trend Radar.",
       keywords:
         "SEO trend radar, reader behavior shifts, tech blogging trends, micro-tool opportunities",
       breadcrumbName: "Trend Radar",
     },
     idLang: {
-      title: "Radar Tren – WRITING TOOL",
+      title: "Radar Tren – FIGXO",
       description:
-        "Pindai pergeseran perilaku pembaca, tren teknologi terbaru, dan peluang sudut konten tahan AI berbasis riset web terkini di WRITING TOOL.",
+        "Pindai pergeseran perilaku pembaca, tren teknologi terbaru, dan peluang sudut konten tahan AI berbasis riset web terkini di FIGXO.",
       keywords:
         "radar tren SEO, tren pembaca blog, tren teknologi informasi, peluang micro-tool",
       breadcrumbName: "Radar Tren",
@@ -227,17 +228,17 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "AdSense Readiness & Policy Checklist",
     ],
     en: {
-      title: "AdSense & Widget Lab – WRITING TOOL",
+      title: "AdSense & Widget Lab – FIGXO",
       description:
-        "Run layered AdSense monetization audits, check approval readiness, and generate lightweight SEO micro-tool HTML/JS widgets with WRITING TOOL.",
+        "Run layered AdSense monetization audits, check approval readiness, and generate lightweight SEO micro-tool HTML/JS widgets with FIGXO.",
       keywords:
         "AdSense monetization lab, SEO widget generator, AdSense approval checklist, niche bridging",
       breadcrumbName: "AdSense & Widget Lab",
     },
     idLang: {
-      title: "Lab AdSense & Widget – WRITING TOOL",
+      title: "Lab AdSense & Widget – FIGXO",
       description:
-        "Audit monetisasi AdSense berlapis, cek kesiapan persetujuan, dan buat widget micro-tool HTML/JS ramah SEO ringan di WRITING TOOL.",
+        "Audit monetisasi AdSense berlapis, cek kesiapan persetujuan, dan buat widget micro-tool HTML/JS ramah SEO ringan di FIGXO.",
       keywords:
         "lab monetisasi AdSense, generator widget SEO, checklist lolos AdSense, niche bridging",
       breadcrumbName: "Lab AdSense & Widget",
@@ -256,7 +257,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Ready-to-Build Widget Prompts",
     ],
     en: {
-      title: "Micro-Tool Opportunity Lab – WRITING TOOL",
+      title: "Micro-Tool Opportunity Lab – FIGXO",
       description:
         "Turn any domain, niche theme, or article title into 4–5 interactive calculator and micro-tool ideas designed for high RPM and AI-resilient SEO traffic.",
       keywords:
@@ -264,9 +265,9 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       breadcrumbName: "Micro-Tool Ideas",
     },
     idLang: {
-      title: "Peluang Micro-Tool – WRITING TOOL",
+      title: "Peluang Micro-Tool – FIGXO",
       description:
-        "Ubah nama domain, tema, atau judul artikel menjadi 4–5 ide kalkulator dan micro-tool interaktif tahan AI Overview dengan RPM tinggi di WRITING TOOL.",
+        "Ubah nama domain, tema, atau judul artikel menjadi 4–5 ide kalkulator dan micro-tool interaktif tahan AI Overview dengan RPM tinggi di FIGXO.",
       keywords:
         "ide micro-tool blog, engineering as marketing, ide kalkulator web SEO, utilitas interaktif",
       breadcrumbName: "Peluang Micro-Tool",
@@ -285,15 +286,15 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "JSON-LD Schema Snippet Export",
     ],
     en: {
-      title: "Content Brief Studio – WRITING TOOL",
+      title: "Content Brief Studio – FIGXO",
       description:
-        "Generate structured E-E-A-T content briefs with anti-bounce hooks, Information Gain outlines, internal link ideas, and JSON-LD schema in WRITING TOOL.",
+        "Generate structured E-E-A-T content briefs with anti-bounce hooks, Information Gain outlines, internal link ideas, and JSON-LD schema in FIGXO.",
       keywords:
         "SEO content brief generator, E-E-A-T outline builder, JSON-LD schema brief, anti-AI writing brief",
       breadcrumbName: "Content Brief Studio",
     },
     idLang: {
-      title: "Studio Content Brief – WRITING TOOL",
+      title: "Studio Content Brief – FIGXO",
       description:
         "Susun content brief SEO berstandar E-E-A-T lengkap dengan hook anti-bounce, outline Information Gain, saran internal link, dan skema JSON-LD.",
       keywords:
@@ -314,15 +315,15 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Multi-Blog White-Hat Link Policy Planner",
     ],
     en: {
-      title: "Link & Structure Architect – WRITING TOOL",
+      title: "Link & Structure Architect – FIGXO",
       description:
-        "Design hub-and-spoke internal link maps, generate sitemap/robots/JSON-LD starter kits, and plan compliant multi-blog linking with WRITING TOOL.",
+        "Design hub-and-spoke internal link maps, generate sitemap/robots/JSON-LD starter kits, and plan compliant multi-blog linking with FIGXO.",
       keywords:
         "internal linking architect, hub and spoke SEO, sitemap generator, robots.txt kit, link spam compliance",
       breadcrumbName: "Link Architect",
     },
     idLang: {
-      title: "Arsitek Link & Struktur – WRITING TOOL",
+      title: "Arsitek Link & Struktur – FIGXO",
       description:
         "Rancang peta internal link Hub & Spoke, buat kit robots.txt/sitemap/JSON-LD, dan susun strategi linking multi-blog patuh kebijakan Google.",
       keywords:
@@ -344,7 +345,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "GSC CSV Import & SERP Grounding",
     ],
     en: {
-      title: "Domain Stock & Footprint Audit – WRITING TOOL",
+      title: "Domain Stock & Footprint Audit – FIGXO",
       description:
         "Track domain expirations, run live DNS/SSL/robots/sitemap footprint checks, score AI resilience and AdSense risk, and import your own CSV domain list.",
       keywords:
@@ -352,7 +353,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       breadcrumbName: "Domain Stock",
     },
     idLang: {
-      title: "Stok Domain & Audit Footprint – WRITING TOOL",
+      title: "Stok Domain & Audit Footprint – FIGXO",
       description:
         "Pantau masa aktif domain, jalankan audit live DNS/SSL/robots/sitemap, nilai risiko AdSense serta ketahanan AI, dan impor daftar CSV milik Anda.",
       keywords:
@@ -373,7 +374,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Dual AdSense + Affiliate Monetization Plan",
     ],
     en: {
-      title: "Domain Future Blueprint – WRITING TOOL",
+      title: "Domain Future Blueprint – FIGXO",
       description:
         "Build a 6-part 2026–2027 domain strategy with geotargeting, zero-click warnings, AI-safe article clusters, widgets, and dual monetization plans.",
       keywords:
@@ -381,7 +382,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       breadcrumbName: "Domain Blueprint",
     },
     idLang: {
-      title: "Cetak Biru Domain – WRITING TOOL",
+      title: "Cetak Biru Domain – FIGXO",
       description:
         "Susun cetak biru strategi domain 6 bagian 2026–2027 mencakup geotargeting, topik tahan AI, ide widget interaktif, dan monetisasi ganda.",
       keywords:
@@ -402,7 +403,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Per-Domain Execution Tracking",
     ],
     en: {
-      title: "Daily Instructions – WRITING TOOL",
+      title: "Daily Instructions – FIGXO",
       description:
         "Prioritize daily SEO and domain maintenance tasks ranked by expiry urgency, monetization readiness, and SERP health with clear time-boxed checklists.",
       keywords:
@@ -410,7 +411,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       breadcrumbName: "Daily Instructions",
     },
     idLang: {
-      title: "Instruksi Harian – WRITING TOOL",
+      title: "Instruksi Harian – FIGXO",
       description:
         "Prioritaskan tugas SEO dan perawatan domain harian berdasarkan urgensi kedaluwarsa, kesiapan monetisasi, dan kesehatan SERP secara terukur.",
       keywords:
@@ -431,7 +432,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Follow-Up Consultation Thread",
     ],
     en: {
-      title: "Domain AI Vault – WRITING TOOL",
+      title: "Domain AI Vault – FIGXO",
       description:
         "Archive multi-AI research answers per domain, synthesize consensus and blind spots, and run follow-up strategic consultations in one organized vault.",
       keywords:
@@ -439,7 +440,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       breadcrumbName: "Domain AI Vault",
     },
     idLang: {
-      title: "Brankas Riset AI Domain – WRITING TOOL",
+      title: "Brankas Riset AI Domain – FIGXO",
       description:
         "Simpan arsip jawaban multi-AI per domain, sintesis konsensus serta blind spot, dan lanjutkan konsultasi strategis dalam satu brankas terstruktur.",
       keywords:
@@ -459,7 +460,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Interactive CPM, RPM & CPC Simulator",
     ],
     en: {
-      title: "SEO & AdSense Glossary – WRITING TOOL",
+      title: "SEO & AdSense Glossary – FIGXO",
       description:
         "Explore plain-English definitions for SEO, AdSense, E-E-A-T, Core Web Vitals, and AI Overview terms plus an interactive CPM/RPM/CPC simulator.",
       keywords:
@@ -467,7 +468,7 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       breadcrumbName: "Glossary",
     },
     idLang: {
-      title: "Glosarium SEO & AdSense – WRITING TOOL",
+      title: "Glosarium SEO & AdSense – FIGXO",
       description:
         "Pelajari definisi praktis istilah SEO, AdSense, E-E-A-T, Core Web Vitals, dan AI Overview lengkap dengan simulator interaktif CPM, RPM, dan CPC.",
       keywords:
@@ -488,19 +489,19 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       "Cloud Deployment Checklist",
     ],
     en: {
-      title: "Documentation – WRITING TOOL",
+      title: "Documentation – FIGXO",
       description:
-        "Read complete documentation covering every WRITING TOOL module, SEO micro-tool best practices, architecture notes, and deployment setup instructions.",
+        "Read complete documentation covering every FIGXO module, SEO micro-tool best practices, architecture notes, and deployment setup instructions.",
       keywords:
-        "WRITING TOOL documentation, SEO micro-tool SOP, deployment guide, publisher workbench docs",
+        "FIGXO documentation, SEO micro-tool SOP, deployment guide, publisher workbench docs",
       breadcrumbName: "Documentation",
     },
     idLang: {
-      title: "Dokumentasi – WRITING TOOL",
+      title: "Dokumentasi – FIGXO",
       description:
-        "Baca dokumentasi lengkap setiap modul WRITING TOOL, standar SEO micro-tool, arsitektur aplikasi, dan panduan deployment ke cloud.",
+        "Baca dokumentasi lengkap setiap modul FIGXO, standar SEO micro-tool, arsitektur aplikasi, dan panduan deployment ke cloud.",
       keywords:
-        "dokumentasi WRITING TOOL, SOP micro-tool SEO, panduan deploy, referensi workbench blogger",
+        "dokumentasi FIGXO, SOP micro-tool SEO, panduan deploy, referensi workbench blogger",
       breadcrumbName: "Dokumentasi",
     },
   },

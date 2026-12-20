@@ -1122,8 +1122,8 @@ export const DomainStockPage: React.FC<DomainStockPageProps> = ({
     const link = document.createElement("a");
     link.href = url;
     link.download = isEn
-      ? "domain-inventory-writing-tool.csv"
-      : "stock-domain-lengkap-writing-tool.csv";
+      ? "domain-inventory-figxo.csv"
+      : "stock-domain-lengkap-figxo.csv";
     link.click();
     URL.revokeObjectURL(url);
   };

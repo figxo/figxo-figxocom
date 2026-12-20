@@ -1093,7 +1093,7 @@ export function parseGscImportText(
   return { matched, ignoredRows };
 }
 
-export const CLOUDFLARE_D1_SCHEMA_SQL = `-- Skema Cloudflare D1 (SQLite) untuk Webmaster Tracker ANTI AI BATTLE OPS
+export const CLOUDFLARE_D1_SCHEMA_SQL = `-- Skema Cloudflare D1 (SQLite) untuk Webmaster Tracker FIGXO
 CREATE TABLE IF NOT EXISTS domains_inventory (
   domain TEXT PRIMARY KEY,
   niche TEXT NOT NULL,
@@ -1218,7 +1218,7 @@ export function buildCloudflareD1ExportPayload(
     .filter(Boolean);
 
   return {
-    schemaVersion: "writing-tool-d1-v1",
+    schemaVersion: "figxo-d1-v1",
     targetPlatform: "Cloudflare Workers + D1",
     exportedAt,
     counts: {

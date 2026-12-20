@@ -1,0 +1,10 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "figxo"
+pages_build_output_dir = "./dist"
+compatibility_date = "2025-01-01"
+
+[vars]
+APP_URL = "https://figxo.com"
+# Set API_ORIGIN in Cloudflare Pages Dashboard -> Settings -> Variables and Secrets
+# to your deployed Node.js server.ts origin (e.g. https://figxo-api-xxxx.run.app)
+# so /api/* routes (Gemini AI, RDAP, DNS/TLS footprint audit) work seamlessly.

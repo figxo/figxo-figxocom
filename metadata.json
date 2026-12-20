@@ -1,6 +1,6 @@
 {
-  "name": "WRITING TOOL",
-  "description": "WRITING TOOL — Workbench blogger multi-niche untuk validasi ide Google Trends, deteksi risiko ringkasan AI Search, penyelamatan artikel sepi pembaca, optimasi AdSense, dan generator micro-tool blog.",
+  "name": "FIGXO",
+  "description": "FIGXO — Fight Zero-Click. Fix Your Traffic. Publisher workbench untuk validasi ide Google Trends, deteksi risiko AI Overview, penyelamatan trafik, optimasi AdSense, audit domain, dan generator micro-tool.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

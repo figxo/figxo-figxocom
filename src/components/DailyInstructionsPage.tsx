@@ -275,7 +275,7 @@ export const DailyInstructionsPage: React.FC<DailyInstructionsPageProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "writing-tool-cloudflare-d1-payload.json";
+    link.download = "figxo-cloudflare-d1-payload.json";
     link.click();
     URL.revokeObjectURL(url);
   };

@@ -8,7 +8,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false }) => {
   return (
     <div
       className="inline-flex items-center gap-2 min-w-0 select-none"
-      aria-label="ANTI AI BATTLE OPS"
+      aria-label="FIGXO – Fight Zero-Click. Fix Your Traffic."
     >
       {/* Tactical War-Room Shield Emblem: Dark Green Army + Camo + Red Commando + Gold */}
       <svg
@@ -129,19 +129,19 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false }) => {
         />
       </svg>
 
-      {/* Unified Military Nameplate: Exact equal width for ANTI AI and BATTLE OPS */}
+      {/* Unified Military Nameplate: Exact equal width for FIGXO and FIGURE IT. FIX IT. */}
       {!compact && (
         <div className="brand-nameplate inline-flex flex-col items-stretch overflow-hidden rounded-[4px] leading-none shrink-0">
           {/* Top Bar: Army Stencil on Camouflage + Dark Green Army Backing */}
-          <span className="brand-ammo-plate font-stencil brand-shield-title px-2.5 pt-[4px] pb-[3px] text-[17.5px] leading-none whitespace-nowrap text-center">
-            ANTI AI
+          <span className="brand-ammo-plate font-stencil brand-shield-title px-3 pt-[4px] pb-[3px] text-[18.5px] leading-none whitespace-nowrap text-center">
+            FIGXO
           </span>
 
           {/* Bottom Bar: Full-width Red Commando Box flanked by Golden Stars */}
-          <span className="brand-commander-box w-full inline-flex items-center justify-between gap-1 px-1.5 py-[2.5px] text-[8.5px] font-mono font-extrabold tracking-[0.12em] uppercase leading-none whitespace-nowrap">
+          <span className="brand-commander-box w-full inline-flex items-center justify-between gap-1 px-1.5 py-[2.5px] text-[7.5px] font-mono font-extrabold tracking-[0.04em] uppercase leading-none whitespace-nowrap">
             <svg
               viewBox="0 0 12 12"
-              className="w-[8.5px] h-[8.5px] shrink-0"
+              className="w-[7.5px] h-[7.5px] shrink-0"
               aria-hidden="true"
             >
               <polygon
@@ -151,10 +151,10 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false }) => {
                 strokeWidth="0.6"
               />
             </svg>
-            <span className="leading-none">BATTLE OPS</span>
+            <span className="leading-none">FIGURE IT. FIX IT.</span>
             <svg
               viewBox="0 0 12 12"
-              className="w-[8.5px] h-[8.5px] shrink-0"
+              className="w-[7.5px] h-[7.5px] shrink-0"
               aria-hidden="true"
             >
               <polygon

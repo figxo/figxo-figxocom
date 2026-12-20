@@ -247,7 +247,7 @@ async function fetchGoogleTrendsRss(rawGeo: string): Promise<ParsedTrendItem[]> 
     : "ID";
   const rssUrl = `https://trends.google.com/trending/rss?geo=${geo}`;
   const response = await fetch(rssUrl, {
-    headers: { "User-Agent": "Mozilla/5.0 (compatible; PenaRevenue/1.0)" },
+    headers: { "User-Agent": "Mozilla/5.0 (compatible; FIGXO/1.0)" },
   });
   if (!response.ok) {
     throw new Error(`Gagal mengambil feed Google Trends (${response.status}).`);
@@ -2022,7 +2022,7 @@ ${research.text}`,
         signal: controller.signal,
         headers: {
           Accept: "application/rdap+json, application/json",
-          "User-Agent": "WRITING-TOOL-RDAP-Checker/1.0",
+          "User-Agent": "FIGXO-RDAP-Checker/1.0",
         },
       });
     } finally {
@@ -2449,7 +2449,7 @@ ${research.text}`,
           signal: controller.signal,
           headers: {
             "User-Agent":
-              "Mozilla/5.0 (compatible; WRITING-TOOL-WebmasterAudit/1.0)",
+              "Mozilla/5.0 (compatible; FIGXO-WebmasterAudit/1.0)",
             Accept: "text/html,application/xml,text/plain,*/*;q=0.8",
           },
         });
@@ -3895,7 +3895,7 @@ ${homeworkHtml}
 ${nextLinksHtml}
           </ul>
         </article>
-        <nav aria-label="WRITING TOOL Directory">
+        <nav aria-label="FIGXO Directory">
           <h2>All Tools</h2>
           <ul>
 ${dirLinksHtml}
@@ -4051,7 +4051,7 @@ ${dirLinksHtml}
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`ANTI AI BATTLE OPS server listening on http://0.0.0.0:${PORT}`);
+    console.log(`FIGXO server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

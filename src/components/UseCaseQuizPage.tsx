@@ -1127,11 +1127,11 @@ export const UseCaseQuizPage: React.FC<UseCaseQuizPageProps> = ({
     if (!quizResult) {
       return isEn
         ? `Act as a Webmaster & AdSense Publisher Productivity Consultant.
-I use ANTI AI BATTLE OPS with modules: Content Advisors, AI Risk Detector, Traffic Rescue, Google Trends Validator, IT & Trend Radar, AdSense Lab & Micro-Tool Generator, Micro-Tool Ideator (domain/subdomain, theme & title analysis), Brief Architect, Link & Structure Architect, Domain Stock, Daily Instructions, and Glossary & Myths.
+I use FIGXO with modules: Content Advisors, AI Risk Detector, Traffic Rescue, Google Trends Validator, IT & Trend Radar, AdSense Lab & Micro-Tool Generator, Micro-Tool Ideator (domain/subdomain, theme & title analysis), Brief Architect, Link & Structure Architect, Domain Stock, Daily Instructions, and Glossary & Myths.
 
 Help me structure a practical 60-minute daily execution schedule so my blogs and domains grow organic traffic and pass AdSense without colliding with AI Search Overviews.`
         : `Bertindaklah sebagai Konsultan Produktivitas Webmaster & Publisher AdSense.
-Saya memiliki web application ANTI AI BATTLE OPS dengan modul: Content Advisors, Detektor Risiko AI, Bedah Traffic, Validator Google Trends, Radar Tren & IT, Lab AdSense & Micro-Tool, Ideator Micro-Tool (analisis domain/subdomain, tema & judul artikel), Arsitek Brief, Arsitek Link & Struktur, Stok Domain, Instruksi Harian, dan Kamus & Miskonsepsi.
+Saya memiliki web application FIGXO dengan modul: Content Advisors, Detektor Risiko AI, Bedah Traffic, Validator Google Trends, Radar Tren & IT, Lab AdSense & Micro-Tool, Ideator Micro-Tool (analisis domain/subdomain, tema & judul artikel), Arsitek Brief, Arsitek Link & Struktur, Stok Domain, Instruksi Harian, dan Kamus & Miskonsepsi.
 
 Bantu saya menyusun jadwal urutan eksekusi harian selama 60 menit agar blog dan stok domain saya cepat menghasilkan trafik organik dan lolos AdSense tanpa bentrok dengan AI Search Overview.`;
     }
@@ -1139,7 +1139,7 @@ Bantu saya menyusun jadwal urutan eksekusi harian selama 60 menit agar blog dan 
     return isEn
       ? `Act as a Content Strategy & AdSense Webmaster Consultant.
 
-MY CURRENT SITUATION (ANTI AI BATTLE OPS SCENARIO QUIZ):
+MY CURRENT SITUATION (FIGXO SCENARIO QUIZ):
 1. Primary Focus: ${quizResult.answersSummary.q1}
 2. Current Stage/Bottleneck: ${quizResult.answersSummary.q2}
 3. Follow-Up Priority: ${quizResult.answersSummary.q3}
@@ -1156,7 +1156,7 @@ YOUR TASK:
 3. Provide a quick checklist of inputs I should prepare before opening the tool.`
       : `Bertindaklah sebagai Konsultan Strategi Konten & Webmaster AdSense.
 
-KONDISI SAYA SAAT INI (HASIL QUIZ SKENARIO ANTI AI BATTLE OPS):
+KONDISI SAYA SAAT INI (HASIL QUIZ SKENARIO FIGXO):
 1. Fokus Pekerjaan: ${quizResult.answersSummary.q1}
 2. Masalah/Tahap Utama: ${quizResult.answersSummary.q2}
 3. Prioritas Lanjutan: ${quizResult.answersSummary.q3}
