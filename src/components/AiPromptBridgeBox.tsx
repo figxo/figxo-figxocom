@@ -9,6 +9,9 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
+import { buildCoreSixPillarPromptBlock } from "../data/survivalPillars";
+
+const STORAGE_INCLUDE_SIX_PILLARS_KEY = "writing_tool_include_6pillars_v1";
 
 interface AiPromptBridgeBoxProps {
   toolLabel: string;
@@ -78,18 +81,47 @@ export const AiPromptBridgeBox: React.FC<AiPromptBridgeBoxProps> = ({
 }) => {
   const { isEn, tr } = useUiLanguage();
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const [promptText, setPromptText] = useState(() => buildPrompt());
+  const [includeSixPillars, setIncludeSixPillars] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_INCLUDE_SIX_PILLARS_KEY);
+      return saved === "false" ? false : true;
+    } catch {
+      return true;
+    }
+  });
+
+  const composePrompt = React.useCallback(
+    (withPillars: boolean) => {
+      const base = buildPrompt();
+      if (!withPillars) return base;
+      const block = buildCoreSixPillarPromptBlock(isEn, `${toolLabel}\n${base}`);
+      return `${base.trimEnd()}\n${block}`;
+    },
+    [buildPrompt, isEn, toolLabel]
+  );
+
+  const [promptText, setPromptText] = useState(() => composePrompt(includeSixPillars));
   const [copied, setCopied] = useState(false);
   const [launchedTarget, setLaunchedTarget] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen) {
-      setPromptText(buildPrompt());
+      setPromptText(composePrompt(includeSixPillars));
     }
-  }, [isOpen, buildPrompt, isEn]);
+  }, [isOpen, composePrompt, includeSixPillars]);
+
+  const handleToggleSixPillars = (checked: boolean) => {
+    setIncludeSixPillars(checked);
+    try {
+      localStorage.setItem(STORAGE_INCLUDE_SIX_PILLARS_KEY, String(checked));
+    } catch {
+      // ignore storage errors
+    }
+    setPromptText(composePrompt(checked));
+  };
 
   const handleRefreshPrompt = () => {
-    setPromptText(buildPrompt());
+    setPromptText(composePrompt(includeSixPillars));
   };
 
   const handleCopyPrompt = async () => {
@@ -184,8 +216,23 @@ export const AiPromptBridgeBox: React.FC<AiPromptBridgeBoxProps> = ({
             </div>
           </div>
 
+          <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={includeSixPillars}
+              onChange={(e) => handleToggleSixPillars(e.target.checked)}
+              className="rounded border-slate-300 accent-emerald-600"
+            />
+            <span>
+              {tr(
+                "Sertakan 6 Pilar Survival Anti-AI Overview (data lokal dinamis, E-E-A-T, Pinterest/Reddit/Shorts, afiliasi & produk digital, Email List, SG CDN + Author Bio)",
+                "Include 6 Anti-AI Overview Survival Pillars (dynamic local data, E-E-A-T, Pinterest/Reddit/Shorts, affiliate & digital products, email list, SG CDN + Author Bio)"
+              )}
+            </span>
+          </label>
+
           <textarea
-            rows={7}
+            rows={9}
             value={promptText}
             onChange={(e) => setPromptText(e.target.value)}
             className="w-full p-3 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white leading-relaxed"

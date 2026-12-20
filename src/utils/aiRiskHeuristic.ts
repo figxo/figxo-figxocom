@@ -23,7 +23,7 @@ const HIGH_RISK_PATTERNS: Array<{ regex: RegExp; reason: string }> = [
 ];
 
 const SAFE_SIGNAL_PATTERNS = [
-  /\b(simulasi|kalkulator|calculator|studi kasus|eksperimen|benchmark|uji coba|perbandingan biaya|pajak|error|troubleshoot)\b/i,
+  /\b(simulasi|kalkulator|calculator|studi kasus|eksperimen|benchmark|uji coba|perbandingan biaya|pajak|error|troubleshoot|jadwal terbaru|jadwal kapal|tarif terbaru|retribusi|harga tiket|booking|rute|ferry|feri|ulasan jujur|pengalaman langsung|scam|checklist|timetable|itinerary|budget spreadsheet|peta interaktif|interactive map|cheat sheet|loket|biaya parkir)\b/i,
 ];
 
 export function detectAiSummaryRiskHeuristic(title: string): HeuristicRiskFlag {

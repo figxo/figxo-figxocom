@@ -44,6 +44,13 @@ export const NICHE_RPM_PRESETS: NicheRpmPreset[] = [
     avgRpmIdr: 240000,
     note: "Niche premium pengiklan global ($12–$22 RPM).",
   },
+  {
+    id: "global-travel",
+    label: "Tour, Travel & Island Tourism (Global EN Tier-1)",
+    market: "Global",
+    avgRpmIdr: 185000,
+    note: "Tier-1 AS/AU/Eropa: AdSense awal ~$8–$14 RPM, naik 3–5× di Journey/Mediavine/Raptive + komisi afiliasi $15–$50/booking.",
+  },
 ];
 
 export const DEFAULT_SURVIVAL_CONFIG: SurvivalConfig = {
@@ -154,5 +161,41 @@ export const SYSTEM_INTEGRATOR_CHECKLIST = [
     title: "Kelompokkan artikel multi-niche ke dalam Silo / Hub lintas-topik",
     category: "Arsitektur SEO",
     impact: "Menghilangkan kesan blog gado-gado dan memusatkan otoritas ke artikel ber-RPM tinggi.",
+  },
+  {
+    id: "original-visuals-proof",
+    title: "Gunakan foto/bukti visual orisinal di lapangan & detail hiper-lokal (bukan foto stok gratis)",
+    category: "Anti-AI E-E-A-T",
+    impact: "Sinyal kuat bagi Google & pembaca bahwa situs dikelola manusia nyata (mis. nama loket, biaya tunai, patokan dermaga, kontak resmi).",
+  },
+  {
+    id: "local-expert-bio",
+    title: "Tampilkan Author Bio jelas sebagai praktisi/pakar lokal nyata",
+    category: "Kepercayaan & E-E-A-T",
+    impact: "Mengungguli blog generik & AI karena pembaca Tier-1 mempercayai sudut pandang orang yang tinggal langsung di lokasi.",
+  },
+  {
+    id: "traffic-diversification",
+    title: "Aktifkan distribusi non-Google: Pinterest, Reddit/forum, Discover & Shorts/TikTok 15–30 detik",
+    category: "Diversifikasi Trafik",
+    impact: "Melindungi traffic dari AI Overview & update algoritma (mis. pin infografis rute/itinerary atau jawaban tulus di r/bali & r/solotravel).",
+  },
+  {
+    id: "layered-monetization",
+    title: "Pasang monetisasi berlapis: afiliasi bernilai tinggi + tangga iklan premium + produk digital $7–$19",
+    category: "Monetisasi High-Yield",
+    impact: "1 booking afiliasi ($15–$50) atau produk PDF/spreadsheet mandiri setara ratusan klik AdSense; siapkan jalur naik ke Mediavine/Raptive.",
+  },
+  {
+    id: "email-lead-magnet",
+    title: "Sediakan lead magnet gratis (PDF jadwal/checklist/template) untuk menangkap Email List",
+    category: "Owned Audience",
+    impact: "Aset audiens milik sendiri yang tahan update algoritma untuk mengirim rekomendasi & promo afiliasi langsung ke inbox.",
+  },
+  {
+    id: "sg-cdn-speed",
+    title: "Gunakan server Singapura/Global + Cloudflare CDN (target muat < 1,5 detik)",
+    category: "Kecepatan Teknis Global",
+    impact: "Menjaga pembaca Tier-1 (AS, Eropa, Australia) tidak menutup halaman sebelum konten, tabel & widget terbuka.",
   },
 ];

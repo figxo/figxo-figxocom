@@ -19,6 +19,22 @@ const RESILIENT_FALLBACK_MODELS = [
   "gemini-4-hydrogen",
 ];
 
+const SIX_PILLAR_GUIDANCE_ID = `Kerangka 6 Pilar Survival Era AI Overview (wajib dipertimbangkan & disesuaikan dengan niche aktif; jika niche tour/travel/wisata/pulau, gunakan contoh nyata seperti jadwal/tarif feri, infografis rute Pinterest, r/bali & r/indonesia, 12Go/Klook/Booking/SafetyWing, PDF timetable gratis, serta VPS Singapura + Cloudflare CDN & Local Indonesian Expert Bio):
+1. Sudut Kebal AI Overview: data dinamis/logistik lokal terbaru (AI rawan halusinasi), pengalaman langsung & peringatan scam/jebakan, serta niat komersial/booking siap beli.
+2. Konten Anti-AI (E-E-A-T): bukti fisik hiper-lokal (loket, patokan, biaya tunai, kontak resmi), foto/visual orisinal (bukan stok gratis), tabel perbandingan, checklist interaktif, dan widget/booking di atas lipatan.
+3. Diversifikasi Trafik (anti-100% Google): Pinterest visual/infografis (audiens Tier-1 AS/UK/AU), jawaban tulus di Reddit/forum/grup Facebook, Google Discover, dan video pendek 15–30 detik (Shorts/TikTok).
+4. Monetisasi Berlapis (High-Yield): afiliasi komersial bernilai tinggi ($15–$50/konversi) + tangga iklan (AdSense → Journey by Mediavine/Raptive 3–5× saat trafik Tier-1 stabil) + produk digital mandiri $7–$19 (Gumroad/Lemon Squeezy).
+5. Aset Audiens Sendiri: Email List / newsletter dengan lead magnet PDF/spreadsheet/checklist gratis agar tahan update algoritma.
+6. Kecepatan & Kepercayaan Teknis: server Singapura/Global + Cloudflare CDN (muat < 1,5 detik untuk Tier-1) dan Author Bio jelas sebagai ahli lokal nyata.`;
+
+const SIX_PILLAR_GUIDANCE_EN = `6-Pillar Anti-AI Overview Survival Framework (adapt to the active niche; for travel/tourism, apply to live ferry schedules/fees, Pinterest route pins, r/bali & r/solotravel, 12Go/Klook/Booking/SafetyWing, printable timetable PDFs, and Singapore VPS + Cloudflare CDN & Local Expert Author Bio):
+1. AI-Resistant Angle: fast-changing local/dynamic data (where AI hallucinates), honest first-hand field reviews & scam warnings, and commercial/booking intent.
+2. Anti-AI E-E-A-T Structure: hyper-local physical proof, original photos/screenshots (not stock), comparison tables, interactive checklists, and above-the-fold widgets/booking tools.
+3. Traffic Diversification: Pinterest visual infographics (Tier-1 US/UK/AU planners), genuine Reddit/forum/community links, Google Discover, and 15–30s Shorts/TikTok proof clips.
+4. Layered High-Yield Monetization: high-ticket commercial affiliates ($15–$50/conversion) + ad scaling (AdSense → Journey by Mediavine/Raptive 3–5× RPM) + $7–$19 own digital products (Gumroad/Lemon Squeezy).
+5. Owned Audience: email newsletter with a practical free printable PDF/template/checklist lead magnet.
+6. Technical Trust: Singapore/Global hosting + Cloudflare CDN (<1.5s load for Tier-1) and a clear Local Expert Author Bio.`;
+
 async function executeGeminiWithFallback<T>(
   action: (modelName: string) => Promise<T>,
   preferredModel?: string
@@ -340,8 +356,9 @@ Cek kondisi SERP terkini, apakah topik ini rawan dijawab langsung oleh AI Overvi
       const auditInteraction = await ai.interactions.create({
         model: MODEL_ID,
         system_instruction:
-          "Kamu adalah tim gabungan Ahli Web Traffic SEO, Analis Tren Pembaca, Analis AdSense Monetization, dan System Integrator untuk blogger multi-niche yang berjuang bertahan hidup di era AI Overview. Jawab dengan bahasa Indonesia yang tajam, realistis, teknis namun mudah dieksekusi, tanpa basa-basi.",
-        input: `Berdasarkan data artikel dan hasil riset SERP berikut, buat audit penyelamatan artikel secara terstruktur.
+          "Kamu adalah tim gabungan Ahli Web Traffic SEO, Analis Tren Pembaca, Analis Monetisasi Berlapis (AdSense, Mediavine/Raptive, Afiliasi Komersial, Produk Digital), dan System Integrator untuk blogger multi-niche yang berjuang bertahan hidup di era AI Overview. Jawab dengan bahasa Indonesia yang tajam, realistis, teknis namun mudah dieksekusi, tanpa basa-basi.\n\n" +
+          SIX_PILLAR_GUIDANCE_ID,
+        input: `Berdasarkan data artikel dan hasil riset SERP berikut, buat audit penyelamatan artikel secara terstruktur. Masukkan rekomendasi konkret dari 6 pilar (sudut kebal AI, bukti fisik/foto orisinal, diversifikasi Pinterest/Reddit/Shorts, monetisasi berlapis selain AdSense, lead magnet email, dan kecepatan CDN + Author Bio) ke dalam diagnosis, informationGainUpgrades, adsenseMonetizationTips, dan actionChecklist.
 
 Data Artikel:
 - Judul: ${title || "(Dari URL)"}
@@ -484,8 +501,9 @@ Temukan topik yang sedang naik daun, pergeseran kebiasaan pembaca yang mulai mal
       const structured = await ai.interactions.create({
         model: MODEL_ID,
         system_instruction:
-          "Kamu adalah Analis Tren Pembaca dan Analis Tren Teknologi Informasi senior. Sajikan temuan berbasis data riset web nyata dalam Bahasa Indonesia yang strategis untuk blogger AdSense.",
-        input: `Rangkum hasil riset web terkini berikut untuk niche "${targetNiche}" (${targetMarket}):
+          "Kamu adalah Analis Tren Pembaca dan Analis Tren Teknologi Informasi senior. Sajikan temuan berbasis data riset web nyata dalam Bahasa Indonesia yang strategis untuk blogger di era dominasi AI Overview.\n\n" +
+          SIX_PILLAR_GUIDANCE_ID,
+        input: `Rangkum hasil riset web terkini berikut untuk niche "${targetNiche}" (${targetMarket}). Soroti juga peluang data lokal dinamis, sudut pengalaman langsung, distribusi non-Google (Pinterest/Reddit/Discover/Shorts), monetisasi berlapis (afiliasi & produk digital), serta lead magnet email:
 
 ${research.text}`,
         store: false,
@@ -591,8 +609,9 @@ ${research.text}`,
       const structured = await ai.interactions.create({
         model: MODEL_ID,
         system_instruction:
-          "Kamu adalah Analis AdSense Monetization & System Integrator. Tugasmu menyatukan blog multi-niche yang terpecah agar punya Topical Authority kuat dan memaksimalkan RPM tanpa melanggar kebijakan AdSense.",
-        input: `Analisis strategi monetisasi AdSense untuk blogger dengan daftar niche: "${nicheInput}" (Target: Rp ${targetIdr.toLocaleString("id-ID")}/bulan, Mode bahasa: ${primaryLanguage || "id"}).
+          "Kamu adalah Analis Monetisasi Media Web (AdSense, Journey by Mediavine/Raptive, Afiliasi Komersial High-Ticket, dan Produk Digital Mandiri) & System Integrator. Tugasmu menyatukan blog multi-niche agar punya Topical Authority kuat, diversifikasi trafik non-Google, dan memaksimalkan pendapatan per pengunjung di era AI Overview.\n\n" +
+          SIX_PILLAR_GUIDANCE_ID,
+        input: `Analisis strategi monetisasi berlapis untuk blogger dengan daftar niche: "${nicheInput}" (Target: Rp ${targetIdr.toLocaleString("id-ID")}/bulan, Mode bahasa: ${primaryLanguage || "id"}). Sertakan kombinasi AdSense → Mediavine/Raptive, afiliasi bernilai tinggi, produk digital $7–$19, lead magnet email, dan sumber trafik non-Google (Pinterest/Reddit/Shorts) dalam strategi dan monetizationAngle.
 
 Data riset pengiklan & keyword terkini:
 ${research.text}`,
@@ -752,12 +771,13 @@ Pastikan htmlCode berisi HTML lengkap dalam satu wrapper <div id="pr-widget-root
       const interaction = await ai.interactions.create({
         model: MODEL_ID,
         system_instruction:
-          "Kamu adalah Editor Kepala SEO & Arsitek Monetisasi AdSense. Susun content brief berstandar EEAT tinggi, anti-AI-summary (fokus pada pengalaman nyata, komparasi terukur, dan interaktivitas), plus JSON-LD FAQPage schema valid.",
-        input: `Buat Content Brief siap tulis untuk topik berikut:
+          "Kamu adalah Editor Kepala SEO & Arsitek Monetisasi Berlapis. Susun content brief berstandar EEAT tinggi, anti-AI-summary, plus JSON-LD FAQPage schema valid.\n\n" +
+          SIX_PILLAR_GUIDANCE_ID,
+        input: `Buat Content Brief siap tulis untuk topik berikut. Pastikan outline mencakup bukti fisik/hiper-lokal, arahan foto orisinal (bukan stok), tabel/checklist/widget interaktif di atas lipatan, penempatan afiliasi komersial & produk digital mandiri, ide lead magnet email, serta rencana distribusi Pinterest/Reddit/Shorts dan catatan Author Bio ahli lokal:
 - Topik: ${topic}
 - Niche: ${niche || "Multi-niche"}
 - Target Pembaca: ${targetAudience || "Praktisi & pencari solusi nyata"}
-- Tujuan Monetisasi: ${monetizationGoal || "AdSense RPM tinggi & halaman pilar internal link"}
+- Tujuan Monetisasi: ${monetizationGoal || "AdSense + afiliasi komersial + produk digital + halaman pilar internal link"}
 - Daftar Judul Artikel Eksisting di Blog (untuk saran internal linking): ${internalPool}`,
         store: false,
         response_format: {
@@ -3088,12 +3108,15 @@ ${answersBlock}
 User's Existing Notes:
 ${(personalNotes || "(None yet)").slice(0, 2000)}
 
-Task: Synthesize and compare all responses above cleanly in plain structured text (no JSON, easy to read for reflection) with these exact 4 sections:
+Task: Synthesize and compare all responses above cleanly in plain structured text (no JSON, easy to read for reflection) using this lens:
+${SIX_PILLAR_GUIDANCE_EN}
+
+Use these exact 4 sections:
 1. CONSENSUS (Points Agreed Across AIs)
 2. KEY DIFFERENCES & CONTRADICTIONS (Where AIs disagree and which argument is stronger)
-3. BLIND SPOTS & RISKS MISSED (AdSense policy/E-E-A-T, AI Overviews / zero-click risk, deindex, legal risks)
+3. BLIND SPOTS & RISKS MISSED (Check all 6 pillars: AI Overview/zero-click risk, hyper-local E-E-A-T/original photos, non-Google traffic like Pinterest/Reddit/Shorts, layered affiliate/digital product monetization, email list, SG CDN speed/Author Bio, AdSense policy, deindex, legal risks)
 4. PRACTICAL DECISION & NEXT ACTIONS (Concrete next steps tailored to ${safeDomain || "this domain"})`
-        : `Anda adalah konsultan senior penerbit web, monetisasi AdSense, dan strategi SEO di era AI Search.
+        : `Anda adalah konsultan senior penerbit web, monetisasi berlapis, dan strategi SEO di era AI Search.
 Seorang webmaster sedang meriset domain "${safeDomain || "(belum diisi)"}" dengan topik "${safeTitle || "Strategi Domain"}" dan sudah mengumpulkan jawaban dari beberapa AI.
 
 Prompt/Pertanyaan Asli yang Dikirim:
@@ -3105,10 +3128,13 @@ ${answersBlock}
 Catatan Awal Pemilik Domain:
 ${(personalNotes || "(Belum ada)").slice(0, 2000)}
 
+Acuan Penilaian Wajib:
+${SIX_PILLAR_GUIDANCE_ID}
+
 Tugas Anda: Bandingkan dan rangkum seluruh jawaban AI di atas dalam bahasa Indonesia yang jernih, objektif, dan terstruktur dengan 4 bagian berikut:
 1. PERSAMAAN / KONSENSUS UTAMA (Poin yang disepakati sebagian besar AI)
 2. PERBEDAAN TAJAM & KONTRADIKSI (Di mana para AI berbeda pendapat, dan argumen mana yang lebih masuk akal untuk webmaster)
-3. BLIND SPOT & RISIKO TERLEWAT (Cek hal krusial terkait syarat approval AdSense, risiko AI Overview/zero-click, deindex, atau risiko legal yang luput dibahas)
+3. BLIND SPOT & RISIKO TERLEWAT (Evaluasi ketat terhadap 6 pilar: risiko AI Overview/zero-click, bukti hiper-lokal & foto asli, diversifikasi Pinterest/Reddit/Shorts, monetisasi berlapis di luar AdSense, email list, kecepatan SG CDN & Author Bio, serta risiko legal/deindex)
 4. REKOMENDASI KEPUTUSAN & LANGKAH PRAKTIS (Langkah paling realistis dan hemat waktu untuk domain ${safeDomain || "ini"})`;
 
       const { preferredModel } = req.body as { preferredModel?: string };
@@ -3217,8 +3243,10 @@ ${recentHistory || "(First follow-up question)"}
 User's Follow-up Question:
 ${safeQuestion.slice(0, 4000)}
 
-Answer directly, concisely, and practically using the archived context above without repeating generic disclaimers.`
-        : `Anda adalah konsultan senior penerbit web, AdSense, dan strategi micro-tool yang sedang melanjutkan diskusi arsip untuk domain "${safeDomain || "(belum diisi)"}" (Topik: "${safeTitle || "Diskusi Domain"}").
+${SIX_PILLAR_GUIDANCE_EN}
+
+Answer directly, concisely, and practically using the archived context and 6-pillar survival lens above without repeating generic disclaimers.`
+        : `Anda adalah konsultan senior penerbit web, monetisasi berlapis, dan strategi micro-tool yang sedang melanjutkan diskusi arsip untuk domain "${safeDomain || "(belum diisi)"}" (Topik: "${safeTitle || "Diskusi Domain"}").
 
 Konteks Arsip Domain Ini:
 - Pertanyaan Asli: ${(promptText || "(belum diisi)").slice(0, 2000)}
@@ -3235,7 +3263,9 @@ ${recentHistory || "(Pertanyaan lanjutan pertama)"}
 Pertanyaan Lanjutan Pemilik Domain Saat Ini:
 ${safeQuestion.slice(0, 4000)}
 
-Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip domain di atas dalam bahasa Indonesia.`;
+${SIX_PILLAR_GUIDANCE_ID}
+
+Jawab dengan fokus, padat, praktis, dan merujuk langsung pada konteks arsip domain dan 6 pilar survival di atas dalam bahasa Indonesia.`;
 
       const ai = getAiClient();
       const { result, modelUsed } = await executeGeminiWithFallback(
