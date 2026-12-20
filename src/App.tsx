@@ -21,12 +21,12 @@ import {
   Moon,
   Terminal,
   Contrast,
-  Menu,
   X,
   Rocket,
   ChevronDown,
   ChevronRight,
   Mountain,
+  Check,
 } from "lucide-react";
 import {
   UiLanguageContext,
@@ -485,7 +485,11 @@ export default function App() {
     nonce: number;
   } | null>(null);
   const [contrastPopoverOpen, setContrastPopoverOpen] = useState(false);
+  const [themePopoverOpen, setThemePopoverOpen] = useState(false);
+  const [fontPopoverOpen, setFontPopoverOpen] = useState(false);
   const contrastPopoverRef = useRef<HTMLDivElement | null>(null);
+  const themePopoverRef = useRef<HTMLDivElement | null>(null);
+  const fontPopoverRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
   const [articles, setArticles] = useState<BlogArticle[]>(() => {
@@ -642,18 +646,36 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!contrastPopoverOpen) return;
+    if (!contrastPopoverOpen && !themePopoverOpen && !fontPopoverOpen) return;
     const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
       if (
+        contrastPopoverOpen &&
         contrastPopoverRef.current &&
-        !contrastPopoverRef.current.contains(e.target as Node)
+        !contrastPopoverRef.current.contains(target)
       ) {
         setContrastPopoverOpen(false);
+      }
+      if (
+        themePopoverOpen &&
+        themePopoverRef.current &&
+        !themePopoverRef.current.contains(target)
+      ) {
+        setThemePopoverOpen(false);
+      }
+      if (
+        fontPopoverOpen &&
+        fontPopoverRef.current &&
+        !fontPopoverRef.current.contains(target)
+      ) {
+        setFontPopoverOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setContrastPopoverOpen(false);
+        setThemePopoverOpen(false);
+        setFontPopoverOpen(false);
       }
     };
     document.addEventListener("mousedown", handlePointerDown);
@@ -662,7 +684,7 @@ export default function App() {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [contrastPopoverOpen]);
+  }, [contrastPopoverOpen, themePopoverOpen, fontPopoverOpen]);
 
   const isEn = uiPrefs.language === "en";
   const tr = (idText: string, enText: string) => (isEn ? enText : idText);
@@ -1683,18 +1705,20 @@ export default function App() {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Static Sticky Header Bar: Breadcrumb on left, Icon-Only Preferences + Primary CTA on right */}
-        <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0">
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {/* Static Sticky Header Bar: Left Shield/Menu Toggle + Breadcrumb, Right Responsive Controls + CTA */}
+        <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white border-b border-slate-200 px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
+            {/* Mobile Left Sidebar Trigger: Shield Emblem only */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 rounded-md shrink-0"
+              className="lg:hidden inline-flex items-center justify-center p-1 hover:bg-slate-100 rounded-md transition-all hover:scale-105 shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-400"
+              title={tr("Buka Menu Samping", "Open Sidebar Menu")}
               aria-label={tr("Buka navigasi", "Open navigation")}
             >
-              <Menu className="w-5 h-5" />
+              <BrandLogo compact />
             </button>
-            <div className="text-sm text-slate-500 truncate">
+            <div className="hidden sm:block text-sm text-slate-500 truncate min-w-0">
               <span className="font-semibold text-slate-900">
                 {isEn ? currentNav.labelEn : currentNav.label}
               </span>
@@ -1709,69 +1733,197 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            {/* Tema (Icon-only) */}
-            <div
-              role="group"
-              aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
-              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
-            >
-              {(
-                [
-                  {
-                    id: "pale-white",
-                    label: "Normal Pale White",
-                    Icon: Sun,
-                  },
-                  {
-                    id: "desert-storm",
-                    label: "Desert Storm",
-                    Icon: Mountain,
-                  },
-                  {
-                    id: "dark-navy",
-                    label: "Dark Navy Future",
-                    Icon: Moon,
-                  },
-                  {
-                    id: "dark-green",
-                    label: "Dark Green Hacker",
-                    Icon: Terminal,
-                  },
-                ] as const
-              ).map(({ id, label, Icon }) => {
-                const isSelected = uiPrefs.themePalette === id;
-                const fullTitle = `${tr("Tema", "Theme")}: ${label}`;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() =>
-                      setUiPrefs((prev) => ({
-                        ...prev,
-                        themePalette: id,
-                      }))
-                    }
-                    title={fullTitle}
-                    aria-label={fullTitle}
-                    aria-pressed={isSelected}
-                    className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
-                      isSelected
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-                  </button>
-                );
-              })}
-            </div>
+            {/* Tema: Mobile single dropdown button, Desktop 4 icon buttons */}
+            {(() => {
+              const themeOptions = [
+                {
+                  id: "pale-white" as const,
+                  label: "Normal Pale White",
+                  Icon: Sun,
+                },
+                {
+                  id: "desert-storm" as const,
+                  label: "Desert Storm",
+                  Icon: Mountain,
+                },
+                {
+                  id: "dark-navy" as const,
+                  label: "Dark Navy Future",
+                  Icon: Moon,
+                },
+                {
+                  id: "dark-green" as const,
+                  label: "Dark Green Hacker",
+                  Icon: Terminal,
+                },
+              ];
+              const activeTheme =
+                themeOptions.find((t) => t.id === uiPrefs.themePalette) ||
+                themeOptions[0];
+              const ActiveThemeIcon = activeTheme.Icon;
 
-            {/* Bahasa (Icon-only Flag Icons) */}
+              return (
+                <>
+                  {/* Mobile compact theme dropdown */}
+                  <div ref={themePopoverRef} className="relative sm:hidden shrink-0">
+                    <div
+                      role="group"
+                      aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
+                      className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-md"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFontPopoverOpen(false);
+                          setContrastPopoverOpen(false);
+                          setThemePopoverOpen((prev) => !prev);
+                        }}
+                        title={`${tr("Tema", "Theme")}: ${activeTheme.label}`}
+                        aria-label={`${tr("Tema", "Theme")}: ${activeTheme.label}`}
+                        aria-expanded={themePopoverOpen}
+                        aria-haspopup="menu"
+                        className={`w-7 h-7 inline-flex items-center justify-center rounded transition-colors ${
+                          themePopoverOpen
+                            ? "bg-white text-slate-900 shadow-xs"
+                            : "text-slate-700 hover:text-slate-900"
+                        }`}
+                      >
+                        <ActiveThemeIcon className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    {themePopoverOpen && (
+                      <div
+                        role="menu"
+                        aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
+                        className="absolute right-0 top-full mt-2 w-48 max-w-[calc(100vw-1rem)] bg-white border border-slate-200 rounded-lg shadow-xl p-1.5 z-50 space-y-0.5"
+                      >
+                        <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          {tr("Palet Warna", "Color Theme")}
+                        </div>
+                        {themeOptions.map(({ id, label, Icon }) => {
+                          const isSelected = uiPrefs.themePalette === id;
+                          return (
+                            <button
+                              key={id}
+                              type="button"
+                              role="menuitemradio"
+                              aria-checked={isSelected}
+                              onClick={() => {
+                                setUiPrefs((prev) => ({
+                                  ...prev,
+                                  themePalette: id,
+                                }));
+                                setThemePopoverOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 text-xs rounded-md transition-colors ${
+                                isSelected
+                                  ? "bg-slate-100 text-slate-900 font-semibold"
+                                  : "text-slate-700 hover:bg-slate-50"
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-2 truncate">
+                                <Icon className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{label}</span>
+                              </span>
+                              {isSelected && (
+                                <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Desktop expanded 4 theme icons */}
+                  <div
+                    role="group"
+                    aria-label={tr("Pilih Tema Warna", "Select Color Theme")}
+                    className="hidden sm:inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+                  >
+                    {themeOptions.map(({ id, label, Icon }) => {
+                      const isSelected = uiPrefs.themePalette === id;
+                      const fullTitle = `${tr("Tema", "Theme")}: ${label}`;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() =>
+                            setUiPrefs((prev) => ({
+                              ...prev,
+                              themePalette: id,
+                            }))
+                          }
+                          title={fullTitle}
+                          aria-label={fullTitle}
+                          aria-pressed={isSelected}
+                          className={`w-8 h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                            isSelected
+                              ? "bg-white text-slate-900 shadow-xs"
+                              : "text-slate-500 hover:text-slate-900"
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()}
+
+            {/* Bahasa: Mobile 1 toggle flag, Desktop 2 flag buttons */}
             <div
               role="group"
               aria-label={tr("Pilih Bahasa", "Select Language")}
               className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
             >
+              {/* Mobile single toggle button */}
+              <button
+                type="button"
+                onClick={() =>
+                  setUiPrefs((prev) => ({
+                    ...prev,
+                    language: prev.language === "id" ? "en" : "id",
+                  }))
+                }
+                title={
+                  uiPrefs.language === "id"
+                    ? "Bahasa: Indonesia (klik untuk English)"
+                    : "Language: English (tap for Indonesia)"
+                }
+                aria-label={
+                  uiPrefs.language === "id"
+                    ? "Switch language to English"
+                    : "Ganti bahasa ke Indonesia"
+                }
+                className="sm:hidden w-7 h-7 inline-flex items-center justify-center rounded bg-white shadow-xs shrink-0"
+              >
+                {uiPrefs.language === "id" ? (
+                  <svg
+                    viewBox="0 0 18 12"
+                    className="w-4 h-3 rounded-[2px] border border-slate-300"
+                    aria-hidden="true"
+                  >
+                    <rect width="18" height="6" y="0" fill="#DC2626" />
+                    <rect width="18" height="6" y="6" fill="#FFFFFF" />
+                  </svg>
+                ) : (
+                  <svg
+                    viewBox="0 0 18 12"
+                    className="w-4 h-3 rounded-[2px] border border-slate-300"
+                    aria-hidden="true"
+                  >
+                    <rect width="18" height="12" fill="#1D4ED8" />
+                    <path d="M0 0L18 12M18 0L0 12" stroke="#FFFFFF" strokeWidth="2.2" />
+                    <path d="M0 0L18 12M18 0L0 12" stroke="#DC2626" strokeWidth="1" />
+                    <path d="M9 0V12M0 6H18" stroke="#FFFFFF" strokeWidth="3.4" />
+                    <path d="M9 0V12M0 6H18" stroke="#DC2626" strokeWidth="2" />
+                  </svg>
+                )}
+              </button>
+
+              {/* Desktop 2 flag buttons */}
               <button
                 type="button"
                 onClick={() =>
@@ -1780,7 +1932,7 @@ export default function App() {
                 title="Bahasa: Indonesia"
                 aria-label="Bahasa: Indonesia"
                 aria-pressed={uiPrefs.language === "id"}
-                className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded transition-colors shrink-0 ${
                   uiPrefs.language === "id"
                     ? "bg-white shadow-xs"
                     : "opacity-65 hover:opacity-100"
@@ -1803,7 +1955,7 @@ export default function App() {
                 title="Language: English"
                 aria-label="Language: English"
                 aria-pressed={uiPrefs.language === "en"}
-                className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                className={`hidden sm:inline-flex w-8 h-8 items-center justify-center rounded transition-colors shrink-0 ${
                   uiPrefs.language === "en"
                     ? "bg-white shadow-xs"
                     : "opacity-65 hover:opacity-100"
@@ -1823,75 +1975,177 @@ export default function App() {
               </button>
             </div>
 
-            {/* Huruf (Icon-only Escaping A Sizes for Normal / Besar 52+ / Ekstra 52+) */}
-            <div
-              role="group"
-              aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
-              className="inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
-            >
-              {(
-                [
-                  {
-                    id: "normal",
-                    label: tr("Huruf: Normal", "Text: Normal"),
-                    iconSize: "w-3 h-3",
-                    strokeWidth: 2,
-                    plus: false,
-                  },
-                  {
-                    id: "senior",
-                    label: tr("Huruf: Besar (52+)", "Text: Large (52+)"),
-                    iconSize: "w-4 h-4",
-                    strokeWidth: 2.25,
-                    plus: false,
-                  },
-                  {
-                    id: "xlarge",
-                    label: tr("Huruf: Ekstra (52+)", "Text: Extra (52+)"),
-                    iconSize: "w-[18px] h-[18px]",
-                    strokeWidth: 2.4,
-                    plus: true,
-                  },
-                ] as const
-              ).map(({ id, label, iconSize, strokeWidth, plus }) => {
-                const isSelected = uiPrefs.fontScale === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() =>
-                      setUiPrefs((prev) => ({
-                        ...prev,
-                        fontScale: id,
-                      }))
-                    }
-                    title={label}
-                    aria-label={label}
-                    aria-pressed={isSelected}
-                    className={`w-7 h-7 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
-                      isSelected
-                        ? "bg-white text-slate-900 shadow-xs"
-                        : "text-slate-500 hover:text-slate-900"
-                    }`}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={strokeWidth}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      className={iconSize}
-                      aria-hidden="true"
+            {/* Huruf: Mobile single dropdown button, Desktop 3 A-size buttons */}
+            {(() => {
+              const fontOptions = [
+                {
+                  id: "normal" as const,
+                  label: tr("Normal", "Normal"),
+                  fullLabel: tr("Huruf: Normal", "Text: Normal"),
+                  iconSize: "w-3 h-3",
+                  strokeWidth: 2,
+                  plus: false,
+                },
+                {
+                  id: "senior" as const,
+                  label: tr("Besar (52+)", "Large (52+)"),
+                  fullLabel: tr("Huruf: Besar (52+)", "Text: Large (52+)"),
+                  iconSize: "w-4 h-4",
+                  strokeWidth: 2.25,
+                  plus: false,
+                },
+                {
+                  id: "xlarge" as const,
+                  label: tr("Ekstra (52+)", "Extra (52+)"),
+                  fullLabel: tr("Huruf: Ekstra (52+)", "Text: Extra (52+)"),
+                  iconSize: "w-[18px] h-[18px]",
+                  strokeWidth: 2.4,
+                  plus: true,
+                },
+              ];
+              const activeFont =
+                fontOptions.find((f) => f.id === uiPrefs.fontScale) ||
+                fontOptions[0];
+
+              const renderAGlyph = (
+                iconSize: string,
+                strokeWidth: number,
+                plus: boolean
+              ) => (
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={strokeWidth}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={iconSize}
+                  aria-hidden="true"
+                >
+                  <path d={plus ? "M3.5 19L9 5L14.5 19" : "M5 19L12 5L19 19"} />
+                  <path d={plus ? "M5.5 14.5H12.5" : "M7.5 14.5H16.5"} />
+                  {plus && <path d="M18.5 7V13M15.5 10H21.5" />}
+                </svg>
+              );
+
+              return (
+                <>
+                  {/* Mobile compact font-size dropdown */}
+                  <div ref={fontPopoverRef} className="relative sm:hidden shrink-0">
+                    <div
+                      role="group"
+                      aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
+                      className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-md"
                     >
-                      <path d={plus ? "M3.5 19L9 5L14.5 19" : "M5 19L12 5L19 19"} />
-                      <path d={plus ? "M5.5 14.5H12.5" : "M7.5 14.5H16.5"} />
-                      {plus && <path d="M18.5 7V13M15.5 10H21.5" />}
-                    </svg>
-                  </button>
-                );
-              })}
-            </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setThemePopoverOpen(false);
+                          setContrastPopoverOpen(false);
+                          setFontPopoverOpen((prev) => !prev);
+                        }}
+                        title={activeFont.fullLabel}
+                        aria-label={activeFont.fullLabel}
+                        aria-expanded={fontPopoverOpen}
+                        aria-haspopup="menu"
+                        className={`w-7 h-7 inline-flex items-center justify-center rounded transition-colors ${
+                          fontPopoverOpen
+                            ? "bg-white text-slate-900 shadow-xs"
+                            : "text-slate-700 hover:text-slate-900"
+                        }`}
+                      >
+                        {renderAGlyph(
+                          activeFont.iconSize,
+                          activeFont.strokeWidth,
+                          activeFont.plus
+                        )}
+                      </button>
+                    </div>
+                    {fontPopoverOpen && (
+                      <div
+                        role="menu"
+                        aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
+                        className="absolute right-0 top-full mt-2 w-44 max-w-[calc(100vw-1rem)] bg-white border border-slate-200 rounded-lg shadow-xl p-1.5 z-50 space-y-0.5"
+                      >
+                        <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                          {tr("Ukuran Huruf", "Text Size")}
+                        </div>
+                        {fontOptions.map(
+                          ({ id, label, iconSize, strokeWidth, plus }) => {
+                            const isSelected = uiPrefs.fontScale === id;
+                            return (
+                              <button
+                                key={id}
+                                type="button"
+                                role="menuitemradio"
+                                aria-checked={isSelected}
+                                onClick={() => {
+                                  setUiPrefs((prev) => ({
+                                    ...prev,
+                                    fontScale: id,
+                                  }));
+                                  setFontPopoverOpen(false);
+                                }}
+                                className={`w-full flex items-center justify-between gap-2 px-2 py-1.5 text-xs rounded-md transition-colors ${
+                                  isSelected
+                                    ? "bg-slate-100 text-slate-900 font-semibold"
+                                    : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                              >
+                                <span className="inline-flex items-center gap-2">
+                                  <span className="w-5 inline-flex items-center justify-center shrink-0">
+                                    {renderAGlyph(iconSize, strokeWidth, plus)}
+                                  </span>
+                                  <span>{label}</span>
+                                </span>
+                                {isSelected && (
+                                  <Check className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                                )}
+                              </button>
+                            );
+                          }
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Desktop expanded 3 font-size icons */}
+                  <div
+                    role="group"
+                    aria-label={tr("Pilih Ukuran Huruf", "Select Text Size")}
+                    className="hidden sm:inline-flex items-center gap-0.5 p-0.5 bg-slate-100 border border-slate-200 rounded-md shrink-0"
+                  >
+                    {fontOptions.map(
+                      ({ id, fullLabel, iconSize, strokeWidth, plus }) => {
+                        const isSelected = uiPrefs.fontScale === id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() =>
+                              setUiPrefs((prev) => ({
+                                ...prev,
+                                fontScale: id,
+                              }))
+                            }
+                            title={fullLabel}
+                            aria-label={fullLabel}
+                            aria-pressed={isSelected}
+                            className={`w-8 h-8 inline-flex items-center justify-center rounded transition-colors shrink-0 ${
+                              isSelected
+                                ? "bg-white text-slate-900 shadow-xs"
+                                : "text-slate-500 hover:text-slate-900"
+                            }`}
+                          >
+                            {renderAGlyph(iconSize, strokeWidth, plus)}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </>
+              );
+            })()}
 
             {/* Kontras Font vs Latar (0-100) */}
             <div ref={contrastPopoverRef} className="relative shrink-0">
@@ -1905,7 +2159,11 @@ export default function App() {
               >
                 <button
                   type="button"
-                  onClick={() => setContrastPopoverOpen((prev) => !prev)}
+                  onClick={() => {
+                    setThemePopoverOpen(false);
+                    setFontPopoverOpen(false);
+                    setContrastPopoverOpen((prev) => !prev);
+                  }}
                   title={`${tr("Kontras Huruf/Latar", "Font/BG Contrast")}: ${uiPrefs.fontContrast}/100`}
                   aria-label={`${tr("Kontras Huruf/Latar", "Font/BG Contrast")}: ${uiPrefs.fontContrast}/100`}
                   aria-expanded={contrastPopoverOpen}
