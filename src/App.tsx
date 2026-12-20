@@ -508,6 +508,39 @@ export default function App() {
   const fontPopoverRef = useRef<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
 
+  const [uiPrefs, setUiPrefs] = useState<UiPreferences>(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_UI_PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<UiPreferences>;
+        return {
+          themePalette:
+            parsed.themePalette === "desert-storm" ||
+            parsed.themePalette === "dark-navy" ||
+            parsed.themePalette === "dark-green" ||
+            parsed.themePalette === "pale-white"
+              ? parsed.themePalette
+              : "pale-white",
+          fontScale:
+            parsed.fontScale === "senior" ||
+            parsed.fontScale === "xlarge" ||
+            parsed.fontScale === "normal"
+              ? parsed.fontScale
+              : "normal",
+          fontContrast:
+            typeof parsed.fontContrast === "number"
+              ? clampContrastValue(parsed.fontContrast)
+              : 50,
+          sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
+          language: parsed.language === "id" ? "id" : "en",
+        };
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return DEFAULT_UI_PREFS;
+  });
+
   const [articles, setArticles] = useState<BlogArticle[]>(() => {
     try {
       const raw = localStorage.getItem(STORAGE_ARTICLES_KEY);
@@ -597,38 +630,6 @@ export default function App() {
     niche?: string;
   }>({});
 
-  const [uiPrefs, setUiPrefs] = useState<UiPreferences>(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_UI_PREFS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<UiPreferences>;
-        return {
-          themePalette:
-            parsed.themePalette === "desert-storm" ||
-            parsed.themePalette === "dark-navy" ||
-            parsed.themePalette === "dark-green" ||
-            parsed.themePalette === "pale-white"
-              ? parsed.themePalette
-              : "pale-white",
-          fontScale:
-            parsed.fontScale === "senior" ||
-            parsed.fontScale === "xlarge" ||
-            parsed.fontScale === "normal"
-              ? parsed.fontScale
-              : "normal",
-          fontContrast:
-            typeof parsed.fontContrast === "number"
-              ? clampContrastValue(parsed.fontContrast)
-              : 50,
-          sidebarCollapsed: Boolean(parsed.sidebarCollapsed),
-          language: parsed.language === "id" ? "id" : "en",
-        };
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return DEFAULT_UI_PREFS;
-  });
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", uiPrefs.themePalette);
