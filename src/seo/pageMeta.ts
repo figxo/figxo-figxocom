@@ -21,7 +21,14 @@ export type SeoModuleId =
   | "privacy"
   | "terms"
   | "disclaimer"
-  | "methodology";
+  | "methodology"
+  | "wordcounter"
+  | "slugcase"
+  | "utm"
+  | "serp"
+  | "schema"
+  | "adstxt"
+  | "adpreview";
 
 export interface LocalizedPageSeo {
   title: string;
@@ -709,6 +716,210 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       keywords:
         "metodologi FIGXO, kebijakan editorial, rumus RPM AdSense, heuristik risiko AI Overview, changelog",
       breadcrumbName: "Metodologi & Changelog",
+    },
+  },
+  {
+    id: "wordcounter",
+    path: "/word-counter",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Real-Time Word, Character, Sentence & Paragraph Counter",
+      "Estimated Reading Time (200 WPM) & Speaking Time (130 WPM)",
+      "Top 10 1-Word, Bigram & Trigram Keyword Density Analyzer",
+      "Indonesian & English Stop-Word Filter",
+    ],
+    en: {
+      title: "SEO Word & Keyword Density Counter – FIGXO",
+      description:
+        "Count words, characters (with/without spaces), sentences, paragraphs, reading time, and Top 10 1–3 word keyword density with ID/EN stop-word filtering.",
+      keywords:
+        "word counter, keyword density checker, reading time calculator, bigram trigram analyzer, SEO writing tool",
+      breadcrumbName: "Word & Density Counter",
+    },
+    idLang: {
+      title: "Penghitung Kata & Kepadatan Keyword SEO – FIGXO",
+      description:
+        "Hitung jumlah kata, karakter (dengan/tanpa spasi), kalimat, paragraf, waktu baca/bicara, serta Top 10 kepadatan frasa 1–3 kata dengan filter stop words ID & EN.",
+      keywords:
+        "penghitung kata, cek keyword density, kalkulator waktu baca, analisis bigram trigram, tool penulisan SEO",
+      breadcrumbName: "Penghitung Kata & Density",
+    },
+  },
+  {
+    id: "slugcase",
+    path: "/slug-case-converter",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Batch Multi-Line SEO URL Slug Generator",
+      "Indonesian & English Stop-Word and Number Removal",
+      "Title Case, Sentence case, UPPERCASE, lowercase, snake_case & camelCase Converter",
+    ],
+    en: {
+      title: "SEO Slug & Text Case Converter – FIGXO",
+      description:
+        "Convert single or multi-line titles into clean SEO URL slugs (with ID/EN stop-word & number toggles) and switch between Title, Sentence, UPPER, lower, snake, and camelCase.",
+      keywords:
+        "SEO slug generator, URL slug converter, text case converter, title case, snake_case, camelCase",
+      breadcrumbName: "Slug & Case Converter",
+    },
+    idLang: {
+      title: "Konverter Slug SEO & Text Case – FIGXO",
+      description:
+        "Ubah judul artikel satuan atau multi-baris menjadi URL slug SEO bersih (dengan opsi hapus stop words ID/EN & angka) serta konversi Title, Sentence, UPPER, lower, snake, dan camelCase.",
+      keywords:
+        "generator slug SEO, konverter URL slug, pengubah huruf besar kecil, title case, snake_case, camelCase",
+      breadcrumbName: "Slug & Text Case",
+    },
+  },
+  {
+    id: "utm",
+    path: "/utm-builder",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "GA4 UTM Campaign URL Builder with Presets",
+      "Custom Query Parameter Support",
+      "URLSearchParams Parser & Clean URL Extractor",
+    ],
+    en: {
+      title: "UTM Builder & URL Parser – FIGXO",
+      description:
+        "Build GA4-ready UTM campaign links with quick presets and lowercase normalization, or parse and clean existing URL query parameters locally in your browser.",
+      keywords:
+        "UTM builder, GA4 campaign URL builder, URL parser, URLSearchParams tool, tracking link generator",
+      breadcrumbName: "UTM Builder & Parser",
+    },
+    idLang: {
+      title: "UTM Builder & URL Parser – FIGXO",
+      description:
+        "Rakit tautan kampanye UTM standar GA4 lengkap dengan preset cepat dan normalisasi huruf kecil, atau urai parameter URL secara lokal di browser.",
+      keywords:
+        "UTM builder, pembuat URL kampanye GA4, URL parser, cek parameter UTM, pembersih URL",
+      breadcrumbName: "UTM Builder & Parser",
+    },
+  },
+  {
+    id: "serp",
+    path: "/serp-simulator",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "HTML5 Canvas Pixel Width Measurement (580px Title / 920px Desc)",
+      "Desktop & Mobile Google SERP Snippet Preview",
+      "Keyword Highlighting & Copyable HTML Meta Tags",
+    ],
+    en: {
+      title: "Google SERP Snippet Simulator – FIGXO",
+      description:
+        "Measure title and meta description pixel widths via HTML5 Canvas, preview Desktop and Mobile Google SERP snippets, highlight keywords, and copy clean meta tags.",
+      keywords:
+        "SERP simulator, Google snippet preview, title pixel width checker, meta description length tool",
+      breadcrumbName: "SERP Snippet Simulator",
+    },
+    idLang: {
+      title: "Simulator Snippet SERP Google – FIGXO",
+      description:
+        "Ukur lebar piksel judul dan meta deskripsi dengan HTML5 Canvas, pratinjau tampilan SERP Google Desktop & Mobile, sorot keyword, dan salin tag meta HTML.",
+      keywords:
+        "simulator SERP, preview snippet Google, cek lebar piksel judul, panjang meta deskripsi",
+      breadcrumbName: "Simulator SERP",
+    },
+  },
+  {
+    id: "schema",
+    path: "/schema-generator",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Article, BlogPosting & NewsArticle JSON-LD Generator",
+      "FAQPage Structured Data Builder",
+      "Reorderable BreadcrumbList Schema Generator",
+    ],
+    en: {
+      title: "Schema Markup (JSON-LD) Generator – FIGXO",
+      description:
+        "Generate valid JSON-LD structured data for Article, BlogPosting, NewsArticle, FAQPage, and BreadcrumbList with instant validation warnings and safe script export.",
+      keywords:
+        "schema markup generator, JSON-LD generator, Article schema, FAQPage schema, BreadcrumbList schema",
+      breadcrumbName: "Schema Generator",
+    },
+    idLang: {
+      title: "Generator Schema Markup (JSON-LD) – FIGXO",
+      description:
+        "Buat kode structured data JSON-LD valid untuk Article, BlogPosting, NewsArticle, FAQPage, dan BreadcrumbList lengkap dengan validasi dan ekspor aman.",
+      keywords:
+        "generator schema markup, JSON-LD generator, schema artikel, schema FAQ, schema breadcrumb",
+      breadcrumbName: "Generator Schema",
+    },
+  },
+  {
+    id: "adstxt",
+    path: "/ads-txt-validator",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "IAB 3–4 Column ads.txt Line-by-Line Validator",
+      "Google AdSense DIRECT Line Detection",
+      "Multi-File Merger & Set() Deduplicator",
+    ],
+    en: {
+      title: "Ads.txt Validator & Merger – FIGXO",
+      description:
+        "Validate IAB 3–4 column ads.txt formatting line by line, detect Google AdSense DIRECT status, merge snippets, and remove duplicates cleanly with Set().",
+      keywords:
+        "ads.txt validator, ads.txt merger, ads.txt deduplicator, AdSense earnings at risk fix, IAB ads.txt checker",
+      breadcrumbName: "Ads.txt Validator",
+    },
+    idLang: {
+      title: "Ads.txt Validator & Merger – FIGXO",
+      description:
+        "Validasi format 3–4 kolom standar IAB per baris, cek baris Google AdSense DIRECT, gabungkan file ads.txt, dan hapus duplikat otomatis menggunakan Set().",
+      keywords:
+        "validator ads.txt, gabung ads.txt, hapus duplikat ads.txt, perbaiki ads.txt AdSense, cek format IAB",
+      breadcrumbName: "Ads.txt Validator",
+    },
+  },
+  {
+    id: "adpreview",
+    path: "/ad-unit-previewer",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Interactive IAB Ad Unit Size Previewer (300x250, 728x90, etc.)",
+      "Multi-Viewport Overflow Detection & Compatibility Matrix",
+      "Copyable CLS-Safe CSS Placeholder Snippet",
+    ],
+    en: {
+      title: "Ad Unit Size & Responsive Previewer – FIGXO",
+      description:
+        "Preview standard IAB ad sizes (300x250, 336x280, 728x90, 320x100, and custom) across Mobile, Tablet, and Desktop viewports with overflow checks and CLS-safe CSS.",
+      keywords:
+        "ad unit size previewer, IAB ad sizes, responsive AdSense preview, CLS safe ad CSS, banner size simulator",
+      breadcrumbName: "Ad Unit Previewer",
+    },
+    idLang: {
+      title: "Pratinjau Ukuran Unit Iklan IAB – FIGXO",
+      description:
+        "Uji dimensi standar IAB (300x250, 336x280, 728x90, 320x100, dan kustom) pada berbagai layar Mobile, Tablet, dan Desktop lengkap dengan deteksi overflow & CSS anti-CLS.",
+      keywords:
+        "preview ukuran iklan IAB, simulator ukuran AdSense, CSS iklan anti CLS, cek overflow banner mobile",
+      breadcrumbName: "Preview Unit Iklan",
     },
   },
 ];

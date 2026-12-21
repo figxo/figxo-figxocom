@@ -31,6 +31,13 @@ import {
   Search,
   History,
   DatabaseBackup,
+  AlignLeft,
+  Link2,
+  Tag,
+  Eye,
+  Code2,
+  FileCheck2,
+  Maximize2,
 } from "lucide-react";
 import {
   UiLanguageContext,
@@ -103,6 +110,13 @@ import {
 import { AiHistoryDrawer } from "./components/AiHistoryDrawer";
 import { QuickJumpModal } from "./components/QuickJumpModal";
 import { WorkspaceBackupModal } from "./components/WorkspaceBackupModal";
+import { WordCounterLab } from "./components/WordCounterLab";
+import { SlugCaseConverterLab } from "./components/SlugCaseConverterLab";
+import { UtmBuilderLab } from "./components/UtmBuilderLab";
+import { SerpSimulatorLab } from "./components/SerpSimulatorLab";
+import { SchemaGeneratorLab } from "./components/SchemaGeneratorLab";
+import { AdsTxtValidatorLab } from "./components/AdsTxtValidatorLab";
+import { AdUnitPreviewerLab } from "./components/AdUnitPreviewerLab";
 import { NotFoundPage } from "./components/NotFoundPage";
 import {
   AI_HISTORY_EVENT,
@@ -149,7 +163,14 @@ type ActiveModule =
   | "privacy"
   | "terms"
   | "disclaimer"
-  | "methodology";
+  | "methodology"
+  | "wordcounter"
+  | "slugcase"
+  | "utm"
+  | "serp"
+  | "schema"
+  | "adstxt"
+  | "adpreview";
 
 const STORAGE_ARTICLES_KEY = "penarevenue_articles_v1";
 const STORAGE_CONFIG_KEY = "penarevenue_config_v1";
@@ -317,6 +338,62 @@ const NAV_ITEMS: Array<{
         labelEn: "03. Multi-Site & Partner Outreach",
       },
     ],
+  },
+  {
+    id: "wordcounter",
+    label: "Hitung Kata & Density",
+    labelEn: "Word & Density Counter",
+    breadcrumb: "Utilitas SEO / Kata, Waktu Baca & Keyword Density",
+    breadcrumbEn: "SEO Utilities / Word Count, Read Time & Density",
+    icon: AlignLeft,
+  },
+  {
+    id: "slugcase",
+    label: "Slug SEO & Text Case",
+    labelEn: "Slug & Case Converter",
+    breadcrumb: "Utilitas SEO / URL Slug & Format Huruf",
+    breadcrumbEn: "SEO Utilities / URL Slugs & Case Converter",
+    icon: Link2,
+  },
+  {
+    id: "utm",
+    label: "UTM Builder & Parser",
+    labelEn: "UTM Builder & Parser",
+    breadcrumb: "Utilitas SEO / Pembuat UTM & URL Parser",
+    breadcrumbEn: "SEO Utilities / UTM Campaign Builder & Parser",
+    icon: Tag,
+  },
+  {
+    id: "serp",
+    label: "Simulator SERP Google",
+    labelEn: "SERP Snippet Simulator",
+    breadcrumb: "Utilitas SEO / Lebar Piksel & Pratinjau SERP",
+    breadcrumbEn: "SEO Utilities / Pixel Width & SERP Preview",
+    icon: Eye,
+  },
+  {
+    id: "schema",
+    label: "Generator Schema JSON-LD",
+    labelEn: "Schema JSON-LD Generator",
+    breadcrumb: "Utilitas SEO / Article, FAQ & Breadcrumb Schema",
+    breadcrumbEn: "SEO Utilities / Article, FAQ & Breadcrumb Schema",
+    icon: Code2,
+  },
+  {
+    id: "adstxt",
+    label: "Ads.txt Validator & Merger",
+    labelEn: "Ads.txt Validator & Merger",
+    breadcrumb: "Utilitas AdSense / Validasi IAB & Deduplikasi",
+    breadcrumbEn: "AdSense Utilities / IAB Validation & Deduplication",
+    icon: FileCheck2,
+  },
+  {
+    id: "adpreview",
+    label: "Preview Ukuran Unit Iklan",
+    labelEn: "Ad Unit Size Previewer",
+    breadcrumb: "Utilitas AdSense / Simulasi IAB & CSS Anti-CLS",
+    breadcrumbEn: "AdSense Utilities / IAB Preview & CLS-Safe CSS",
+    icon: Maximize2,
   },
   {
     id: "domains",
@@ -2956,6 +3033,20 @@ export default function App() {
               onSubNavChange={subNavCallbacks.vault}
             />
           )}
+
+          {activeModule === "wordcounter" && <WordCounterLab />}
+
+          {activeModule === "slugcase" && <SlugCaseConverterLab />}
+
+          {activeModule === "utm" && <UtmBuilderLab />}
+
+          {activeModule === "serp" && <SerpSimulatorLab />}
+
+          {activeModule === "schema" && <SchemaGeneratorLab />}
+
+          {activeModule === "adstxt" && <AdsTxtValidatorLab />}
+
+          {activeModule === "adpreview" && <AdUnitPreviewerLab />}
 
           {activeModule === "glossary" && (
             <GlossaryPage
