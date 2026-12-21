@@ -30,6 +30,7 @@ import {
   Check,
   Search,
   History,
+  DatabaseBackup,
 } from "lucide-react";
 import {
   UiLanguageContext,
@@ -101,6 +102,7 @@ import {
 } from "./components/CookieConsentBanner";
 import { AiHistoryDrawer } from "./components/AiHistoryDrawer";
 import { QuickJumpModal } from "./components/QuickJumpModal";
+import { WorkspaceBackupModal } from "./components/WorkspaceBackupModal";
 import { NotFoundPage } from "./components/NotFoundPage";
 import {
   AI_HISTORY_EVENT,
@@ -544,6 +546,7 @@ export default function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
+  const [backupModalOpen, setBackupModalOpen] = useState(false);
   const [historySelectedId, setHistorySelectedId] = useState<string | null>(null);
   const [historyCount, setHistoryCount] = useState<number>(() =>
     typeof window === "undefined" ? 0 : getAiHistoryEntries().length
@@ -2152,6 +2155,23 @@ export default function App() {
               )}
             </button>
 
+            {/* Backup & Restore Workspace (JSON) */}
+            <button
+              type="button"
+              onClick={() => setBackupModalOpen(true)}
+              title={tr(
+                "Backup & Restore Workspace (JSON)",
+                "Backup & Restore Workspace (JSON)"
+              )}
+              aria-label={tr(
+                "Backup & Restore Workspace",
+                "Backup & Restore Workspace"
+              )}
+              className="inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 bg-slate-100 border border-slate-200 rounded-md text-slate-700 hover:bg-white hover:border-slate-300 hover:text-slate-900 transition-colors shrink-0 cursor-pointer"
+            >
+              <DatabaseBackup className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+
             {/* Link ke Website Pencari Ide Nama Domain: domainname.web.id */}
             <a
               href="https://domainname.web.id"
@@ -3070,6 +3090,13 @@ export default function App() {
               </button>
               <button
                 type="button"
+                onClick={() => setBackupModalOpen(true)}
+                className="cursor-pointer transition-colors hover:text-slate-900"
+              >
+                {tr("Backup & Restore", "Backup & Restore")}
+              </button>
+              <button
+                type="button"
                 onClick={() => navigateToModule("howto")}
                 className={`cursor-pointer transition-colors hover:text-slate-900 ${
                   activeModule === "howto" ? "font-semibold text-slate-900 underline" : ""
@@ -3131,6 +3158,11 @@ export default function App() {
         }))
       }
       onOpenCookieSettings={() => openCookieSettings()}
+      onOpenBackup={() => setBackupModalOpen(true)}
+    />
+    <WorkspaceBackupModal
+      open={backupModalOpen}
+      onClose={() => setBackupModalOpen(false)}
     />
     </ToolNavigationContext.Provider>
     </UiLanguageContext.Provider>

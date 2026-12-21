@@ -18,6 +18,10 @@ import {
   isKnownPagePath,
 } from "./src/seo/pageMeta.ts";
 import { TOOL_THEORY_BY_ID } from "./src/seo/toolTheory.ts";
+import {
+  apiSecurityMiddleware,
+  getExpressSecurityConfig,
+} from "./serverSecurity.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -307,18 +311,37 @@ async function fetchGoogleAutocomplete(
 
 async function startServer() {
   const app = express();
-  app.use(express.json({ limit: "2mb" }));
+  app.use(express.json({ limit: "512kb" }));
+  app.use(
+    (
+      err: { status?: number; type?: string },
+      _req: Request,
+      res: Response,
+      next: express.NextFunction
+    ) => {
+      if (err && (err.status === 413 || err.type === "entity.too.large")) {
+        return res.status(413).json({
+          error: "Ukuran payload terlalu besar (maks 512KB).",
+          code: "PAYLOAD_TOO_LARGE",
+        });
+      }
+      if (err && err.type === "entity.parse.failed") {
+        return res.status(400).json({
+          error: "Format JSON tidak valid.",
+          code: "INVALID_JSON",
+        });
+      }
+      return next(err);
+    }
+  );
+  app.use("/api", apiSecurityMiddleware);
 
   app.get("/api/health", (_req: Request, res: Response) => {
     res.json({ ok: true, timestamp: new Date().toISOString() });
   });
 
   app.get("/api/security-config", (_req: Request, res: Response) => {
-    res.json({
-      turnstileRequired: false,
-      turnstileSiteKey: (process.env.VITE_TURNSTILE_SITE_KEY || "").trim(),
-      turnstileAction: "figxo_public_ai",
-    });
+    res.json(getExpressSecurityConfig());
   });
 
   // 1. Bedah & Penyelamatan Artikel (Traffic Rescue)
