@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Cookie, Settings2, ShieldCheck, X } from "lucide-react";
 import { useUiLanguage } from "../i18n/UiLanguageContext";
 import type { SeoModuleId } from "../seo/pageMeta";
 
 export const COOKIE_CONSENT_KEY = "figxo_cookie_consent_v1";
 export const OPEN_COOKIE_SETTINGS_EVENT = "figxo:open-cookie-settings";
+const AUTO_ACCEPT_SECONDS = 8;
 
 export interface CookieConsentChoice {
   analytics: boolean;
@@ -71,11 +72,14 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   const [showCustomize, setShowCustomize] = useState(false);
   const [analyticsEnabled, setAnalyticsEnabled] = useState(true);
   const [adsEnabled, setAdsEnabled] = useState(true);
+  const [countdown, setCountdown] = useState<number | null>(null);
+  const acceptAllBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
     const saved = getSavedCookieConsent();
     if (!saved) {
       setVisible(true);
+      setCountdown(AUTO_ACCEPT_SECONDS);
     } else {
       setAnalyticsEnabled(saved.analytics);
       setAdsEnabled(saved.ads);
@@ -91,6 +95,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         setAnalyticsEnabled(true);
         setAdsEnabled(true);
       }
+      setCountdown(null);
       setShowCustomize(true);
       setVisible(true);
     };
@@ -99,7 +104,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     return () => window.removeEventListener(OPEN_COOKIE_SETTINGS_EVENT, onOpen);
   }, []);
 
-  const persistChoice = (analytics: boolean, ads: boolean) => {
+  const persistChoice = useCallback((analytics: boolean, ads: boolean) => {
     const payload: CookieConsentChoice = {
       analytics,
       ads,
@@ -110,12 +115,32 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
     } catch {
       // Ignore storage quota / privacy mode errors
     }
+    setCountdown(null);
     setAnalyticsEnabled(analytics);
     setAdsEnabled(ads);
     applyGoogleConsentUpdate({ analytics, ads });
     setVisible(false);
     setShowCustomize(false);
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!visible || showCustomize || countdown === null) return;
+
+    if (countdown <= 0) {
+      if (acceptAllBtnRef.current) {
+        acceptAllBtnRef.current.click();
+      } else {
+        persistChoice(true, true);
+      }
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setCountdown((prev) => (prev === null ? null : prev - 1));
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [visible, showCustomize, countdown, persistChoice]);
 
   if (!visible) return null;
 
@@ -255,7 +280,10 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         ) : (
           <button
             type="button"
-            onClick={() => setShowCustomize(true)}
+            onClick={() => {
+              setCountdown(null);
+              setShowCustomize(true);
+            }}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
           >
             <Settings2 className="h-3.5 w-3.5" />
@@ -264,11 +292,15 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
         )}
 
         <button
+          ref={acceptAllBtnRef}
           type="button"
           onClick={() => persistChoice(true, true)}
           className="rounded-md bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
         >
           {tr("Terima Semua", "Accept All")}
+          {!showCustomize && countdown !== null && countdown > 0
+            ? ` (${countdown}s)`
+            : ""}
         </button>
       </div>
     </div>

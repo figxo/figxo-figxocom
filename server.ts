@@ -312,6 +312,14 @@ async function startServer() {
     res.json({ ok: true, timestamp: new Date().toISOString() });
   });
 
+  app.get("/api/security-config", (_req: Request, res: Response) => {
+    res.json({
+      turnstileRequired: false,
+      turnstileSiteKey: (process.env.VITE_TURNSTILE_SITE_KEY || "").trim(),
+      turnstileAction: "figxo_public_ai",
+    });
+  });
+
   // 1. Bedah & Penyelamatan Artikel (Traffic Rescue)
   app.post("/api/analyze-article", async (req: Request, res: Response) => {
     try {
