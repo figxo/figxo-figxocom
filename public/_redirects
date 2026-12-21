@@ -58,4 +58,16 @@
 /ads-txt-validator/      /index.html   200
 /ad-unit-previewer       /index.html   200
 /ad-unit-previewer/      /index.html   200
+/diff-checker            /index.html   200
+/diff-checker/           /index.html   200
+/html-to-markdown        /index.html   200
+/html-to-markdown/       /index.html   200
+/robots-sitemap-tester   /index.html   200
+/robots-sitemap-tester/  /index.html   200
+/image-compressor        /index.html   200
+/image-compressor/       /index.html   200
+/webp-converter          /index.html   200
+/webp-converter/         /index.html   200
+/exif-cleaner            /index.html   200
+/exif-cleaner/           /index.html   200
 

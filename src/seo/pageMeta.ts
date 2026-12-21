@@ -28,7 +28,13 @@ export type SeoModuleId =
   | "serp"
   | "schema"
   | "adstxt"
-  | "adpreview";
+  | "adpreview"
+  | "diffchecker"
+  | "htmltomd"
+  | "robotssitemap"
+  | "imgcompress"
+  | "webpconvert"
+  | "exifcleaner";
 
 export interface LocalizedPageSeo {
   title: string;
@@ -920,6 +926,180 @@ export const PAGE_SEO_LIST: PageSeoEntry[] = [
       keywords:
         "preview ukuran iklan IAB, simulator ukuran AdSense, CSS iklan anti CLS, cek overflow banner mobile",
       breadcrumbName: "Preview Unit Iklan",
+    },
+  },
+  {
+    id: "diffchecker",
+    path: "/diff-checker",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Word, Line & Character Article Diff Checker",
+      "Unified & Side-by-Side Comparison Views",
+      "Added/Removed Word Count & Similarity Score",
+    ],
+    en: {
+      title: "SEO Content Diff Checker – FIGXO",
+      description:
+        "Compare two article versions by word, line, or character privately in your browser with color-coded highlights, word deltas, and similarity scoring.",
+      keywords:
+        "diff checker, text compare tool, article revision compare, SEO content diff, similarity score",
+      breadcrumbName: "Diff Checker",
+    },
+    idLang: {
+      title: "SEO Content Diff Checker – FIGXO",
+      description:
+        "Bandingkan dua versi artikel per kata, per baris, atau per karakter secara lokal di browser lengkap dengan sorotan perubahan dan skor kemiripan.",
+      keywords:
+        "diff checker, bandingkan teks, cek perubahan artikel, perbandingan naskah SEO",
+      breadcrumbName: "Diff Checker",
+    },
+  },
+  {
+    id: "htmltomd",
+    path: "/html-to-markdown",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Paste Directly from Google Docs & Microsoft Word",
+      "Clean Semantic HTML, Markdown & Plain Text Outputs",
+      "Strip Links, Strip Images & <b> to <strong> Toggles",
+    ],
+    en: {
+      title: "Docs to Clean HTML & Markdown Converter – FIGXO",
+      description:
+        "Clean messy Google Docs or Word paste into semantic HTML, Markdown (.md), or plain text in your browser while stripping all inline CSS bloat.",
+      keywords:
+        "HTML to Markdown converter, Google Docs to clean HTML, Word HTML cleaner, strip inline styles",
+      breadcrumbName: "HTML to Markdown",
+    },
+    idLang: {
+      title: "Konverter Docs ke HTML Bersih & Markdown – FIGXO",
+      description:
+        "Bersihkan tempelan dari Google Docs atau MS Word menjadi HTML semantik, Markdown (.md), atau teks polos tanpa inline CSS sampah langsung di browser.",
+      keywords:
+        "konverter HTML ke Markdown, bersihkan HTML Google Docs, Word ke HTML bersih, hapus inline CSS",
+      breadcrumbName: "HTML ke Markdown",
+    },
+  },
+  {
+    id: "robotssitemap",
+    path: "/robots-sitemap-tester",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "RFC 9309 Robots.txt Allow/Disallow Tester (* and $ Support)",
+      "User-Agent Specificity & Rule Winner Highlight",
+      "DOMParser Sitemap XML Syntax, Duplicate & lastmod Validator",
+    ],
+    en: {
+      title: "Robots.txt & Sitemap XML Validator – FIGXO",
+      description:
+        "Test robots.txt Allow/Disallow rules with wildcard (*) and end-anchor ($) support, and validate sitemap.xml syntax, duplicates, and lastmod dates locally.",
+      keywords:
+        "robots.txt tester, sitemap XML validator, Allow Disallow checker, RFC 9309 robots tester, lastmod validator",
+      breadcrumbName: "Robots & Sitemap Tester",
+    },
+    idLang: {
+      title: "Validator Robots.txt & Sitemap XML – FIGXO",
+      description:
+        "Uji aturan Allow/Disallow robots.txt (dukungan wildcard * dan $) serta validasi sintaks, duplikat URL, dan tanggal lastmod sitemap.xml di browser.",
+      keywords:
+        "cek robots.txt, validator sitemap XML, uji Allow Disallow Googlebot, cek lastmod sitemap",
+      breadcrumbName: "Robots & Sitemap",
+    },
+  },
+  {
+    id: "imgcompress",
+    path: "/image-compressor",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Client-Side Bulk JPG, PNG & WebP Compression",
+      "Aspect-Ratio Safe Max-Width Resizer (Never Upscales)",
+      "One-Click Download All as ZIP via JSZip",
+    ],
+    en: {
+      title: "Bulk SEO Image Compressor & Resizer – FIGXO",
+      description:
+        "Compress and resize multiple JPG, PNG, and WebP images locally in your browser with quality control, max-width limits, and batch ZIP export.",
+      keywords:
+        "bulk image compressor, online image resizer, compress JPG PNG WebP locally, ZIP image optimizer",
+      breadcrumbName: "Image Compressor",
+    },
+    idLang: {
+      title: "Kompresor & Resizer Gambar Massal SEO – FIGXO",
+      description:
+        "Kompres dan perkecil banyak gambar JPG, PNG, atau WebP sekaligus di browser dengan kontrol kualitas, max-width, dan unduh ZIP otomatis.",
+      keywords:
+        "kompres gambar massal, perkecil ukuran foto online, resizer gambar SEO, kompres WebP lokal",
+      breadcrumbName: "Kompresor Gambar",
+    },
+  },
+  {
+    id: "webpconvert",
+    path: "/webp-converter",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Bulk JPG, PNG & Static GIF to WebP Converter",
+      "SEO-Friendly Hyphenated Lowercase Filename Option",
+      "Total Savings Report & Download All (.ZIP)",
+    ],
+    en: {
+      title: "Bulk WebP Image Converter – FIGXO",
+      description:
+        "Convert JPG, PNG, and static GIF images to modern WebP format locally for faster LCP and Core Web Vitals, with SEO-friendly filenames and ZIP export.",
+      keywords:
+        "JPG to WebP converter, PNG to WebP bulk, WebP converter Core Web Vitals, SEO image converter",
+      breadcrumbName: "WebP Converter",
+    },
+    idLang: {
+      title: "Konverter JPG/PNG ke WebP Massal – FIGXO",
+      description:
+        "Ubah banyak gambar JPG, PNG, atau GIF statis ke format WebP secara lokal untuk mempercepat LCP & Core Web Vitals lengkap dengan nama file SEO & unduh ZIP.",
+      keywords:
+        "ubah JPG ke WebP massal, konverter PNG ke WebP, optimasi LCP gambar, konverter WebP lokal",
+      breadcrumbName: "Konverter WebP",
+    },
+  },
+  {
+    id: "exifcleaner",
+    path: "/exif-cleaner",
+    schemaType: "WebApplication",
+    applicationCategory: "UtilitiesApplication",
+    changefreq: "weekly",
+    priority: "0.8",
+    featureList: [
+      "Local EXIF Camera, Lens, Software & GPS Metadata Viewer",
+      "GPS Privacy Risk Warning Alert",
+      "Permanent HTML5 Canvas Metadata Stripper & Size Comparison",
+    ],
+    en: {
+      title: "EXIF Metadata Viewer & Privacy Cleaner – FIGXO",
+      description:
+        "Inspect hidden camera and GPS metadata inside JPG/WebP photos locally, and strip all EXIF/XMP/IPTC headers permanently via HTML5 Canvas.",
+      keywords:
+        "EXIF viewer, remove EXIF metadata, strip GPS from photo, online privacy photo cleaner",
+      breadcrumbName: "EXIF Cleaner",
+    },
+    idLang: {
+      title: "Viewer & Pembersih Metadata EXIF Foto – FIGXO",
+      description:
+        "Cek metadata kamera, software, dan koordinat GPS tersembunyi di foto JPG/WebP, lalu hapus permanen secara lokal tanpa upload ke server.",
+      keywords:
+        "cek EXIF foto, hapus metadata GPS foto, pembersih EXIF online, privasi foto blog",
+      breadcrumbName: "Pembersih EXIF",
     },
   },
 ];

@@ -38,6 +38,12 @@ import {
   Code2,
   FileCheck2,
   Maximize2,
+  GitCompareArrows,
+  FileCode2,
+  FileSearch,
+  ImageDown,
+  RefreshCw,
+  Camera,
 } from "lucide-react";
 import {
   UiLanguageContext,
@@ -117,6 +123,12 @@ import { SerpSimulatorLab } from "./components/SerpSimulatorLab";
 import { SchemaGeneratorLab } from "./components/SchemaGeneratorLab";
 import { AdsTxtValidatorLab } from "./components/AdsTxtValidatorLab";
 import { AdUnitPreviewerLab } from "./components/AdUnitPreviewerLab";
+import { DiffCheckerLab } from "./components/DiffCheckerLab";
+import { HtmlToMarkdownLab } from "./components/HtmlToMarkdownLab";
+import { RobotsSitemapTesterLab } from "./components/RobotsSitemapTesterLab";
+import { ImageCompressorLab } from "./components/ImageCompressorLab";
+import { WebpConverterLab } from "./components/WebpConverterLab";
+import { ExifCleanerLab } from "./components/ExifCleanerLab";
 import { NotFoundPage } from "./components/NotFoundPage";
 import {
   AI_HISTORY_EVENT,
@@ -170,7 +182,13 @@ type ActiveModule =
   | "serp"
   | "schema"
   | "adstxt"
-  | "adpreview";
+  | "adpreview"
+  | "diffchecker"
+  | "htmltomd"
+  | "robotssitemap"
+  | "imgcompress"
+  | "webpconvert"
+  | "exifcleaner";
 
 const STORAGE_ARTICLES_KEY = "penarevenue_articles_v1";
 const STORAGE_CONFIG_KEY = "penarevenue_config_v1";
@@ -394,6 +412,54 @@ const NAV_ITEMS: Array<{
     breadcrumb: "Utilitas AdSense / Simulasi IAB & CSS Anti-CLS",
     breadcrumbEn: "AdSense Utilities / IAB Preview & CLS-Safe CSS",
     icon: Maximize2,
+  },
+  {
+    id: "diffchecker",
+    label: "Diff Checker Artikel",
+    labelEn: "SEO Diff Checker",
+    breadcrumb: "Utilitas Level 2 / Bandingkan Dua Versi Teks",
+    breadcrumbEn: "Level 2 Utilities / Compare Two Article Versions",
+    icon: GitCompareArrows,
+  },
+  {
+    id: "htmltomd",
+    label: "Docs ke HTML & Markdown",
+    labelEn: "HTML to Markdown",
+    breadcrumb: "Utilitas Level 2 / Pembersih Docs & Word ke HTML/MD",
+    breadcrumbEn: "Level 2 Utilities / Docs & Word Cleaner to HTML/MD",
+    icon: FileCode2,
+  },
+  {
+    id: "robotssitemap",
+    label: "Robots.txt & Sitemap XML",
+    labelEn: "Robots & Sitemap Tester",
+    breadcrumb: "Utilitas Level 2 / Uji Crawlability & Validasi XML",
+    breadcrumbEn: "Level 2 Utilities / Crawlability & XML Validator",
+    icon: FileSearch,
+  },
+  {
+    id: "imgcompress",
+    label: "Kompres & Resize Gambar",
+    labelEn: "Bulk Image Compressor",
+    breadcrumb: "Utilitas Media / Kompresi Massal JPG, PNG & WebP",
+    breadcrumbEn: "Media Utilities / Bulk JPG, PNG & WebP Compressor",
+    icon: ImageDown,
+  },
+  {
+    id: "webpconvert",
+    label: "Konverter WebP Massal",
+    labelEn: "Bulk WebP Converter",
+    breadcrumb: "Utilitas Media / JPG & PNG ke WebP + ZIP",
+    breadcrumbEn: "Media Utilities / JPG & PNG to WebP + ZIP",
+    icon: RefreshCw,
+  },
+  {
+    id: "exifcleaner",
+    label: "Viewer & Pembersih EXIF",
+    labelEn: "EXIF Metadata Cleaner",
+    breadcrumb: "Utilitas Media / Inspeksi GPS & Hapus Metadata",
+    breadcrumbEn: "Media Utilities / GPS Inspection & Strip Metadata",
+    icon: Camera,
   },
   {
     id: "domains",
@@ -3047,6 +3113,18 @@ export default function App() {
           {activeModule === "adstxt" && <AdsTxtValidatorLab />}
 
           {activeModule === "adpreview" && <AdUnitPreviewerLab />}
+
+          {activeModule === "diffchecker" && <DiffCheckerLab />}
+
+          {activeModule === "htmltomd" && <HtmlToMarkdownLab />}
+
+          {activeModule === "robotssitemap" && <RobotsSitemapTesterLab />}
+
+          {activeModule === "imgcompress" && <ImageCompressorLab />}
+
+          {activeModule === "webpconvert" && <WebpConverterLab />}
+
+          {activeModule === "exifcleaner" && <ExifCleanerLab />}
 
           {activeModule === "glossary" && (
             <GlossaryPage
