@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Activity,
@@ -101,6 +101,7 @@ import {
 } from "./components/CookieConsentBanner";
 import { AiHistoryDrawer } from "./components/AiHistoryDrawer";
 import { QuickJumpModal } from "./components/QuickJumpModal";
+import { NotFoundPage } from "./components/NotFoundPage";
 import {
   AI_HISTORY_EVENT,
   getAiHistoryEntries,
@@ -113,11 +114,13 @@ import {
   clampContrastValue,
 } from "./utils/contrastTheme";
 import {
+  NOT_FOUND_SEO,
   SITE_BRAND,
   SITE_OG_IMAGE,
   buildJsonLdGraph,
   getPageSeoByModule,
   getPageSeoByPath,
+  isKnownPagePath,
   normalizePathname,
 } from "./seo/pageMeta";
 
@@ -524,10 +527,20 @@ const NAV_ITEMS: Array<{
 ];
 
 export default function App() {
-  const [activeModule, setActiveModule] = useState<ActiveModule>(() => {
+  const [notFoundPath, setNotFoundPath] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return isKnownPagePath(window.location.pathname)
+      ? null
+      : window.location.pathname;
+  });
+  const [activeModule, setActiveModuleState] = useState<ActiveModule>(() => {
     if (typeof window === "undefined") return "dashboard";
     return getPageSeoByPath(window.location.pathname).id;
   });
+  const setActiveModule = useCallback((next: ActiveModule) => {
+    setNotFoundPath(null);
+    setActiveModuleState(next);
+  }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickJumpOpen, setQuickJumpOpen] = useState(false);
   const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
@@ -716,7 +729,13 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setActiveModule(getPageSeoByPath(window.location.pathname).id);
+      const pathname = window.location.pathname;
+      if (isKnownPagePath(pathname)) {
+        setNotFoundPath(null);
+        setActiveModuleState(getPageSeoByPath(pathname).id);
+      } else {
+        setNotFoundPath(pathname);
+      }
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
@@ -742,12 +761,71 @@ export default function App() {
   const lastTrackedPathRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const page = getPageSeoByModule(activeModule);
     const lang: "en" | "id" = uiPrefs.language === "id" ? "id" : "en";
-    const meta = lang === "id" ? page.idLang : page.en;
     const origin = window.location.origin;
-    const canonicalUrl = `${origin}${page.path}`;
     const ogImageUrl = `${origin}${SITE_OG_IMAGE}`;
+
+    const setMetaTag = (
+      selector: string,
+      attrs: Record<string, string>,
+      content: string
+    ) => {
+      let el = document.head.querySelector(selector) as HTMLMetaElement | null;
+      if (!el) {
+        el = document.createElement("meta");
+        Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
+        document.head.appendChild(el);
+      }
+      el.setAttribute("content", content);
+    };
+
+    const setLinkTag = (rel: string, href: string) => {
+      let el = document.head.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
+      if (!el) {
+        el = document.createElement("link");
+        el.setAttribute("rel", rel);
+        document.head.appendChild(el);
+      }
+      el.setAttribute("href", href);
+    };
+
+    if (notFoundPath !== null) {
+      const nfMeta = lang === "id" ? NOT_FOUND_SEO.idLang : NOT_FOUND_SEO.en;
+      const requestedUrl = `${origin}${notFoundPath}`;
+      document.title = nfMeta.title;
+
+      setMetaTag('meta[name="description"]', { name: "description" }, nfMeta.description);
+      setMetaTag('meta[name="keywords"]', { name: "keywords" }, nfMeta.keywords);
+      setMetaTag('meta[name="robots"]', { name: "robots" }, "noindex, follow");
+      document.head.querySelector('link[rel="canonical"]')?.remove();
+
+      setMetaTag('meta[property="og:type"]', { property: "og:type" }, "website");
+      setMetaTag('meta[property="og:site_name"]', { property: "og:site_name" }, SITE_BRAND);
+      setMetaTag(
+        'meta[property="og:locale"]',
+        { property: "og:locale" },
+        lang === "id" ? "id_ID" : "en_US"
+      );
+      setMetaTag('meta[property="og:title"]', { property: "og:title" }, nfMeta.title);
+      setMetaTag('meta[property="og:description"]', { property: "og:description" }, nfMeta.description);
+      setMetaTag('meta[property="og:url"]', { property: "og:url" }, requestedUrl);
+      setMetaTag('meta[property="og:image"]', { property: "og:image" }, ogImageUrl);
+      setMetaTag('meta[property="og:image:alt"]', { property: "og:image:alt" }, nfMeta.title);
+
+      setMetaTag('meta[name="twitter:card"]', { name: "twitter:card" }, "summary_large_image");
+      setMetaTag('meta[name="twitter:title"]', { name: "twitter:title" }, nfMeta.title);
+      setMetaTag('meta[name="twitter:description"]', { name: "twitter:description" }, nfMeta.description);
+      setMetaTag('meta[name="twitter:image"]', { name: "twitter:image" }, ogImageUrl);
+      setMetaTag('meta[name="twitter:image:alt"]', { name: "twitter:image:alt" }, nfMeta.title);
+
+      document.getElementById("app-jsonld")?.remove();
+      lastTrackedPathRef.current = notFoundPath;
+      return;
+    }
+
+    const page = getPageSeoByModule(activeModule);
+    const meta = lang === "id" ? page.idLang : page.en;
+    const canonicalUrl = `${origin}${page.path}`;
 
     if (normalizePathname(window.location.pathname) !== page.path) {
       window.history.pushState({ module: activeModule }, "", page.path);
@@ -773,30 +851,6 @@ export default function App() {
         });
       }
     }
-
-    const setMetaTag = (
-      selector: string,
-      attrs: Record<string, string>,
-      content: string
-    ) => {
-      let el = document.head.querySelector(selector) as HTMLMetaElement | null;
-      if (!el) {
-        el = document.createElement("meta");
-        Object.entries(attrs).forEach(([k, v]) => el!.setAttribute(k, v));
-        document.head.appendChild(el);
-      }
-      el.setAttribute("content", content);
-    };
-
-    const setLinkTag = (rel: string, href: string) => {
-      let el = document.head.querySelector(`link[rel="${rel}"]`) as HTMLLinkElement | null;
-      if (!el) {
-        el = document.createElement("link");
-        el.setAttribute("rel", rel);
-        document.head.appendChild(el);
-      }
-      el.setAttribute("href", href);
-    };
 
     setMetaTag('meta[name="description"]', { name: "description" }, meta.description);
     setMetaTag('meta[name="keywords"]', { name: "keywords" }, meta.keywords);
@@ -838,7 +892,7 @@ export default function App() {
       null,
       2
     );
-  }, [activeModule, uiPrefs.language]);
+  }, [activeModule, notFoundPath, uiPrefs.language]);
 
   useEffect(() => {
     try {
@@ -1596,9 +1650,16 @@ export default function App() {
   };
 
   const currentNav =
-    NAV_ITEMS.find((n) => n.id === activeModule) ??
-    trustNavMap[activeModule] ??
-    NAV_ITEMS[0];
+    notFoundPath !== null
+      ? {
+          label: "404 Tidak Ditemukan",
+          labelEn: "404 Not Found",
+          breadcrumb: "FIGXO / Halaman Tidak Ditemukan (404)",
+          breadcrumbEn: "FIGXO / Page Not Found (404)",
+        }
+      : NAV_ITEMS.find((n) => n.id === activeModule) ??
+        trustNavMap[activeModule] ??
+        NAV_ITEMS[0];
 
   return (
     <UiLanguageContext.Provider
@@ -1675,7 +1736,7 @@ export default function App() {
         >
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
-            const isActive = activeModule === item.id;
+            const isActive = notFoundPath === null && activeModule === item.id;
             const navLabel = isEn ? item.labelEn : item.label;
             const hasSub = Boolean(item.subItems && item.subItems.length > 0);
             const isExpanded = Boolean(expandedNavGroups[item.id]);
@@ -1937,7 +1998,7 @@ export default function App() {
             <nav className="flex-1 p-3 space-y-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
-                const isActive = activeModule === item.id;
+                const isActive = notFoundPath === null && activeModule === item.id;
                 const navLabel = isEn ? item.labelEn : item.label;
                 const hasSub = Boolean(item.subItems && item.subItems.length > 0);
                 const isExpanded = Boolean(expandedNavGroups[item.id]);
@@ -2665,6 +2726,14 @@ export default function App() {
         </header>
 
         <main ref={mainRef} className="relative flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8">
+          {notFoundPath !== null ? (
+            <NotFoundPage
+              requestedPath={notFoundPath}
+              onNavigateModule={navigateToModule}
+              onOpenQuickJump={() => setQuickJumpOpen(true)}
+            />
+          ) : (
+          <>
           <GlobalWpBoxToggles containerRef={mainRef} activeModule={activeModule} />
           {activeModule === "dashboard" && (
             <SurvivalDashboard
@@ -2930,6 +2999,8 @@ export default function App() {
 
           {activeModule === "methodology" && (
             <MethodologyPage onNavigateModule={navigateToModule} />
+          )}
+          </>
           )}
         </main>
 

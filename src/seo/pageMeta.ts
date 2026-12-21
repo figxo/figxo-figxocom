@@ -721,10 +721,49 @@ export const PAGE_SEO_BY_PATH: Record<string, PageSeoEntry> = Object.fromEntries
   PAGE_SEO_LIST.map((entry) => [entry.path, entry])
 );
 
+export const NOT_FOUND_SEO: {
+  en: LocalizedPageSeo;
+  idLang: LocalizedPageSeo;
+} = {
+  en: {
+    title: "404 – Page Not Found – FIGXO",
+    description:
+      "The page you requested does not exist on FIGXO. Return to the dashboard or browse our SEO, AdSense, and domain audit tools.",
+    keywords: "404, page not found, FIGXO",
+    breadcrumbName: "Page Not Found",
+  },
+  idLang: {
+    title: "404 – Halaman Tidak Ditemukan – FIGXO",
+    description:
+      "Halaman yang Anda cari tidak tersedia di FIGXO. Kembali ke dashboard atau jelajahi semua alat SEO, AdSense, dan audit domain kami.",
+    keywords: "404, halaman tidak ditemukan, FIGXO",
+    breadcrumbName: "Halaman Tidak Ditemukan",
+  },
+};
+
 export function normalizePathname(rawPathname: string): string {
   const clean = (rawPathname || "/").split("?")[0].split("#")[0].trim();
   if (!clean || clean === "/") return "/";
   return clean.replace(/\/+$/, "").toLowerCase() || "/";
+}
+
+export function resolvePageSeoByPath(rawPathname: string): {
+  page: PageSeoEntry | null;
+  isNotFound: boolean;
+  normalizedPath: string;
+} {
+  const normalizedPath = normalizePathname(rawPathname);
+  const matched = Object.prototype.hasOwnProperty.call(
+    PAGE_SEO_BY_PATH,
+    normalizedPath
+  )
+    ? PAGE_SEO_BY_PATH[normalizedPath]
+    : null;
+  return {
+    page: matched,
+    isNotFound: matched === null,
+    normalizedPath,
+  };
 }
 
 export function getPageSeoByPath(rawPathname: string): PageSeoEntry {

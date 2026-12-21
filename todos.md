@@ -30,7 +30,7 @@ Berikut hasil evaluasi menyeluruh terhadap **21 rute**, **25 komponen**, serta s
 
 ### B. Prioritas Menengah (UX, SEO & Ketahanan Data Guest)
 
-6.  **Halaman 404 Khusus**
+6.  DONE **Halaman 404 Khusus**
     
     -   public/_redirects me-rewrite semua path ke /index.html (status 200), dan getPageSeoByPath() langsung jatuh ke dashboard untuk URL acak—berpotensi memicu soft 404 di Google Search Console.
         

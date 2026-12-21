@@ -9,6 +9,7 @@ import tls from "node:tls";
 import net from "node:net";
 import { GoogleGenAI } from "@google/genai";
 import {
+  NOT_FOUND_SEO,
   PAGE_SEO_LIST,
   SITE_OG_IMAGE,
   buildJsonLdGraph,
@@ -3831,13 +3832,101 @@ Ketentuan jumlah item wajib:
     origin: string,
     isNotFound = false
   ): string => {
+    const escHtml = (val: string): string =>
+      val
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    const dirLinksHtml = PAGE_SEO_LIST.map(
+      (entry) =>
+        `            <li><a href="${escapeHtmlAttr(entry.path)}">${escHtml(entry.en.breadcrumbName)}</a></li>`
+    ).join("\n");
+    const ogImageUrl = `${origin}${SITE_OG_IMAGE}`;
+    const escImg = escapeHtmlAttr(ogImageUrl);
+
+    if (isNotFound) {
+      const nf = NOT_FOUND_SEO.en;
+      const escTitle = escapeHtmlAttr(nf.title);
+      const escDesc = escapeHtmlAttr(nf.description);
+      const escKw = escapeHtmlAttr(nf.keywords);
+      const escReqUrl = escapeHtmlAttr(`${origin}${pathname || "/"}`);
+      const nfNoscriptHtml = `<noscript>
+      <main style="max-width:780px;margin:40px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
+        <h1>${escHtml(nf.title)}</h1>
+        <p>${escHtml(nf.description)}</p>
+        <p><strong>Requested path:</strong> <code>${escHtml(pathname || "/")}</code></p>
+        <nav aria-label="FIGXO Directory">
+          <h2>Available Tools</h2>
+          <ul>
+${dirLinksHtml}
+          </ul>
+        </nav>
+      </main>
+    </noscript>`;
+
+      return html
+        .replace(/<title>[\s\S]*?<\/title>/i, () => `<title>${escTitle}</title>`)
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="description" content="${escDesc}" />`
+        )
+        .replace(
+          /<meta\s+name="keywords"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="keywords" content="${escKw}" />`
+        )
+        .replace(
+          /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="robots" content="noindex, follow" />`
+        )
+        .replace(/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>\s*/i, () => "")
+        .replace(
+          /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta property="og:title" content="${escTitle}" />`
+        )
+        .replace(
+          /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta property="og:description" content="${escDesc}" />`
+        )
+        .replace(
+          /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta property="og:url" content="${escReqUrl}" />`
+        )
+        .replace(
+          /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta property="og:image" content="${escImg}" />`
+        )
+        .replace(
+          /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta property="og:image:alt" content="${escTitle}" />`
+        )
+        .replace(
+          /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="twitter:title" content="${escTitle}" />`
+        )
+        .replace(
+          /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="twitter:description" content="${escDesc}" />`
+        )
+        .replace(
+          /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="twitter:image" content="${escImg}" />`
+        )
+        .replace(
+          /<meta\s+name="twitter:image:alt"\s+content="[^"]*"\s*\/?>/i,
+          () => `<meta name="twitter:image:alt" content="${escTitle}" />`
+        )
+        .replace(
+          /<script\s+type="application\/ld\+json"\s+id="app-jsonld">[\s\S]*?<\/script>\s*/i,
+          () => ""
+        )
+        .replace(/<noscript>[\s\S]*?<\/noscript>/i, () => nfNoscriptHtml);
+    }
+
     const page = getPageSeoByPath(pathname);
     const meta = page.en;
     const pageUrl = `${origin}${page.path}`;
-    const ogImageUrl = `${origin}${SITE_OG_IMAGE}`;
-    const robotsValue = isNotFound
-      ? "noindex, follow"
-      : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
+    const robotsValue =
+      "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1";
 
     const jsonLdString = JSON.stringify(
       buildJsonLdGraph(page, origin, "en"),
@@ -3849,15 +3938,9 @@ Ketentuan jumlah item wajib:
     const escDesc = escapeHtmlAttr(meta.description);
     const escKw = escapeHtmlAttr(meta.keywords);
     const escUrl = escapeHtmlAttr(pageUrl);
-    const escImg = escapeHtmlAttr(ogImageUrl);
 
     const theory = TOOL_THEORY_BY_ID[page.id] ?? TOOL_THEORY_BY_ID.dashboard;
     const th = theory.en;
-    const escHtml = (val: string): string =>
-      val
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
     const limitationsHtml = th.limitations
       .map((item) => `            <li>${escHtml(item)}</li>`)
       .join("\n");
@@ -3870,10 +3953,6 @@ Ketentuan jumlah item wajib:
         return `            <li><a href="${escapeHtmlAttr(target.path)}">${escHtml(target.en.breadcrumbName)}</a> — ${escHtml(rec.reason)}</li>`;
       })
       .join("\n");
-    const dirLinksHtml = PAGE_SEO_LIST.map(
-      (entry) =>
-        `            <li><a href="${escapeHtmlAttr(entry.path)}">${escHtml(entry.en.breadcrumbName)}</a></li>`
-    ).join("\n");
 
     const noscriptHtml = `<noscript>
       <main style="max-width:780px;margin:40px auto;padding:24px;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
@@ -4020,15 +4099,37 @@ ${dirLinksHtml}
     });
 
     app.use(async (req: Request, res: Response, next) => {
-      if (req.method !== "GET" || !isKnownPagePath(req.path)) {
+      if (req.method !== "GET") {
+        return next();
+      }
+      const reqPath = req.path;
+      const isApi = reqPath.startsWith("/api/");
+      const isViteInternal =
+        reqPath.startsWith("/@") ||
+        reqPath.startsWith("/src/") ||
+        reqPath.startsWith("/node_modules/") ||
+        reqPath.startsWith("/__");
+      const hasFileExtension = /\/[^/]+\.[a-z0-9]{1,8}$/i.test(reqPath);
+      const acceptsHtml = String(req.headers.accept || "").includes("text/html");
+      const known = isKnownPagePath(reqPath);
+
+      if (!known && (isApi || isViteInternal || hasFileExtension || !acceptsHtml)) {
         return next();
       }
       try {
         const indexPath = path.resolve(__dirname, "index.html");
         const rawHtml = await fs.readFile(indexPath, "utf-8");
         const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
-        const injected = injectSeoHead(transformed, req.path, resolveOrigin(req));
-        res.status(200).set({ "Content-Type": "text/html; charset=utf-8" }).send(injected);
+        const injected = injectSeoHead(
+          transformed,
+          reqPath,
+          resolveOrigin(req),
+          !known
+        );
+        res
+          .status(known ? 200 : 404)
+          .set({ "Content-Type": "text/html; charset=utf-8" })
+          .send(injected);
       } catch (err) {
         vite.ssrFixStacktrace(err as Error);
         next(err);
